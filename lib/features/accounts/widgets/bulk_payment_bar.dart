@@ -6,7 +6,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/lr_models.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../lr/providers/lr_providers.dart';
+import '../../reports/providers/reports_providers.dart';
+import '../../reports/services/export_service.dart';
 import '../data/bulk_payment.dart';
 
 /// The bar above the Accounts list: tick all in view, and pay every ticked LR
@@ -32,6 +35,9 @@ class BulkPaymentBar extends ConsumerWidget {
         selected.where((l) => bulkEligible(l, a)).length;
     final advance = count(BulkPayAction.advance);
     final complete = count(BulkPayAction.complete);
+    // Same gate as the MIS download (the server's /reports/billing-sheet.xlsx).
+    final canSheet =
+        ref.watch(currentUserProvider)?.canDownloadMisXlsx ?? false;
     void setTicked(Set<String> s) =>
         ref.read(accountsSelectionProvider.notifier).state = s;
 
@@ -98,6 +104,15 @@ class BulkPaymentBar extends ConsumerWidget {
                   ? null
                   : () => _run(context, ref, selected, BulkPayAction.complete),
             ),
+            if (canSheet)
+              AppButton(
+                key: const ValueKey('bulk-billing-sheet'),
+                label: 'Billing Sheet (${selected.length})',
+                kind: BtnKind.ghost,
+                icon: Icons.table_view_outlined,
+                small: true,
+                onPressed: () => _billingSheet(context, ref, selected),
+              ),
             TextButton(
               onPressed: () => setTicked(<String>{}),
               child: const Text('Clear'),
@@ -106,6 +121,41 @@ class BulkPaymentBar extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// Downloads the ticked LRs as the customer billing sheet (one block per
+  /// customer; backend services/billingSheet.service.js).
+  Future<void> _billingSheet(
+    BuildContext context,
+    WidgetRef ref,
+    List<LorryReceipt> selected,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Preparing billing sheet for ${selected.length} '
+          'LR${selected.length == 1 ? '' : 's'}…',
+        ),
+      ),
+    );
+    try {
+      final bytes = await ref.read(reportsRepositoryProvider).billingSheetXlsx([
+        for (final l in selected) l.id,
+      ]);
+      await ExportService.shareBytes(
+        bytes,
+        'Billing_Sheet_${ExportService.stamp()}.xlsx',
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not download the billing sheet: ${friendlyErrorMessage(e)}',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _run(

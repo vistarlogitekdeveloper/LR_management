@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:lr_management/features/auth/providers/auth_provider.dart';
+import 'package:lr_management/features/reports/data/reports_repository.dart';
+import 'package:lr_management/features/reports/providers/reports_providers.dart';
+import 'package:lr_management/shared/models/user.dart';
 import 'package:lr_management/features/accounts/data/bulk_payment.dart';
 import 'package:lr_management/features/accounts/widgets/bulk_payment_bar.dart';
 import 'package:lr_management/features/lr/data/lr_repository.dart';
@@ -176,4 +180,70 @@ void main() {
       reason: 'the failed LR stays ticked',
     );
   });
+
+  testWidgets('Billing Sheet downloads the ticked LRs, for users who may', (
+    tester,
+  ) async {
+    final lrs = [_lr('1'), _lr('2')];
+    final notifier = _Notifier(lrs);
+    final repo = _FakeReports();
+    Future<void> pump(AppUser? user) => tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          lrListProvider.overrideWith((ref) => notifier),
+          currentUserProvider.overrideWithValue(user),
+          reportsRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Consumer(
+              builder: (_, ref, _) => BulkPaymentBar(
+                items: ref.watch(lrListProvider),
+                showAmounts: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    const accounts = AppUser(
+      username: 'acc',
+      role: UserRole.operator,
+      name: 'Accounts',
+      permissions: ['REPORTS_VIEW', 'LR_PAYMENT'],
+    );
+    await pump(accounts);
+    await tester.tap(find.byKey(const ValueKey('bulk-select-all')));
+    await tester.pumpAndSettle();
+    expect(find.text('Billing Sheet (2)'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('bulk-billing-sheet')));
+    await tester.pump();
+    expect(repo.asked, [
+      ['1', '2'],
+    ]);
+
+    const viewer = AppUser(
+      username: 'op',
+      role: UserRole.operator,
+      name: 'Operator',
+      permissions: ['REPORTS_VIEW'],
+    );
+    await pump(viewer);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('bulk-billing-sheet')), findsNothing);
+  });
+}
+
+class _FakeReports implements ReportsRepository {
+  final asked = <List<String>>[];
+  @override
+  Future<List<int>> billingSheetXlsx(List<String> lrIds) async {
+    asked.add(lrIds);
+    // Empty bytes: the share step is not exercised here.
+    throw Exception('not shared in tests');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
