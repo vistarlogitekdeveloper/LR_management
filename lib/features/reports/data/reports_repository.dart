@@ -255,6 +255,18 @@ class ReportsRepository {
     return (res.data as List).cast<int>();
   }
 
+  /// The ticked LRs as the customer billing sheet (POST
+  /// /reports/billing-sheet.xlsx): one block per customer, laid out as the
+  /// "Pending billing" sheet Accounts sends. Same gate as the MIS download.
+  Future<List<int>> billingSheetXlsx(List<String> lrIds) async {
+    final res = await _api.dio.post(
+      '/reports/billing-sheet.xlsx',
+      data: {'lr_ids': lrIds},
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return (res.data as List).cast<int>();
+  }
+
   /// Every recorded trip halt (GET /reports/halts.xlsx), by halt start date,
   /// region, and special vehicles only (migration 254).
   Future<List<int>> haltsXlsx({
