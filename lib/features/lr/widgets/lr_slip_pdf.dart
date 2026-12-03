@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../utils/shipping_no.dart';
 import '../../../shared/models/lr_models.dart';
 
 /// Company header shown at the top of every consignment-note copy.
@@ -431,7 +432,15 @@ pw.Widget _copyBody(
                 vertical: padV,
               ),
               _kv('Order No', lr.orderNo, size: 9 * s, vertical: padV),
-              _pad(_txt(''), vertical: padV),
+              // Endurance LRs carry the Shipping No from its tax invoice.
+              isEnduranceCustomer(lr.customerName)
+                  ? _kv(
+                      'Shipping No',
+                      lr.shippingNo,
+                      size: 9 * s,
+                      vertical: padV,
+                    )
+                  : _pad(_txt(''), vertical: padV),
             ],
           ),
         ],

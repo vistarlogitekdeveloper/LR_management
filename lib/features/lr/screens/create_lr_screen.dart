@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
@@ -42,6 +43,7 @@ import '../providers/lr_providers.dart';
 import '../providers/templates_provider.dart';
 import '../utils/manual_lr_entry.dart';
 import '../utils/manual_lr_number.dart';
+import '../utils/shipping_no.dart';
 import '../widgets/delivery_points_section.dart';
 import '../widgets/lr_number_banner.dart';
 import '../widgets/special_vehicle_toggle.dart';
@@ -104,6 +106,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   final _payTypeFieldKey = GlobalKey();
   final _deliveryTypeFieldKey = GlobalKey();
   final _customerFieldKey = GlobalKey();
+  final _shippingNoFieldKey = GlobalKey();
   final _vehicleFieldKey = GlobalKey();
   final _driverFieldKey = GlobalKey();
   final _transporterFieldKey = GlobalKey();
@@ -141,6 +144,8 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 
   final _customerCtrl = TextEditingController();
   final _orderNoCtrl = TextEditingController();
+  // Endurance only (utils/shipping_no.dart).
+  final _shippingNoCtrl = TextEditingController();
 
   // Invoice & Goods: one or more invoices, each with one or more part lines.
   final List<_InvoiceForm> _invoices = [_InvoiceForm()];
@@ -357,6 +362,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                     _customerCtrl.text.trim().toLowerCase(),
               );
         _orderNoCtrl.text = lr.orderNo;
+        _shippingNoCtrl.text = lr.shippingNo;
         _ewbCtrl.text = lr.ewb?.number ?? '';
         _lrDate = lr.date;
         _inDateTime = lr.inDateTime;
@@ -390,6 +396,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     for (final c in [
       _customerCtrl,
       _orderNoCtrl,
+      _shippingNoCtrl,
       _freightCtrl,
       _doorCtrl,
       _handlingCtrl,
@@ -681,6 +688,12 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       'customer_name': _customerCtrl.text.trim(),
       if (_orderNoCtrl.text.trim().isNotEmpty)
         'order_no': _orderNoCtrl.text.trim(),
+      // Sent only for an Endurance customer; for anyone else the field is not
+      // shown, and an edit that moves an LR off Endurance clears it.
+      if (isEnduranceCustomer(_customerCtrl.text))
+        'shipping_no': _shippingNoCtrl.text.trim()
+      else if ((_editing?.shippingNo ?? '').isNotEmpty)
+        'shipping_no': '',
       if (_inDateTime != null) 'in_datetime': _isoWall(_inDateTime!),
       if (_outDateTime != null) 'out_datetime': _isoWall(_outDateTime!),
       'consignor_id': _consignor!.id,
@@ -1353,6 +1366,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   // error message and which field is scrolled to.
   static const _mandatoryOrder = [
     'customer',
+    'shippingNo',
     'consignor',
     'consignee',
     'vehicle',
@@ -1366,6 +1380,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   ];
   static const _mandatoryLabels = {
     'customer': 'Customer Name',
+    'shippingNo': 'Shipping No',
     'consignor': 'Consignor / Sender',
     'consignee': 'Consignee / Receiver',
     'vehicle': 'Vehicle Number',
@@ -1387,6 +1402,11 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     if (_customerCtrl.text.trim().isEmpty) {
       errors['customer'] = 'Enter a customer name.';
     }
+    final shippingErr = shippingNoError(
+      _customerCtrl.text,
+      _shippingNoCtrl.text,
+    );
+    if (shippingErr != null) errors['shippingNo'] = shippingErr;
     if (_consignor == null) {
       errors['consignor'] = 'Select a consignor / sender.';
     }
@@ -1495,6 +1515,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   void _scrollToField(String fieldKey) {
     final keys = {
       'customer': _customerFieldKey,
+      'shippingNo': _shippingNoFieldKey,
       'consignor': _consignorFieldKey,
       'consignee': _consigneeFieldKey,
       'vehicle': _vehicleFieldKey,
@@ -2613,6 +2634,30 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
             ),
           ),
 
+          // Endurance prints a Shipping No on its tax invoice and wants it on
+          // the LR: shown and required only for an Endurance customer.
+          if (isEnduranceCustomer(_customerCtrl.text))
+            LabeledField(
+              key: _shippingNoFieldKey,
+              label: 'Shipping No',
+              required: true,
+              errorText: _fieldErrors['shippingNo'],
+              child: TextFormField(
+                controller: _shippingNoCtrl,
+                keyboardType: TextInputType.number,
+                maxLength: 10,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                  hintText: 'From the Endurance tax invoice',
+                  counterText: '',
+                ),
+                onChanged: (_) {
+                  if (_fieldErrors.containsKey('shippingNo')) {
+                    setState(() => _fieldErrors.remove('shippingNo'));
+                  }
+                },
+              ),
+            ),
           LabeledField(
             label: 'Order No. (Ord. by Mr.)',
             child: TextFormField(
