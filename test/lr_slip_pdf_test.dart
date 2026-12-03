@@ -19,8 +19,14 @@ void main() {
     gstin: 'MH 27AAECV9694A1ZZ',
   );
 
-  LorryReceipt sample({List<InvoiceItem> items = const []}) => LorryReceipt(
+  LorryReceipt sample({
+    List<InvoiceItem> items = const [],
+    String customerName = '',
+    String shippingNo = '',
+  }) => LorryReceipt(
     id: 'lr1',
+    customerName: customerName,
+    shippingNo: shippingNo,
     number: 'PUN-26-27-0817',
     date: DateTime(2026, 6, 16),
     enteredBy: 'u1',
@@ -90,6 +96,17 @@ void main() {
 
   test('builds without throwing when the LR has no invoice items', () async {
     final bytes = await buildLrSlipPdf(lr: sample(), company: company);
+    expect(bytes.length, greaterThan(1000));
+  });
+
+  test('an Endurance LR builds with its Shipping No', () async {
+    final bytes = await buildLrSlipPdf(
+      lr: sample(
+        customerName: 'ENDURANCE TECHONLOGIES LTD K120',
+        shippingNo: '3991091',
+      ),
+      company: company,
+    );
     expect(bytes.length, greaterThan(1000));
   });
 }

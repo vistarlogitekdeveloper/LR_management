@@ -500,6 +500,7 @@ class _LeftColumn extends StatelessWidget {
               _KeyValueGrid(
                 items: [
                   if (lr.customerName.isNotEmpty) ('Customer', lr.customerName),
+                  if (lr.shippingNo.isNotEmpty) ('Shipping No', lr.shippingNo),
                   ('Consignor', lr.consignor.name),
                   ('GST', lr.consignor.gst),
                   ('Address', lr.consignor.address),

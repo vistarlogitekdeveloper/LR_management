@@ -459,6 +459,9 @@ class LorryReceipt {
   final int version;
   final String customerName;
   final String orderNo;
+
+  /// Endurance's Shipping No (migration 296); empty for other customers.
+  final String shippingNo;
   final DateTime? inDateTime;
   final DateTime? outDateTime;
   final Consignor consignor;
@@ -590,6 +593,7 @@ class LorryReceipt {
     this.version = 0,
     this.customerName = '',
     this.orderNo = '',
+    this.shippingNo = '',
     this.inDateTime,
     this.outDateTime,
     required this.consignor,
@@ -693,6 +697,7 @@ class LorryReceipt {
       version: asInt(json['version']),
       customerName: (json['customer_name'] as String?) ?? '',
       orderNo: (json['order_no'] as String?) ?? '',
+      shippingNo: (json['shipping_no'] as String?) ?? '',
       inDateTime: DateTime.tryParse(json['in_datetime']?.toString() ?? ''),
       outDateTime: DateTime.tryParse(json['out_datetime']?.toString() ?? ''),
       consignor: consignorJson != null
@@ -833,6 +838,7 @@ class LorryReceipt {
       version: version ?? this.version,
       customerName: customerName,
       orderNo: orderNo,
+      shippingNo: shippingNo,
       inDateTime: inDateTime,
       outDateTime: outDateTime,
       consignor: consignor,
