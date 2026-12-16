@@ -7,10 +7,15 @@ import 'core/observability/error_reporter.dart';
 import 'core/router/app_router.dart';
 import 'core/telemetry/telemetry.dart';
 import 'core/theme/app_theme.dart';
+import 'core/update/in_app_update_gate.dart';
 
 /// Built once rather than on every [VistarApp.build]: AppTheme.light() assembles
 /// a full ThemeData (and a GoogleFonts lookup) each time it is called.
 final _theme = AppTheme.light();
+
+/// App-wide messenger so the in-app update "Restart" prompt can show a snack
+/// bar from above the router, whichever screen is open.
+final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 void main() {
   // bootstrap() installs the four global error handlers §11 requires and then
@@ -39,6 +44,12 @@ class VistarApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: _theme,
       routerConfig: router,
+      scaffoldMessengerKey: _messengerKey,
+      // Google Play flexible update prompt (Android release builds only).
+      builder: (context, child) => InAppUpdateGate(
+        messengerKey: _messengerKey,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

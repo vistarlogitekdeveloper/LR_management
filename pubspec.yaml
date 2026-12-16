@@ -88,6 +88,7 @@ dependencies:
   vistar_event_tracker:
     path: packages/vistar_event_tracker
   image_picker: ^1.2.4
+  in_app_update: ^5.0.0
 
 dev_dependencies:
   flutter_test:
