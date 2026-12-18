@@ -130,8 +130,8 @@ void main() {
       'late_by_min': 180,
     })!;
     expect(eta.late, isTrue);
-    expect(minutesLabel(eta.lateByMin), '3 h');
-    expect(minutesLabel(140), '2 h 20 m');
+    expect(minutesLabel(eta.lateByMin), '3 hr');
+    expect(minutesLabel(140), '2 hr 20 min');
     expect(TripEta.fromJson(null), isNull);
     expect(TripEta.fromJson({'eta_at': null}), isNull);
   });
