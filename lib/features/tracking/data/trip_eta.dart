@@ -34,10 +34,19 @@ class TripEta {
   }
 }
 
-/// "2 h 20 m", "45 m"
+/// "45 min", "2 hr 20 min", "1 day 3 hr"
 String minutesLabel(int minutes) {
-  final h = minutes ~/ 60;
-  final m = minutes % 60;
-  if (h == 0) return '$m m';
-  return m == 0 ? '$h h' : '$h h $m m';
+  // Read in days / hours / minutes, not a bare count of minutes ("1116 min"
+  // was hard to read, 18 Dec 2026): 45 min · 3 hr 12 min · 1 day 3 hr.
+  // Past a day the minutes are dropped; they add nothing at that scale.
+  final total = minutes < 0 ? 0 : minutes;
+  final d = total ~/ (24 * 60);
+  final h = (total % (24 * 60)) ~/ 60;
+  final m = total % 60;
+  if (d > 0) {
+    final days = d == 1 ? '1 day' : '$d days';
+    return h == 0 ? days : '$days $h hr';
+  }
+  if (h == 0) return '$m min';
+  return m == 0 ? '$h hr' : '$h hr $m min';
 }

@@ -907,7 +907,7 @@ class _RouteLegend extends StatelessWidget {
         _row(
           _TrailMap.routeBlue,
           'Fastest',
-          '${f.distanceKm.toStringAsFixed(0)} km · ${f.durationMin} min',
+          '${f.distanceKm.toStringAsFixed(0)} km · ${minutesLabel(f.durationMin)}',
         ),
       );
     }
@@ -916,7 +916,7 @@ class _RouteLegend extends StatelessWidget {
         _row(
           AppColors.orange,
           'Shortest',
-          '${s.distanceKm.toStringAsFixed(0)} km · ${s.durationMin} min',
+          '${s.distanceKm.toStringAsFixed(0)} km · ${minutesLabel(s.durationMin)}',
         ),
       );
     }
@@ -925,7 +925,7 @@ class _RouteLegend extends StatelessWidget {
         _row(
           AppColors.ok,
           'To destination',
-          '${r.distanceKm.toStringAsFixed(0)} km · ${r.durationMin} min left',
+          '${r.distanceKm.toStringAsFixed(0)} km · ${minutesLabel(r.durationMin)} left',
         ),
       );
     }
