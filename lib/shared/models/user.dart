@@ -118,6 +118,13 @@ class AppUser {
   bool get canManageInvoices =>
       can('INVOICE_MANAGE') || can('ADMIN_ACCESS') || can('SUPERADMIN_ACCESS');
 
+  /// May make customer quotations — the /quotations gate in
+  /// routes/quotationRoutes.js (migration 305).
+  bool get canManageQuotations =>
+      can('QUOTATION_MANAGE') ||
+      can('ADMIN_ACCESS') ||
+      can('SUPERADMIN_ACCESS');
+
   /// May WRITE the invoice letterhead settings. Deliberately narrower than
   /// [canManageInvoices]: routes/invoiceRoutes.js gates PUT /invoices/settings
   /// on ['ADMIN_ACCESS', 'SUPERADMIN_ACCESS'] alone, because that row carries
