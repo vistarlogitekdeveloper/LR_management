@@ -6,6 +6,7 @@ import '../../features/accounts/screens/accounts_screen.dart';
 import '../../features/admin/screens/admin_screen.dart';
 import '../../features/admin/screens/audit_screen.dart';
 import '../../features/admin/screens/capacity_options_screen.dart';
+import '../../features/admin/screens/vehicle_types_screen.dart';
 import '../../features/admin/screens/invoice_settings_screen.dart';
 import '../../features/admin/screens/lr_format_screen.dart';
 import '../../features/admin/screens/numbering_screen.dart';
@@ -35,6 +36,7 @@ import '../../features/masters/screens/routes_screen.dart';
 import '../../features/masters/screens/transporters_screen.dart';
 import '../../features/masters/screens/vehicles_screen.dart';
 import '../../features/admin/providers/capacity_options_provider.dart';
+import '../../features/admin/providers/vehicle_types_provider.dart';
 import '../../features/admin/providers/system_config_provider.dart';
 import '../../features/admin/providers/users_provider.dart';
 import '../../features/lr/providers/lr_providers.dart';
@@ -581,6 +583,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                             .refresh(),
                         loadingFlag: capacityOptionsLoadingProvider,
                         child: const CapacityOptionsScreen(),
+                      ),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'vehicle-types',
+                    pageBuilder: (context, state) => _noAnim(
+                      state,
+                      RefreshGate(
+                        onEnter: (ref) =>
+                            ref.read(vehicleTypesProvider.notifier).refresh(),
+                        loadingFlag: vehicleTypesLoadingProvider,
+                        child: const VehicleTypesScreen(),
                       ),
                     ),
                   ),

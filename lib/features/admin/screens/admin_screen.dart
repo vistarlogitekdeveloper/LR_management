@@ -50,6 +50,13 @@ class AdminScreen extends ConsumerWidget {
         path: '/admin/vehicle-capacity',
         tint: AppColors.ok,
       ),
+      const _AdminTile(
+        title: 'Vehicle Types',
+        subtitle: 'Add or rename the vehicle types used in Vehicles & Routes',
+        icon: Icons.local_shipping_outlined,
+        path: '/admin/vehicle-types',
+        tint: AppColors.plum,
+      ),
       if (user?.canManageRegions ?? false)
         const _AdminTile(
           title: 'WhatsApp Alerts',
