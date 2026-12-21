@@ -136,8 +136,8 @@ Future<Uint8List> buildQuotationPdf(
           ),
           _cell('Contact Person', label: true),
           _cell(
-            orPlaceholder(q.contactPerson.trim(), '[Name / Designation]'),
-            italic: q.contactPerson.trim().isEmpty,
+            orPlaceholder(q.contactBlock, '[Name / Designation]'),
+            italic: q.contactBlock.isEmpty,
           ),
         ],
       ),

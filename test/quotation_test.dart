@@ -21,6 +21,7 @@ Quotation sample() => Quotation.fromJson({
   'customer_name': 'ACME Industries Ltd',
   'customer_address': 'Plot 12, MIDC Ranjangaon, Pune 412220',
   'contact_person': 'Mr. Rao / Logistics Manager',
+  'contact_mobile': '98765 43210',
   'subject': 'Quotation for Transportation Services',
   'terms': _terms,
   'status': 'SENT',
@@ -107,6 +108,35 @@ void main() {
   test('a new quotation is valid until the end of the financial year', () {
     expect(financialYearEnd(DateTime(2026, 12, 19)), DateTime(2027, 3, 31));
     expect(financialYearEnd(DateTime(2027, 4, 2)), DateTime(2028, 3, 31));
+  });
+
+  test('contact mobile: printed under the name, checked like a phone', () {
+    expect(sample().contactMobile, '98765 43210');
+    expect(
+      sample().contactBlock,
+      'Mr. Rao / Logistics Manager\nMobile: 98765 43210',
+    );
+    final noMobile = Quotation(
+      date: DateTime(2026, 12, 21),
+      contactPerson: 'Mr. Rao',
+    );
+    expect(noMobile.contactBlock, 'Mr. Rao');
+    final onlyMobile = Quotation(
+      date: DateTime(2026, 12, 21),
+      contactMobile: '9876543210',
+    );
+    expect(onlyMobile.contactBlock, 'Mobile: 9876543210');
+    for (final ok in [
+      '',
+      '9876543210',
+      '+91 98765 43210',
+      '98765-43210, 99887 76655',
+    ]) {
+      expect(isPhoneList(ok), isTrue, reason: ok);
+    }
+    for (final bad in ['call me', '12345', '98765 43210, 123']) {
+      expect(isPhoneList(bad), isFalse, reason: bad);
+    }
   });
 
   test('the row sent to the server', () {
