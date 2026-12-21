@@ -288,7 +288,7 @@ Future<Uint8List> buildQuotationPdf(
           ),
         ),
         pw.SizedBox(height: 6),
-        _t('Dear Sir / Madam,'),
+        _t("Dear Sir / Ma'am,"),
         pw.SizedBox(height: 6),
         _t(
           'Greetings from $_companyTitle. We sincerely appreciate the opportunity '

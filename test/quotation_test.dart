@@ -171,7 +171,7 @@ void main() {
   });
 
   test('the reminder wording and the sent / reminder line', () {
-    expect(defaultReminderBody, startsWith('Dear Sir/Madam,'));
+    expect(defaultReminderBody, startsWith("Dear Sir/Ma'am,"));
     expect(
       defaultReminderBody,
       contains('most competitive transportation rates below'),
