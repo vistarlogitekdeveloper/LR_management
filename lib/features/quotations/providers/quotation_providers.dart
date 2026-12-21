@@ -14,6 +14,9 @@ final quotationStatusFilterProvider = StateProvider<QuotationStatus?>(
   (ref) => null,
 );
 
+/// True while 'Download Excel' is loading the quotations.
+final quotationExportBusyProvider = StateProvider<bool>((ref) => false);
+
 final quotationListProvider = FutureProvider.autoDispose<List<Quotation>>((
   ref,
 ) {

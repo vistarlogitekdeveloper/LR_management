@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,6 +16,7 @@ import '../../masters/providers/master_providers.dart';
 import '../../reports/services/export_service.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../data/quotation_models.dart';
+import '../data/quotation_validators.dart';
 import '../providers/quotation_providers.dart';
 import '../widgets/quotation_pdf.dart';
 
@@ -114,6 +116,10 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
   bool _busy = false;
   String? _error;
 
+  /// Set after the first Save that failed: fields then re-check as you type.
+  bool _tried = false;
+  String? _validUntilError;
+
   @override
   void initState() {
     super.initState();
@@ -206,9 +212,22 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
   /// Saves; returns the saved quotation, or null when the form is not valid
   /// or the server refused it (a snackbar says why).
   Future<Quotation?> _save() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return null;
-    setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
+    final formOk = _formKey.currentState?.validate() ?? false;
+    final dateErr = validateValidUntil(_date, _validUntil);
+    setState(() {
+      _tried = true;
+      _validUntilError = dateErr;
+    });
+    if (!formOk || dateErr != null) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Please correct the fields marked in red.'),
+        ),
+      );
+      return null;
+    }
+    setState(() => _busy = true);
     try {
       final repo = ref.read(quotationRepositoryProvider);
       final q = _current();
@@ -351,15 +370,17 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
     final init = valid ? (_validUntil ?? financialYearEnd(_date)) : _date;
     final d = await showDatePicker(
       context: context,
-      initialDate: init,
-      firstDate: DateTime(2020),
+      initialDate: valid && init.isBefore(_date) ? _date : init,
+      // Valid Until cannot be before the quotation date.
+      firstDate: valid ? _date : DateTime(2020),
       lastDate: DateTime(2100),
     );
     if (d == null) return;
-    setState(() => valid ? _validUntil = d : _date = d);
+    setState(() {
+      valid ? _validUntil = d : _date = d;
+      if (_tried) _validUntilError = validateValidUntil(_date, _validUntil);
+    });
   }
-
-  String? _required(String? v) => (v ?? '').trim().isEmpty ? 'Required' : null;
 
   @override
   Widget build(BuildContext context) {
@@ -436,6 +457,9 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                 ? Center(child: Text(_error!))
                 : Form(
                     key: _formKey,
+                    autovalidateMode: _tried
+                        ? AutovalidateMode.onUserInteraction
+                        : AutovalidateMode.disabled,
                     child: ListView(
                       padding: EdgeInsets.all(pad),
                       children: [
@@ -505,16 +529,25 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
             LabeledField(
               label: 'Customer Name',
               required: true,
-              child: TextFormField(controller: _customer, validator: _required),
+              child: TextFormField(
+                controller: _customer,
+                validator: validateCustomerName,
+              ),
             ),
             LabeledField(
               label: 'Customer Address',
-              child: TextFormField(controller: _address, maxLines: 2),
+              required: true,
+              child: TextFormField(
+                controller: _address,
+                maxLines: 2,
+                validator: validateCustomerAddress,
+              ),
             ),
             LabeledField(
               label: 'Contact Person',
               child: TextFormField(
                 controller: _contact,
+                validator: validateContactPerson,
                 decoration: const InputDecoration(
                   hintText: 'Name / Designation',
                 ),
@@ -530,9 +563,10 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                   hintText: '98765 43210',
                   counterText: '',
                 ),
-                validator: (v) => isPhoneList(v ?? '')
-                    ? null
-                    : 'Enter a 10-digit mobile (comma between two numbers)',
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9+()\-\s/,]')),
+                ],
+                validator: validateContactMobile,
               ),
             ),
             LabeledField(
@@ -545,22 +579,36 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
             ),
             LabeledField(
               label: 'Valid Until',
+              required: true,
               child: _DateBox(
                 date: _validUntil,
+                error: _validUntilError,
                 onTap: () => _pickDate(valid: true),
               ),
             ),
             LabeledField(
               label: 'Subject',
-              child: TextFormField(controller: _subject),
+              required: true,
+              child: TextFormField(
+                controller: _subject,
+                validator: validateSubject,
+              ),
             ),
             LabeledField(
               label: 'Signatory Name',
-              child: TextFormField(controller: _signName),
+              required: true,
+              child: TextFormField(
+                controller: _signName,
+                validator: validateSignatoryName,
+              ),
             ),
             LabeledField(
               label: 'Signatory Designation',
-              child: TextFormField(controller: _signDesig),
+              required: true,
+              child: TextFormField(
+                controller: _signDesig,
+                validator: validateSignatoryDesignation,
+              ),
             ),
             LabeledField(
               label: 'Customer Email',
@@ -570,9 +618,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                 decoration: const InputDecoration(
                   hintText: 'buyer@customer.com, logistics@customer.com',
                 ),
-                validator: (v) => splitEmails(v ?? '').every(isEmail)
-                    ? null
-                    : 'Check the e-mail address',
+                validator: validateCustomerEmail,
               ),
             ),
             LabeledField(
@@ -654,20 +700,20 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                   mobile,
                   180,
                   _Suggest(
-                    label: 'From',
+                    label: 'From *',
                     ctrl: _lines[i].from,
                     options: cities,
-                    validator: _required,
+                    validator: (v) => validateCity(v, 'from city'),
                   ),
                 ),
                 _box(
                   mobile,
                   180,
                   _Suggest(
-                    label: 'To / Destination',
+                    label: 'To / Destination *',
                     ctrl: _lines[i].to,
                     options: cities,
-                    validator: _required,
+                    validator: (v) => validateCity(v, 'destination'),
                   ),
                 ),
                 _box(
@@ -675,6 +721,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                   170,
                   TextFormField(
                     controller: _lines[i].note,
+                    validator: validateRouteNote,
                     decoration: const InputDecoration(labelText: 'Route note'),
                   ),
                 ),
@@ -683,6 +730,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                   130,
                   TextFormField(
                     controller: _lines[i].month,
+                    validator: validateTrips,
                     decoration: const InputDecoration(
                       labelText: 'Trips / Month',
                       hintText: '10 or As required',
@@ -694,6 +742,8 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                   130,
                   TextFormField(
                     controller: _lines[i].year,
+                    validator: (v) =>
+                        validateTripsYear(v, _lines[i].month.text),
                     decoration: const InputDecoration(
                       labelText: 'Trips / Year',
                     ),
@@ -702,15 +752,22 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                 _box(
                   mobile,
                   120,
-                  _Suggest(label: 'Zone', ctrl: _lines[i].zone, options: zones),
+                  _Suggest(
+                    label: 'Zone',
+                    ctrl: _lines[i].zone,
+                    options: zones,
+                    validator: validateZone,
+                  ),
                 ),
                 _box(
                   mobile,
                   220,
                   _Suggest(
-                    label: 'Vehicle Type',
+                    label: 'Vehicle Type *',
                     ctrl: _lines[i].vehicle,
                     options: types,
+                    validator: (v) =>
+                        validateVehicleType(v) ?? _duplicateRow(i),
                   ),
                 ),
                 _box(
@@ -718,14 +775,12 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                   130,
                   TextFormField(
                     controller: _lines[i].rate,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Rate (₹)'),
-                    validator: (v) {
-                      final n = double.tryParse(
-                        (v ?? '').replaceAll(',', '').trim(),
-                      );
-                      return n == null || n < 0 ? 'Enter the rate' : null;
-                    },
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [_amountChars],
+                    decoration: const InputDecoration(labelText: 'Rate (₹) *'),
+                    validator: validateRate,
                   ),
                 ),
                 _box(
@@ -733,7 +788,11 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                   150,
                   TextFormField(
                     controller: _lines[i].halting,
-                    keyboardType: TextInputType.number,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [_amountChars],
+                    validator: (v) => validateHalting(v, _lines[i].rate.text),
                     decoration: const InputDecoration(
                       labelText: 'Halting / day (₹)',
                       helperText: 'Term 7, after 24 h',
@@ -746,6 +805,23 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
         ],
       ),
     );
+  }
+
+  static final _amountChars = FilteringTextInputFormatter.allow(
+    RegExp(r'[0-9.,]'),
+  );
+
+  /// "Same as row N" when an earlier row has this row's route and vehicle.
+  String? _duplicateRow(int i) {
+    final l = _lines[i];
+    final key = rowKey(l.from.text, l.to.text, l.vehicle.text);
+    for (var j = 0; j < i; j++) {
+      final o = _lines[j];
+      if (rowKey(o.from.text, o.to.text, o.vehicle.text) == key) {
+        return 'Same route and vehicle as row ${j + 1}';
+      }
+    }
+    return null;
   }
 
   Widget _box(bool mobile, double w, Widget child) =>
@@ -765,7 +841,12 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
           style: TextStyle(fontSize: 12, color: AppColors.slate),
         ),
         const SizedBox(height: 8),
-        TextFormField(controller: _terms, minLines: 6, maxLines: 16),
+        TextFormField(
+          controller: _terms,
+          minLines: 6,
+          maxLines: 16,
+          validator: validateTerms,
+        ),
       ],
     ),
   );
@@ -774,14 +855,16 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
 class _DateBox extends StatelessWidget {
   final DateTime? date;
   final VoidCallback onTap;
-  const _DateBox({required this.date, required this.onTap});
+  final String? error;
+  const _DateBox({required this.date, required this.onTap, this.error});
 
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     child: InputDecorator(
-      decoration: const InputDecoration(
-        suffixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+      decoration: InputDecoration(
+        suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+        errorText: error,
       ),
       child: Text(date == null ? 'Pick a date' : quotationDate(date!)),
     ),
@@ -855,27 +938,6 @@ class _SuggestState extends State<_Suggest> {
   );
 }
 
-/// Comma / semicolon / space separated addresses → list, blanks dropped.
-List<String> splitEmails(String s) => s
-    .split(RegExp(r'[,;\s]+'))
-    .map((e) => e.trim())
-    .where((e) => e.isNotEmpty)
-    .toList();
-
-/// Empty, or phone digits with spaces, +, -, /, ( ) and commas; each number
-/// has 10 to 13 digits. The server allows the same characters.
-bool isPhoneList(String s) {
-  final v = s.trim();
-  if (v.isEmpty) return true;
-  if (!RegExp(r'^[0-9+()\-\s/,]+$').hasMatch(v)) return false;
-  return v
-      .split(RegExp(r'[,/]'))
-      .map((n) => n.replaceAll(RegExp(r'[^0-9]'), ''))
-      .every((d) => d.length >= 10 && d.length <= 13);
-}
-
-bool isEmail(String s) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s);
-
 String defaultMailSubject(Quotation q) =>
     'Quotation ${q.number} – Transportation Services – Vistar Logitek';
 
@@ -940,7 +1002,8 @@ class _SendDialogState extends State<_SendDialog> {
   String? _emails(String? v, {required bool required}) {
     final list = splitEmails(v ?? '');
     if (list.isEmpty) return required ? 'Enter the customer e-mail' : null;
-    return list.every(isEmail) ? null : 'Check the e-mail address';
+    final bad = list.where((e) => !isEmail(e)).toList();
+    return bad.isEmpty ? null : 'Not a valid e-mail: ${bad.first}';
   }
 
   @override
