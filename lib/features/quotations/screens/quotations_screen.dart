@@ -10,10 +10,12 @@ import '../../masters/widgets/master_actions.dart';
 import '../../reports/services/export_service.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../data/quotation_models.dart';
+import '../data/quotation_workbook.dart';
 import '../providers/quotation_providers.dart';
 import '../widgets/quotation_pdf.dart';
 
-/// Quotations: search, filter by status, open, download the PDF, delete.
+/// Quotations: search, filter by status, open, download the PDF or the list
+/// as Excel, delete.
 class QuotationsScreen extends ConsumerWidget {
   const QuotationsScreen({super.key});
 
@@ -35,6 +37,41 @@ class QuotationsScreen extends ConsumerWidget {
       );
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+    }
+  }
+
+  /// The quotations on screen (same search and status filter) with their
+  /// rate rows, as an Excel file.
+  Future<void> _excel(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final busy = ref.read(quotationExportBusyProvider.notifier);
+    busy.state = true;
+    try {
+      final repo = ref.read(quotationRepositoryProvider);
+      final rows = await ref.read(quotationListProvider.future);
+      if (rows.isEmpty) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('No quotations to download.')),
+        );
+        return;
+      }
+      // The list has no rate rows; load each quotation, a few at a time.
+      final full = <Quotation>[];
+      for (var i = 0; i < rows.length; i += 6) {
+        full.addAll(
+          await Future.wait(rows.skip(i).take(6).map((q) => repo.get(q.id))),
+        );
+      }
+      final bytes = buildQuotationsWorkbook(full);
+      if (bytes == null) throw Exception('Could not build the Excel file');
+      await ExportService.shareBytes(
+        bytes,
+        'Quotations_${ExportService.stamp()}.xlsx',
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+    } finally {
+      busy.state = false;
     }
   }
 
@@ -72,6 +109,15 @@ class QuotationsScreen extends ConsumerWidget {
                 kind: BtnKind.ghost,
                 small: true,
                 onPressed: () => ref.invalidate(quotationListProvider),
+              ),
+              AppButton(
+                key: const ValueKey('quotation-excel'),
+                label: 'Download Excel',
+                icon: Icons.file_download_outlined,
+                kind: BtnKind.soft,
+                small: true,
+                loading: ref.watch(quotationExportBusyProvider),
+                onPressed: () => _excel(context, ref),
               ),
               AppButton(
                 key: const ValueKey('quotation-new'),
