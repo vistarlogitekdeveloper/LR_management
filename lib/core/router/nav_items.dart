@@ -165,6 +165,15 @@ class AppNav {
           // user granted INVOICE_VIEW sees this and nobody else does.
           canAccess: (u) => u.canViewInvoices,
         ),
+        NavItem(
+          id: 'quotations',
+          label: 'Quotations',
+          icon: Icons.request_quote_outlined,
+          path: '/quotations',
+          // QUOTATION_MANAGE | ADMIN_ACCESS | SUPERADMIN_ACCESS, the server's
+          // gate on /quotations (migration 305).
+          canAccess: (u) => u.canManageQuotations,
+        ),
       ],
     ),
     NavSection(
