@@ -85,6 +85,9 @@ class Quotation {
   final String customerName;
   final String customerAddress;
   final String contactPerson;
+
+  /// The contact person's mobile (migration 308); printed under the name.
+  final String contactMobile;
   final String subject;
   final String terms;
   final QuotationStatus status;
@@ -116,6 +119,7 @@ class Quotation {
     this.customerName = '',
     this.customerAddress = '',
     this.contactPerson = '',
+    this.contactMobile = '',
     this.subject = '',
     this.terms = '',
     this.status = QuotationStatus.draft,
@@ -150,6 +154,7 @@ class Quotation {
       customerName: (j['customer_name'] ?? '').toString(),
       customerAddress: (j['customer_address'] ?? '').toString(),
       contactPerson: (j['contact_person'] ?? '').toString(),
+      contactMobile: (j['contact_mobile'] ?? '').toString(),
       subject: (j['subject'] ?? '').toString(),
       terms: (j['terms'] ?? '').toString(),
       status: QuotationStatus.fromCode(j['status'] as String?),
@@ -166,6 +171,14 @@ class Quotation {
       createdByName: by is Map ? (by['name'] ?? '').toString() : '',
       lines: lines,
     );
+  }
+
+  /// The PDF's Contact Person cell: the name, and the mobile on its own line.
+  String get contactBlock {
+    final name = contactPerson.trim();
+    final mobile = contactMobile.trim();
+    if (mobile.isEmpty) return name;
+    return name.isEmpty ? 'Mobile: $mobile' : '$name\nMobile: $mobile';
   }
 
   /// Term 7's halting list from the rate rows: each vehicle type once, with

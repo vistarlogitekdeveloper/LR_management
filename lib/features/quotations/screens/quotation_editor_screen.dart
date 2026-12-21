@@ -98,6 +98,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
   final _customer = TextEditingController();
   final _address = TextEditingController();
   final _contact = TextEditingController();
+  final _mobile = TextEditingController();
   final _subject = TextEditingController();
   final _terms = TextEditingController();
   final _signName = TextEditingController();
@@ -143,6 +144,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
     _customer.text = q.customerName;
     _address.text = q.customerAddress;
     _contact.text = q.contactPerson;
+    _mobile.text = q.contactMobile;
     _subject.text = q.subject;
     _terms.text = q.terms;
     _signName.text = q.signatoryName;
@@ -166,6 +168,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       _customer,
       _address,
       _contact,
+      _mobile,
       _subject,
       _terms,
       _signName,
@@ -189,6 +192,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
     customerName: _customer.text,
     customerAddress: _address.text,
     contactPerson: _contact.text,
+    contactMobile: _mobile.text,
     subject: _subject.text,
     terms: _terms.text,
     status: _saved?.status ?? QuotationStatus.draft,
@@ -493,6 +497,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                       p.city,
                     ].where((s) => s.trim().isNotEmpty).join(', ');
                     if (p.contact.trim().isNotEmpty) _contact.text = p.contact;
+                    if (p.mobile.trim().isNotEmpty) _mobile.text = p.mobile;
                   }
                 }),
               ),
@@ -513,6 +518,21 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                 decoration: const InputDecoration(
                   hintText: 'Name / Designation',
                 ),
+              ),
+            ),
+            LabeledField(
+              label: 'Contact Mobile',
+              child: TextFormField(
+                controller: _mobile,
+                keyboardType: TextInputType.phone,
+                maxLength: 40,
+                decoration: const InputDecoration(
+                  hintText: '98765 43210',
+                  counterText: '',
+                ),
+                validator: (v) => isPhoneList(v ?? '')
+                    ? null
+                    : 'Enter a 10-digit mobile (comma between two numbers)',
               ),
             ),
             LabeledField(
@@ -841,6 +861,18 @@ List<String> splitEmails(String s) => s
     .map((e) => e.trim())
     .where((e) => e.isNotEmpty)
     .toList();
+
+/// Empty, or phone digits with spaces, +, -, /, ( ) and commas; each number
+/// has 10 to 13 digits. The server allows the same characters.
+bool isPhoneList(String s) {
+  final v = s.trim();
+  if (v.isEmpty) return true;
+  if (!RegExp(r'^[0-9+()\-\s/,]+$').hasMatch(v)) return false;
+  return v
+      .split(RegExp(r'[,/]'))
+      .map((n) => n.replaceAll(RegExp(r'[^0-9]'), ''))
+      .every((d) => d.length >= 10 && d.length <= 13);
+}
 
 bool isEmail(String s) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s);
 

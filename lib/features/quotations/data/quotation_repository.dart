@@ -50,6 +50,7 @@ class QuotationRepository {
     'customer_name': q.customerName.trim(),
     'customer_address': q.customerAddress.trim(),
     'contact_person': q.contactPerson.trim(),
+    'contact_mobile': q.contactMobile.trim(),
     'subject': q.subject.trim(),
     'terms': q.terms,
     'signatory_name': q.signatoryName.trim(),
