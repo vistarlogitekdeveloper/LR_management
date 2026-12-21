@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -11,13 +12,20 @@ import '../data/quotation_models.dart';
 // LOI request and the signature block, with the company name at the top
 // right and in the footer of every page.
 //
+// Vistar branding (21 Dec 2026, asked by Sagar Sasane): the logo top left
+// and the logo's colours: plum headings and table header, a magenta-to-
+// orange accent rule under the letterhead, light plum label cells.
+//
 // Built-in Helvetica only (instant, no font fetch), so text goes through
 // _ascii(): ₹ prints as "Rs" and typographic quotes / dashes become ASCII.
 
-const _navy = PdfColor.fromInt(0xFF1F4E79);
-const _grey = PdfColor.fromInt(0xFF595959);
-const _labelFill = PdfColor.fromInt(0xFFDDEBF7);
-const _stripe = PdfColor.fromInt(0xFFF2F6FA);
+// Vistar colours (AppColors.plum and the logo's magenta / orange).
+const _navy = PdfColor.fromInt(0xFF7A1F6E); // plum: headings, table header
+const _magenta = PdfColor.fromInt(0xFFB5179E);
+const _orange = PdfColor.fromInt(0xFFF5821F);
+const _grey = PdfColor.fromInt(0xFF5E5466);
+const _labelFill = PdfColor.fromInt(0xFFF4E8F2);
+const _stripe = PdfColor.fromInt(0xFFFBF5FA);
 const _company = 'VISTAR LOGITEK PRIVATE LIMITED';
 const _companyTitle = 'Vistar Logitek Private Limited';
 
@@ -201,20 +209,51 @@ Future<Uint8List> buildQuotationPdf(
 
   final terms = q.termLines(validText);
 
+  pw.MemoryImage? logo;
+  try {
+    final data = await rootBundle.load('assets/images/vistar_logo_pdf.png');
+    logo = pw.MemoryImage(data.buffer.asUint8List());
+  } catch (_) {
+    logo = null; // the PDF still builds without it
+  }
+
+  // Thin magenta-to-orange rule, the logo's swoosh colours.
+  pw.Widget accent() => pw.Container(
+    height: 3,
+    decoration: const pw.BoxDecoration(
+      gradient: pw.LinearGradient(colors: [_navy, _magenta, _orange]),
+    ),
+  );
+
   doc.addPage(
     pw.MultiPage(
       pageFormat: format,
       margin: const pw.EdgeInsets.fromLTRB(42, 36, 42, 40),
-      header: (_) => pw.Align(
-        alignment: pw.Alignment.centerRight,
-        child: _t(_company, size: 9, bold: true, color: _navy),
+      header: (_) => pw.Column(
+        children: [
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.end,
+            children: [
+              if (logo != null) pw.Image(logo, height: 34),
+              pw.Spacer(),
+              _t(_company, size: 9, bold: true, color: _navy),
+            ],
+          ),
+          pw.SizedBox(height: 4),
+          accent(),
+        ],
       ),
-      footer: (_) => pw.Center(
-        child: _t(
-          '$_companyTitle  |  Transportation Services Quotation',
-          size: 8,
-          color: _grey,
-        ),
+      footer: (_) => pw.Column(
+        mainAxisSize: pw.MainAxisSize.min,
+        children: [
+          accent(),
+          pw.SizedBox(height: 4),
+          _t(
+            '$_companyTitle  |  Transportation Services Quotation',
+            size: 8,
+            color: _grey,
+          ),
+        ],
       ),
       build: (_) => [
         pw.SizedBox(height: 8),
@@ -259,7 +298,7 @@ Future<Uint8List> buildQuotationPdf(
         pw.SizedBox(height: 8),
         rates,
         pw.SizedBox(height: 16),
-        _t('TERMS & CONDITIONS', size: 12, bold: true, color: _navy),
+        _t('TERMS & CONDITIONS', size: 12, bold: true, color: _magenta),
         pw.SizedBox(height: 6),
         for (var i = 0; i < terms.length; i++)
           pw.Padding(
@@ -273,7 +312,7 @@ Future<Uint8List> buildQuotationPdf(
             ),
           ),
         pw.SizedBox(height: 6),
-        _t('Request for LOI / Service Agreement', bold: true, color: _navy),
+        _t('Request for LOI / Service Agreement', bold: true, color: _magenta),
         pw.SizedBox(height: 4),
         _t(
           'To enable us to deploy vehicles, allocate the necessary resources, and '

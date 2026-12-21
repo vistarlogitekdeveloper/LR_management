@@ -67,6 +67,9 @@ Quotation sample() => Quotation.fromJson({
 });
 
 void main() {
+  // rootBundle (the logo asset) needs the test binding.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('reads a quotation and its rows from the server', () {
     final q = sample();
     expect(q.status, QuotationStatus.sent);
