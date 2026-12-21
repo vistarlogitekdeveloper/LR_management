@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/labeled_field.dart';
 import '../../../shared/widgets/searchable_field.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../lookups/providers/lookups_provider.dart';
 import '../../masters/providers/master_providers.dart';
 import '../../reports/services/export_service.dart';
@@ -44,6 +45,7 @@ class _LineCtrls {
   final zone = TextEditingController();
   final vehicle = TextEditingController();
   final rate = TextEditingController();
+  final halting = TextEditingController();
 
   _LineCtrls([QuotationLine? l]) {
     if (l == null) return;
@@ -55,6 +57,9 @@ class _LineCtrls {
     zone.text = l.zone;
     vehicle.text = l.vehicleType;
     rate.text = l.rate == 0 ? '' : l.rate.toStringAsFixed(0);
+    halting.text = l.haltingCharge == null
+        ? ''
+        : l.haltingCharge!.toStringAsFixed(0);
   }
 
   List<TextEditingController> get all => [
@@ -66,6 +71,7 @@ class _LineCtrls {
     zone,
     vehicle,
     rate,
+    halting,
   ];
 
   QuotationLine toLine() => QuotationLine(
@@ -77,6 +83,7 @@ class _LineCtrls {
     zone: zone.text,
     vehicleType: vehicle.text,
     rate: double.tryParse(rate.text.replaceAll(',', '').trim()) ?? 0,
+    haltingCharge: double.tryParse(halting.text.replaceAll(',', '').trim()),
   );
 
   void dispose() {
@@ -95,6 +102,8 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
   final _terms = TextEditingController();
   final _signName = TextEditingController();
   final _signDesig = TextEditingController();
+  final _email = TextEditingController();
+  int _paymentDays = 30;
   final _lines = <_LineCtrls>[];
   String? _customerId;
   DateTime _date = DateTime.now();
@@ -138,6 +147,8 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
     _terms.text = q.terms;
     _signName.text = q.signatoryName;
     _signDesig.text = q.signatoryDesignation;
+    _email.text = q.customerEmail;
+    _paymentDays = q.paymentDays;
     _date = q.date;
     _validUntil = q.validUntil;
     for (final l in _lines) {
@@ -158,6 +169,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       _subject,
       _terms,
       _signName,
+      _email,
       _signDesig,
     ]) {
       c.dispose();
@@ -182,6 +194,8 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
     status: _saved?.status ?? QuotationStatus.draft,
     signatoryName: _signName.text,
     signatoryDesignation: _signDesig.text,
+    customerEmail: _email.text,
+    paymentDays: _paymentDays,
     lines: [for (final l in _lines) l.toLine()],
   );
 
@@ -221,6 +235,97 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       bytes,
       'Quotation_${saved.number.replaceAll('/', '-')}.pdf',
     );
+  }
+
+  /// "Email to customer": saves, builds the PDF and asks VTMS to mail it.
+  Future<void> _sendEmail() async {
+    final saved = await _save();
+    if (saved == null || !mounted) return;
+    final user = ref.read(currentUserProvider);
+    final draft = await showDialog<_MailDraft>(
+      context: context,
+      builder: (_) => _SendDialog(
+        initial: _MailDraft(
+          to: saved.customerEmail,
+          cc: '',
+          subject: defaultMailSubject(saved),
+          body: defaultMailBody(saved, senderName: user?.name ?? ''),
+        ),
+      ),
+    );
+    if (draft == null || !mounted) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final pdf = await buildQuotationPdf(saved);
+      final sent = await ref
+          .read(quotationRepositoryProvider)
+          .send(
+            saved.id,
+            to: splitEmails(draft.to),
+            cc: splitEmails(draft.cc),
+            subject: draft.subject,
+            body: draft.body,
+            pdf: pdf,
+            filename: 'Quotation_${saved.number.replaceAll('/', '-')}.pdf',
+          );
+      ref.invalidate(quotationListProvider);
+      if (!mounted) return;
+      setState(() => _saved = sent);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Quotation e-mailed to ${sent.sentTo}')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not send: ${friendlyErrorMessage(e)}')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// "Send reminder": same addresses, same mail thread, the agreed wording
+  /// (editable), the rates in the body and the PDF again.
+  Future<void> _remind() async {
+    final q = _saved;
+    if (q == null || q.sentAt == null) return;
+    String text = defaultReminderBody;
+    try {
+      final d = await ref.read(quotationRepositoryProvider).defaults();
+      if (d.reminder.trim().isNotEmpty) text = d.reminder;
+    } catch (_) {}
+    if (!mounted) return;
+    final body = await showDialog<String>(
+      context: context,
+      builder: (_) =>
+          _ReminderDialog(to: q.sentTo, body: text, count: q.reminderCount),
+    );
+    if (body == null || !mounted) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final pdf = await buildQuotationPdf(q);
+      final updated = await ref
+          .read(quotationRepositoryProvider)
+          .remind(
+            q.id,
+            body: body,
+            pdf: pdf,
+            filename: 'Quotation_${q.number.replaceAll('/', '-')}.pdf',
+          );
+      ref.invalidate(quotationListProvider);
+      if (!mounted) return;
+      setState(() => _saved = updated);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Reminder sent to ${updated.sentTo}')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not send: ${friendlyErrorMessage(e)}')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _setStatus(QuotationStatus s) async {
@@ -265,7 +370,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
             title: title,
             subtitle: _saved == null
                 ? 'Transportation service quotation'
-                : 'Status: ${_saved!.status.label}',
+                : sentLine(_saved!),
             actions: [
               AppButton(
                 label: 'Back',
@@ -302,6 +407,22 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                 small: true,
                 onPressed: _busy || _loading ? null : _pdf,
               ),
+              AppButton(
+                key: const ValueKey('quotation-email'),
+                label: 'Email to customer',
+                icon: Icons.send_outlined,
+                small: true,
+                onPressed: _busy || _loading ? null : _sendEmail,
+              ),
+              if (_saved?.sentAt != null)
+                AppButton(
+                  key: const ValueKey('quotation-remind'),
+                  label: 'Send reminder',
+                  icon: Icons.notifications_active_outlined,
+                  kind: BtnKind.soft,
+                  small: true,
+                  onPressed: _busy || _loading ? null : _remind,
+                ),
             ],
           ),
           Expanded(
@@ -420,6 +541,31 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
             LabeledField(
               label: 'Signatory Designation',
               child: TextFormField(controller: _signDesig),
+            ),
+            LabeledField(
+              label: 'Customer Email',
+              child: TextFormField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  hintText: 'buyer@customer.com, logistics@customer.com',
+                ),
+                validator: (v) => splitEmails(v ?? '').every(isEmail)
+                    ? null
+                    : 'Check the e-mail address',
+              ),
+            ),
+            LabeledField(
+              label: 'Payment Credit (term 8)',
+              child: DropdownButtonFormField<int>(
+                initialValue: _paymentDays,
+                items: const [
+                  DropdownMenuItem(value: 7, child: Text('7 days')),
+                  DropdownMenuItem(value: 15, child: Text('15 days')),
+                  DropdownMenuItem(value: 30, child: Text('30 days')),
+                ],
+                onChanged: (v) => setState(() => _paymentDays = v ?? 30),
+              ),
             ),
           ]),
         ],
@@ -562,6 +708,18 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                     },
                   ),
                 ),
+                _box(
+                  mobile,
+                  150,
+                  TextFormField(
+                    controller: _lines[i].halting,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Halting / day (₹)',
+                      helperText: 'Term 7, after 24 h',
+                    ),
+                  ),
+                ),
               ],
             ),
           ],
@@ -674,5 +832,260 @@ class _SuggestState extends State<_Suggest> {
         ),
       ),
     ),
+  );
+}
+
+/// Comma / semicolon / space separated addresses → list, blanks dropped.
+List<String> splitEmails(String s) => s
+    .split(RegExp(r'[,;\s]+'))
+    .map((e) => e.trim())
+    .where((e) => e.isNotEmpty)
+    .toList();
+
+bool isEmail(String s) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s);
+
+String defaultMailSubject(Quotation q) =>
+    'Quotation ${q.number} – Transportation Services – Vistar Logitek';
+
+String defaultMailBody(Quotation q, {String senderName = ''}) {
+  final name = q.contactPerson.trim().isEmpty
+      ? 'Sir / Madam'
+      : q.contactPerson.split('/').first.trim();
+  final valid = q.validUntil == null
+      ? ''
+      : ', valid until ${quotationDate(q.validUntil!)}';
+  final sign = senderName.trim().isEmpty ? '' : '${senderName.trim()}\n';
+  return 'Dear $name,\n\n'
+      'Greetings from Vistar Logitek Private Limited.\n\n'
+      'Thank you for your enquiry. Please find attached our quotation '
+      '${q.number} dated ${quotationDate(q.date)} for transportation services$valid.\n\n'
+      'We request you to kindly review the rates and issue a Letter of Intent (LOI) '
+      'or the Service Agreement at your earliest convenience, so that we can plan '
+      'the vehicles and start the services.\n\n'
+      'For any clarification, please reply to this e-mail.\n\n'
+      'Warm regards,\n'
+      '$sign'
+      'Vistar Logitek Private Limited';
+}
+
+class _MailDraft {
+  final String to;
+  final String cc;
+  final String subject;
+  final String body;
+  const _MailDraft({
+    required this.to,
+    required this.cc,
+    required this.subject,
+    required this.body,
+  });
+}
+
+/// To / CC / subject / body before sending; the PDF is attached by VTMS.
+class _SendDialog extends StatefulWidget {
+  final _MailDraft initial;
+  const _SendDialog({required this.initial});
+
+  @override
+  State<_SendDialog> createState() => _SendDialogState();
+}
+
+class _SendDialogState extends State<_SendDialog> {
+  final _key = GlobalKey<FormState>();
+  late final _to = TextEditingController(text: widget.initial.to);
+  late final _cc = TextEditingController(text: widget.initial.cc);
+  late final _subject = TextEditingController(text: widget.initial.subject);
+  late final _body = TextEditingController(text: widget.initial.body);
+
+  @override
+  void dispose() {
+    for (final c in [_to, _cc, _subject, _body]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String? _emails(String? v, {required bool required}) {
+    final list = splitEmails(v ?? '');
+    if (list.isEmpty) return required ? 'Enter the customer e-mail' : null;
+    return list.every(isEmail) ? null : 'Check the e-mail address';
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Email quotation to customer'),
+    content: SizedBox(
+      width: 560,
+      child: Form(
+        key: _key,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                key: const ValueKey('send-to'),
+                controller: _to,
+                decoration: const InputDecoration(labelText: 'To (customer)'),
+                validator: (v) => _emails(v, required: true),
+              ),
+              TextFormField(
+                controller: _cc,
+                decoration: const InputDecoration(
+                  labelText: 'CC (optional)',
+                  helperText:
+                      'You and the commercial desk are copied automatically; replies come to you.',
+                ),
+                validator: (v) => _emails(v, required: false),
+              ),
+              TextFormField(
+                controller: _subject,
+                decoration: const InputDecoration(labelText: 'Subject'),
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? 'Enter a subject' : null,
+              ),
+              TextFormField(
+                controller: _body,
+                minLines: 8,
+                maxLines: 16,
+                decoration: const InputDecoration(labelText: 'Message'),
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? 'Enter the message' : null,
+              ),
+              const SizedBox(height: 8),
+              const Row(
+                children: [
+                  Icon(Icons.attach_file, size: 16),
+                  SizedBox(width: 4),
+                  Text('The quotation PDF is attached.'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton.icon(
+        key: const ValueKey('send-confirm'),
+        icon: const Icon(Icons.send_outlined, size: 18),
+        label: const Text('Send'),
+        onPressed: () {
+          if (!(_key.currentState?.validate() ?? false)) return;
+          Navigator.pop(
+            context,
+            _MailDraft(
+              to: _to.text,
+              cc: _cc.text,
+              subject: _subject.text.trim(),
+              body: _body.text.trim(),
+            ),
+          );
+        },
+      ),
+    ],
+  );
+}
+
+/// "Status: Sent · e-mailed 21 Dec 2026 to … · 2 reminders (last 23 Dec 2026)"
+String sentLine(Quotation q) {
+  final parts = ['Status: ${q.status.label}'];
+  if (q.sentAt != null) {
+    parts.add('e-mailed ${quotationDate(q.sentAt!.toLocal())} to ${q.sentTo}');
+  }
+  if (q.reminderCount > 0) {
+    final last = q.lastReminderAt == null
+        ? ''
+        : ' (last ${quotationDate(q.lastReminderAt!.toLocal())})';
+    parts.add(
+      '${q.reminderCount} reminder${q.reminderCount == 1 ? '' : 's'}$last',
+    );
+  }
+  return parts.join(' · ');
+}
+
+/// The agreed reminder wording (also served by GET /quotations/defaults).
+const defaultReminderBody =
+    'Dear Sir/Madam,\n\nGreetings!\n\n'
+    'As discussed, please find our most competitive transportation rates below for your review.\n\n'
+    'Kindly review the rates and confirm your decision. If you have any concerns regarding the pricing, '
+    'please let us know so we can discuss them.\n\n'
+    'We look forward to your confirmation and the opportunity to work with you.\n\nThank you.';
+
+class _ReminderDialog extends StatefulWidget {
+  final String to;
+  final String body;
+  final int count;
+  const _ReminderDialog({
+    required this.to,
+    required this.body,
+    required this.count,
+  });
+
+  @override
+  State<_ReminderDialog> createState() => _ReminderDialogState();
+}
+
+class _ReminderDialogState extends State<_ReminderDialog> {
+  late final _body = TextEditingController(text: widget.body);
+
+  @override
+  void dispose() {
+    _body.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Send reminder'),
+    content: SizedBox(
+      width: 560,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'To: ${widget.to}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Sent as a reply in the same e-mail thread, with the rates table in the '
+              'message and the PDF attached.'
+              '${widget.count > 0 ? ' Reminders sent so far: ${widget.count}.' : ''}',
+              style: const TextStyle(fontSize: 12.5, color: AppColors.slate),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const ValueKey('reminder-body'),
+              controller: _body,
+              minLines: 8,
+              maxLines: 16,
+              decoration: const InputDecoration(labelText: 'Message'),
+            ),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton.icon(
+        key: const ValueKey('reminder-confirm'),
+        icon: const Icon(Icons.send_outlined, size: 18),
+        label: const Text('Send reminder'),
+        onPressed: () {
+          final t = _body.text.trim();
+          if (t.isEmpty) return;
+          Navigator.pop(context, t);
+        },
+      ),
+    ],
   );
 }

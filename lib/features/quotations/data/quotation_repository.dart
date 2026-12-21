@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import '../../../core/network/api_client.dart';
 import 'quotation_models.dart';
 
@@ -30,12 +33,13 @@ class QuotationRepository {
   }
 
   /// The default subject and the nine agreed terms for a new quotation.
-  Future<({String subject, String terms})> defaults() async {
+  Future<({String subject, String terms, String reminder})> defaults() async {
     final res = await _api.dio.get('/quotations/defaults');
     final d = (res.data['data'] as Map?) ?? const {};
     return (
       subject: (d['subject'] ?? '').toString(),
       terms: (d['terms'] ?? '').toString(),
+      reminder: (d['reminder'] ?? '').toString(),
     );
   }
 
@@ -50,6 +54,8 @@ class QuotationRepository {
     'terms': q.terms,
     'signatory_name': q.signatoryName.trim(),
     'signatory_designation': q.signatoryDesignation.trim(),
+    'customer_email': q.customerEmail.trim(),
+    'payment_days': q.paymentDays,
     'lines': [for (final l in q.lines) l.toJson()],
   };
 
@@ -71,6 +77,54 @@ class QuotationRepository {
     final res = await _api.dio.patch(
       '/quotations/$id',
       data: {'status': s.code},
+    );
+    return Quotation.fromJson(
+      (res.data['data'] as Map).cast<String, dynamic>(),
+    );
+  }
+
+  /// E-mails the PDF to the customer from VTMS (replies go to the sender,
+  /// who is CC'd with the commercial desk). Returns the updated quotation.
+  Future<Quotation> send(
+    String id, {
+    required List<String> to,
+    List<String> cc = const [],
+    required String subject,
+    required String body,
+    required Uint8List pdf,
+    required String filename,
+  }) async {
+    final res = await _api.dio.post(
+      '/quotations/$id/send',
+      data: {
+        'to': to,
+        'cc': cc,
+        'subject': subject,
+        'body': body,
+        'pdf_base64': base64Encode(pdf),
+        'filename': filename,
+      },
+    );
+    return Quotation.fromJson(
+      (res.data['data'] as Map).cast<String, dynamic>(),
+    );
+  }
+
+  /// Reminder to the same addresses, in the same mail thread, with the rates
+  /// in the body and the PDF again.
+  Future<Quotation> remind(
+    String id, {
+    required String body,
+    Uint8List? pdf,
+    String? filename,
+  }) async {
+    final res = await _api.dio.post(
+      '/quotations/$id/remind',
+      data: {
+        'body': body,
+        if (pdf != null) 'pdf_base64': base64Encode(pdf),
+        'filename': ?filename,
+      },
     );
     return Quotation.fromJson(
       (res.data['data'] as Map).cast<String, dynamic>(),
