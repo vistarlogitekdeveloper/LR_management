@@ -849,7 +849,7 @@ String defaultMailSubject(Quotation q) =>
 
 String defaultMailBody(Quotation q, {String senderName = ''}) {
   final name = q.contactPerson.trim().isEmpty
-      ? 'Sir / Madam'
+      ? "Sir / Ma'am"
       : q.contactPerson.split('/').first.trim();
   final valid = q.validUntil == null
       ? ''
@@ -1009,7 +1009,7 @@ String sentLine(Quotation q) {
 
 /// The agreed reminder wording (also served by GET /quotations/defaults).
 const defaultReminderBody =
-    'Dear Sir/Madam,\n\nGreetings!\n\n'
+    "Dear Sir/Ma'am,\n\nGreetings!\n\n"
     'As discussed, please find our most competitive transportation rates below for your review.\n\n'
     'Kindly review the rates and confirm your decision. If you have any concerns regarding the pricing, '
     'please let us know so we can discuss them.\n\n'
