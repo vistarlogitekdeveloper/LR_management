@@ -8,7 +8,8 @@ import 'package:lr_management/features/quotations/widgets/quotation_pdf.dart';
 
 const _terms =
     'All quoted rates are exclusive of GST. GST at the applicable rate (currently 18%) shall be charged extra.\n'
-    'Detention: 19 ft – ₹1,500; 20/22 ft – ₹2,500; 32 ft – ₹3,500.\n'
+    'Halting: Up to 24 hours free from vehicle reporting. Thereafter, halting charges shall apply per day as follows: {halting}.\n'
+    'Payment terms: {payment_days} days credit from the date of invoice.\n'
     '\n'
     'This quotation shall remain valid until {valid_until}, unless extended or amended in writing by both parties.';
 
@@ -23,6 +24,8 @@ Quotation sample() => Quotation.fromJson({
   'subject': 'Quotation for Transportation Services',
   'terms': _terms,
   'status': 'SENT',
+  'payment_days': 15,
+  'customer_email': 'buyer@acme.in',
   'signatory_name': 'Sagar Sasane',
   'signatory_designation': 'Manager Commercial',
   'lines': [
@@ -34,6 +37,7 @@ Quotation sample() => Quotation.fromJson({
       'zone': 'North',
       'vehicle_type': '32’ Container – 16 MT',
       'rate': '104000.00',
+      'halting_charge': '3500.00',
     },
     {
       'from_city': 'Ranjangaon',
@@ -53,6 +57,7 @@ Quotation sample() => Quotation.fromJson({
       'zone': 'South',
       'vehicle_type': '19’ LPT – 7.2 MT',
       'rate': '38500.00',
+      'halting_charge': '1500',
     },
     {
       'from_city': 'Ranjangaon',
@@ -82,7 +87,14 @@ void main() {
 
   test('terms print numbered, blank lines dropped, validity filled in', () {
     final t = sample().termLines('31 March 2027');
-    expect(t, hasLength(3));
+    expect(t, hasLength(4));
+    expect(
+      t[1],
+      contains(
+        'per day as follows: 32’ Container – 16 MT – ₹3,500; 19’ LPT – 7.2 MT – ₹1,500.',
+      ),
+    );
+    expect(t[2], 'Payment terms: 15 days credit from the date of invoice.');
     expect(t.last, contains('valid until 31 March 2027'));
   });
 
@@ -107,6 +119,7 @@ void main() {
       'zone': 'South',
       'vehicle_type': '19’ LPT – 7.2 MT',
       'rate': 38500.0,
+      'halting_charge': 1500.0,
     });
   });
 
@@ -116,4 +129,71 @@ void main() {
     final out = Platform.environment['QUOTE_PDF_OUT'];
     if (out != null && out.isNotEmpty) File(out).writeAsBytesSync(bytes);
   });
+
+  test('no halting entered: term 7 reads "as applicable"', () {
+    final q = Quotation(
+      date: DateTime(2026, 12, 21),
+      lines: const [QuotationLine(vehicleType: '14 Feet', rate: 15500)],
+    );
+    expect(q.haltingText, 'as applicable');
+  });
+
+  test('each vehicle type is listed once in term 7', () {
+    final q = Quotation(
+      date: DateTime(2026, 12, 21),
+      lines: const [
+        QuotationLine(vehicleType: '14 Feet', haltingCharge: 2000),
+        QuotationLine(vehicleType: '14 feet', haltingCharge: 2500),
+        QuotationLine(vehicleType: '10Feet', haltingCharge: 1500),
+      ],
+    );
+    expect(q.haltingText, '14 Feet – ₹2,000; 10Feet – ₹1,500');
+  });
+
+  test('the e-mail: addresses, subject and body', () {
+    expect(splitEmails(' a@x.in, b@y.in; c@z.in '), [
+      'a@x.in',
+      'b@y.in',
+      'c@z.in',
+    ]);
+    expect(isEmail('buyer@acme.in'), isTrue);
+    expect(isEmail('buyer@acme'), isFalse);
+    final q = sample();
+    expect(defaultMailSubject(q), contains('VLP/TRAN/2026-27/001'));
+    final body = defaultMailBody(q, senderName: 'Sagar Sasane');
+    expect(body, startsWith('Dear Mr. Rao,'));
+    expect(
+      body,
+      contains('quotation VLP/TRAN/2026-27/001 dated 18 December 2026'),
+    );
+    expect(body, contains('valid until 31 March 2027'));
+    expect(body, contains('Sagar Sasane'));
+  });
+
+  test('the reminder wording and the sent / reminder line', () {
+    expect(defaultReminderBody, startsWith('Dear Sir/Madam,'));
+    expect(
+      defaultReminderBody,
+      contains('most competitive transportation rates below'),
+    );
+    final q = Quotation.fromJson({
+      'id': 'q2',
+      'number': 'VLP/TRAN/2026-27/002',
+      'quotation_date': '2026-12-21',
+      'status': 'SENT',
+      'sent_at': '2026-12-21T06:30:00Z',
+      'sent_to': 'buyer@acme.in',
+      'reminder_count': 2,
+      'last_reminder_at': '2026-12-23T06:30:00Z',
+    });
+    expect(
+      sentLine(q),
+      'Status: Sent · e-mailed 21 December 2026 to buyer@acme.in · 2 reminders (last 23 December 2026)',
+    );
+    expect(sentLine(sample().copyWithNoSend()), 'Status: Sent');
+  });
+}
+
+extension on Quotation {
+  Quotation copyWithNoSend() => Quotation(date: date, status: status);
 }
