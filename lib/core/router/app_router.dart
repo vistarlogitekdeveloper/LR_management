@@ -6,6 +6,7 @@ import '../../features/accounts/screens/accounts_screen.dart';
 import '../../features/admin/screens/admin_screen.dart';
 import '../../features/admin/screens/audit_screen.dart';
 import '../../features/admin/screens/capacity_options_screen.dart';
+import '../../features/admin/screens/vehicle_types_screen.dart';
 import '../../features/admin/screens/invoice_settings_screen.dart';
 import '../../features/admin/screens/lr_format_screen.dart';
 import '../../features/admin/screens/numbering_screen.dart';
@@ -22,6 +23,8 @@ import '../../features/dashboard/screens/dashboard_screen.dart';
 import '../../features/ewb/screens/ewb_screen.dart';
 import '../../features/invoices/screens/create_invoice_screen.dart';
 import '../../features/invoices/screens/invoices_screen.dart';
+import '../../features/quotations/screens/quotation_editor_screen.dart';
+import '../../features/quotations/screens/quotations_screen.dart';
 import '../../features/lr/screens/create_lr_screen.dart';
 import '../../features/lr/screens/lr_detail_screen.dart';
 import '../../features/lr/screens/lr_list_screen.dart';
@@ -35,6 +38,7 @@ import '../../features/masters/screens/routes_screen.dart';
 import '../../features/masters/screens/transporters_screen.dart';
 import '../../features/masters/screens/vehicles_screen.dart';
 import '../../features/admin/providers/capacity_options_provider.dart';
+import '../../features/admin/providers/vehicle_types_provider.dart';
 import '../../features/admin/providers/system_config_provider.dart';
 import '../../features/admin/providers/users_provider.dart';
 import '../../features/lr/providers/lr_providers.dart';
@@ -171,6 +175,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           return '/dashboard';
         }
         if (loc == '/invoices/new' && !user.canManageInvoices) {
+          return '/dashboard';
+        }
+        if (loc.startsWith('/quotations') && !user.canManageQuotations) {
           return '/dashboard';
         }
         // Vehicle Bank is invisible in the sidebar without the permission, but
@@ -501,6 +508,33 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          // Customer quotations (migration 305): list, new, edit.
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/quotations',
+                pageBuilder: (context, state) =>
+                    _noAnim(state, const QuotationsScreen()),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    pageBuilder: (context, state) =>
+                        _noAnim(state, const QuotationEditorScreen()),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    pageBuilder: (context, state) => _noAnim(
+                      state,
+                      QuotationEditorScreen(
+                        key: ValueKey(state.pathParameters['id']),
+                        id: state.pathParameters['id'],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
           // Vehicle Bank — read-only cross-master directory. Additive branch,
           // and it needs no RefreshGate: the rows live in an autoDispose
           // FutureProvider family that fetches on first watch and re-fetches on
@@ -581,6 +615,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                             .refresh(),
                         loadingFlag: capacityOptionsLoadingProvider,
                         child: const CapacityOptionsScreen(),
+                      ),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'vehicle-types',
+                    pageBuilder: (context, state) => _noAnim(
+                      state,
+                      RefreshGate(
+                        onEnter: (ref) =>
+                            ref.read(vehicleTypesProvider.notifier).refresh(),
+                        loadingFlag: vehicleTypesLoadingProvider,
+                        child: const VehicleTypesScreen(),
                       ),
                     ),
                   ),
