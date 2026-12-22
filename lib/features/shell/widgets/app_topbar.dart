@@ -2,7 +2,54 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 
-class AppTopbar extends StatelessWidget implements PreferredSizeWidget {
+/// The page title currently shown in the shell's top bar, and which
+/// [AppTopbar] put it there.
+typedef ShellTitleClaim = ({Object owner, String title});
+
+/// Set by the page on screen; read by [ShellBarTitle].
+final ValueNotifier<ShellTitleClaim?> shellTitle = ValueNotifier(null);
+
+/// Placed by the app shell while it shows its own top bar (phones and
+/// tablets). Inside it, a page's [AppTopbar] puts its title in that bar
+/// instead of a row of its own, so the page starts one row higher.
+class ShellTitleScope extends InheritedWidget {
+  const ShellTitleScope({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ShellTitleScope>() != null;
+
+  @override
+  bool updateShouldNotify(ShellTitleScope oldWidget) => false;
+}
+
+/// The shell top bar's title: the page title, or [fallback] (the logo) when
+/// the page on screen has none.
+class ShellBarTitle extends StatelessWidget {
+  final Widget fallback;
+  const ShellBarTitle({super.key, required this.fallback});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<ShellTitleClaim?>(
+      valueListenable: shellTitle,
+      builder: (context, claim, _) => claim == null
+          ? fallback
+          : Text(
+              claim.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+                letterSpacing: -0.4,
+              ),
+            ),
+    );
+  }
+}
+
+class AppTopbar extends StatefulWidget implements PreferredSizeWidget {
   final String title;
   final String? subtitle;
   final List<Widget> actions;
@@ -18,7 +65,54 @@ class AppTopbar extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(56);
 
   @override
+  State<AppTopbar> createState() => _AppTopbarState();
+}
+
+class _AppTopbarState extends State<AppTopbar> {
+  bool _claimed = false;
+
+  /// Puts this page's title in the shell bar while the page is on screen.
+  /// Pages kept alive off screen (other menu branches, a list under its
+  /// detail page) run with tickers off, so only the visible one claims it.
+  void _syncClaim(bool visible) {
+    final title = widget.title;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final current = shellTitle.value;
+      if (visible) {
+        if (current?.owner != this || current?.title != title) {
+          shellTitle.value = (owner: this, title: title);
+        }
+        _claimed = true;
+      } else if (_claimed && current?.owner == this) {
+        shellTitle.value = null;
+        _claimed = false;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    if (_claimed) {
+      // After the frame: the page replacing this one claims first.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (shellTitle.value?.owner == this) shellTitle.value = null;
+      });
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final title = widget.title;
+    final subtitle = widget.subtitle;
+    final actions = widget.actions;
+    final inShellBar = ShellTitleScope.of(context);
+    if (inShellBar) {
+      _syncClaim(TickerMode.valuesOf(context).enabled);
+      return _belowShellBar(subtitle, actions);
+    }
+
     // One slim line on desktop (title, then the subtitle in grey, then the
     // actions) so the page content starts high. Phones stack a one-line
     // subtitle under a smaller title.
@@ -41,7 +135,7 @@ class AppTopbar extends StatelessWidget implements PreferredSizeWidget {
     final subtitleText = subtitle == null
         ? null
         : Text(
-            subtitle!,
+            subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 13, color: AppColors.slate),
@@ -68,7 +162,7 @@ class AppTopbar extends StatelessWidget implements PreferredSizeWidget {
               children: [
                 if (subtitle != null)
                   TextSpan(
-                    text: '   ${subtitle!}',
+                    text: '   $subtitle',
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w400,
@@ -92,8 +186,6 @@ class AppTopbar extends StatelessWidget implements PreferredSizeWidget {
         border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
       alignment: Alignment.centerLeft,
-      // On narrow viewports, actions can't share a single line with the title
-      // without overflowing — stack the title and wrap the actions below.
       child: stackActions
           // Narrower screens: the actions stay beside the title when they
           // fit and drop to a second line only when they don't, so a single
@@ -115,6 +207,43 @@ class AppTopbar extends StatelessWidget implements PreferredSizeWidget {
                   const SizedBox(width: 8),
                   action,
                 ],
+              ],
+            ),
+    );
+  }
+
+  /// The title is in the shell's bar above; what's left is the subtitle and
+  /// the actions, on one thin row when they fit. Nothing at all when the
+  /// page has neither.
+  Widget _belowShellBar(String? subtitle, List<Widget> actions) {
+    if (subtitle == null && actions.isEmpty) return const SizedBox.shrink();
+    final sub = subtitle == null
+        ? null
+        : Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, color: AppColors.slate),
+          );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: const BoxDecoration(
+        color: AppColors.white,
+        border: Border(bottom: BorderSide(color: AppColors.line)),
+      ),
+      child: actions.isEmpty
+          ? sub
+          : sub == null
+          ? Wrap(spacing: 8, runSpacing: 8, children: actions)
+          : Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                sub,
+                Wrap(spacing: 8, runSpacing: 8, children: actions),
               ],
             ),
     );
