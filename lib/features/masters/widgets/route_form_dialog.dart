@@ -497,8 +497,9 @@ class _RouteFormDialogState extends ConsumerState<RouteFormDialog> {
           ),
         ),
         IconButton(
+          tooltip: 'Close',
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.close_rounded, color: AppColors.slate),
+          icon: const Icon(Icons.close_outlined, color: AppColors.slate),
         ),
       ],
     ),
@@ -571,7 +572,7 @@ class _RouteFormDialogState extends ConsumerState<RouteFormDialog> {
     padding: const EdgeInsets.only(top: 6, left: 2),
     child: Row(
       children: [
-        Icon(Icons.error_outline_rounded, size: 14, color: Colors.red.shade700),
+        Icon(Icons.error_outline, size: 16, color: Colors.red.shade700),
         const SizedBox(width: 5),
         Expanded(
           child: Text(

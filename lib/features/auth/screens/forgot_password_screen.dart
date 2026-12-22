@@ -81,7 +81,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             Icon(
                               Icons.check_circle_outline,
                               color: AppColors.ok,
-                              size: 18,
+                              size: 20,
                             ),
                             SizedBox(width: 8),
                             Expanded(
@@ -110,9 +110,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       child: TextButton.icon(
                         onPressed: () => context.go('/login'),
                         icon: const Icon(
-                          Icons.arrow_back_rounded,
+                          Icons.arrow_back_outlined,
                           color: AppColors.plum,
-                          size: 18,
+                          size: 20,
                         ),
                         label: const Text('Back to sign in'),
                       ),

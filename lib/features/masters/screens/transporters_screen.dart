@@ -29,7 +29,7 @@ class TransportersScreen extends ConsumerWidget {
       loading: ref.watch(transportersLoadingProvider),
       title: 'Transporter Master',
       subtitle: '${transporters.length} transporter partners',
-      icon: Icons.alt_route_rounded,
+      icon: Icons.handshake_outlined,
       canEdit: canEdit,
       onAdd: canEdit ? () => _openForm(context) : null,
       onEdit: canEdit

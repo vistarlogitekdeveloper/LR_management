@@ -166,7 +166,7 @@ class _VehicleBankFiltersState extends ConsumerState<VehicleBankFilters> {
             controller: _q,
             width: 280,
             hint: 'Search driver, transporter, city, PAN…',
-            icon: Icons.search_rounded,
+            icon: Icons.search_outlined,
             onChanged: (_) => _scheduleText(),
           ),
           // A single-region user (region-pinned, or a tenant with one region)
@@ -271,7 +271,7 @@ class _FilterTextField extends StatelessWidget {
             hintText: hint,
             prefixIcon: prefix == null
                 ? null
-                : Icon(prefix, size: 18, color: AppColors.slate),
+                : Icon(prefix, size: 20, color: AppColors.slate),
             prefixIconConstraints: const BoxConstraints(
               minWidth: 36,
               minHeight: 36,
@@ -282,7 +282,7 @@ class _FilterTextField extends StatelessWidget {
                     tooltip: 'Clear',
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(
-                      Icons.close_rounded,
+                      Icons.close_outlined,
                       size: 16,
                       color: AppColors.slate,
                     ),

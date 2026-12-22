@@ -90,7 +90,7 @@ class _PrintLrScreenState extends ConsumerState<PrintLrScreen> {
                   AppButton(
                     label: 'Back',
                     kind: BtnKind.ghost,
-                    icon: Icons.arrow_back_rounded,
+                    icon: Icons.arrow_back_outlined,
                     onPressed: () => context.go('/lrs/${lr.id}'),
                   ),
                   AppButton(

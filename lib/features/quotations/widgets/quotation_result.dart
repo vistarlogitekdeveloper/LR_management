@@ -144,7 +144,7 @@ class _ResultDialogState extends State<_ResultDialog> {
         ),
         FilledButton.icon(
           key: const ValueKey('result-save'),
-          icon: const Icon(Icons.check_rounded, size: 18),
+          icon: const Icon(Icons.check_outlined, size: 20),
           label: Text('Mark ${_status.label}'),
           onPressed: () {
             if (!(_key.currentState?.validate() ?? false)) return;

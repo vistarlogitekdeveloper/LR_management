@@ -212,7 +212,7 @@ class _Hero extends StatelessWidget {
 class _TrustPoints extends StatelessWidget {
   static const _points = [
     (Icons.verified_user_outlined, 'Role-based access & audit trail'),
-    (Icons.lock_outline_rounded, 'Encrypted sessions'),
+    (Icons.lock_outline, 'Encrypted sessions'),
     (Icons.support_agent_outlined, 'Vistar Logitek support'),
   ];
 
@@ -229,7 +229,7 @@ class _TrustPoints extends StatelessWidget {
                 Icon(
                   icon,
                   color: Colors.white.withValues(alpha: 0.9),
-                  size: 18,
+                  size: 20,
                 ),
                 const SizedBox(width: 10),
                 Text(
@@ -400,9 +400,9 @@ class _FormState extends State<_Form> {
                 child: Row(
                   children: [
                     const Icon(
-                      Icons.error_outline_rounded,
+                      Icons.error_outline,
                       color: AppColors.danger,
-                      size: 18,
+                      size: 20,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -427,7 +427,7 @@ class _FormState extends State<_Form> {
             const SizedBox(height: 14),
             AppButton(
               label: widget.loading ? 'Signing in…' : 'Sign in',
-              icon: Icons.login_rounded,
+              icon: Icons.login_outlined,
               expanded: true,
               loading: widget.loading,
               onPressed: widget.onSubmit,

@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../shell/widgets/app_topbar.dart';
+import '../../../core/theme/app_spacing.dart';
 
 class AdminScreen extends ConsumerWidget {
   const AdminScreen({super.key});
@@ -32,7 +33,7 @@ class AdminScreen extends ConsumerWidget {
       const _AdminTile(
         title: 'LR Numbering',
         subtitle: 'Prefix, format & next number',
-        icon: Icons.tag_rounded,
+        icon: Icons.tag_outlined,
         path: '/admin/numbering',
         tint: AppColors.orange,
       ),
@@ -91,7 +92,7 @@ class AdminScreen extends ConsumerWidget {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(28),
+              padding: AppSpacing.pageInsets(context),
               child: LayoutBuilder(
                 builder: (context, c) {
                   final cols = c.maxWidth >= 1100

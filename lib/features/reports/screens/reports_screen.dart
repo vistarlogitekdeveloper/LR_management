@@ -18,6 +18,7 @@ import '../data/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../services/export_service.dart';
 import '../widgets/halt_report_card.dart';
+import '../../../core/theme/app_spacing.dart';
 
 // Optional date-range for the MIS download. The backend applies ?from&to
 // (verified); region / user-wise filtering still needs backend support.
@@ -287,7 +288,7 @@ class _DailyTab extends StatelessWidget {
           (vehicleWise[lr.vehicle.number] ?? 0) + 1;
     }
     final mobile = MediaQuery.sizeOf(context).width < 600;
-    final pad = mobile ? 14.0 : 28.0;
+    final pad = AppSpacing.page(context);
     final gap = mobile ? 10.0 : 20.0;
     return SingleChildScrollView(
       padding: EdgeInsets.all(pad),
@@ -307,7 +308,7 @@ class _DailyTab extends StatelessWidget {
           SizedBox(height: gap),
           _BreakdownCard(
             title: 'Route-wise dispatch',
-            icon: Icons.alt_route_rounded,
+            icon: Icons.alt_route_outlined,
             items: routeWise.entries.map((e) => (e.key, '${e.value}')).toList(),
           ),
           SizedBox(height: mobile ? 10 : 16),
@@ -348,7 +349,7 @@ class _MonthlyTab extends StatelessWidget {
     }
     final totalFreight = lrs.fold<double>(0, (s, l) => s + l.freight.total);
     final mobile = MediaQuery.sizeOf(context).width < 600;
-    final pad = mobile ? 14.0 : 28.0;
+    final pad = AppSpacing.page(context);
     final gap = mobile ? 10.0 : 20.0;
     final gap2 = mobile ? 10.0 : 16.0;
     return SingleChildScrollView(
@@ -441,7 +442,7 @@ class _AccountsTab extends ConsumerWidget {
         .fold<double>(0, (s, l) => s + l.freight.balance);
     final margin = lrs.fold<double>(0, (s, l) => s + l.freight.vistarMargin);
     final mobile = MediaQuery.sizeOf(context).width < 600;
-    final pad = mobile ? 14.0 : 28.0;
+    final pad = AppSpacing.page(context);
     final gap = mobile ? 10.0 : 20.0;
     // The MIS export carries accounts-owned billing / payment fields, so it's
     // limited to the accounts desk + super admins (and blocked server-side) —
@@ -583,7 +584,7 @@ class _AccountsTab extends ConsumerWidget {
                                   picked;
                             }
                           },
-                          icon: const Icon(Icons.date_range_rounded, size: 16),
+                          icon: const Icon(Icons.date_range_outlined, size: 16),
                           label: Text(
                             misRange == null
                                 ? 'All dates'
@@ -795,7 +796,7 @@ class _AccountsTab extends ConsumerWidget {
                                   picked;
                             }
                           },
-                          icon: const Icon(Icons.date_range_rounded, size: 16),
+                          icon: const Icon(Icons.date_range_outlined, size: 16),
                           label: Text(
                             plRange == null
                                 ? 'Custom range'
@@ -1443,7 +1444,7 @@ class _ExportRangeDialogState extends State<_ExportRangeDialog> {
             children: [
               OutlinedButton.icon(
                 onPressed: _pick,
-                icon: const Icon(Icons.date_range_rounded, size: 16),
+                icon: const Icon(Icons.date_range_outlined, size: 16),
                 label: Text(
                   _range == null
                       ? 'All dates'

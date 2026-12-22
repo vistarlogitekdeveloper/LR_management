@@ -339,6 +339,19 @@ final lrListProvider = StateNotifierProvider<LrNotifier, List<LorryReceipt>>((
 /// like an empty result.
 final lrListLoadingProvider = StateProvider<bool>((ref) => true);
 
+/// Why the last LR list load failed, or null after a good load. The list
+/// screen shows it with a Retry button, so a failed load never looks like
+/// "No LRs found".
+final lrListErrorProvider = StateProvider<Object?>((ref) => null);
+
+/// Loads the LR list and records the outcome on [lrListErrorProvider].
+/// [force] skips the 30-second cache (the Retry button).
+Future<void> loadLrList(WidgetRef ref, {bool force = false}) async {
+  final notifier = ref.read(lrListProvider.notifier);
+  await notifier.refresh(force: force);
+  ref.read(lrListErrorProvider.notifier).state = notifier.lastError;
+}
+
 final lrFilterProvider = StateProvider<LrFilter>((ref) => const LrFilter());
 
 final filteredLrsProvider = Provider<List<LorryReceipt>>((ref) {

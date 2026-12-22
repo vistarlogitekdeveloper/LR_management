@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/section_title.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../data/whatsapp_repository.dart';
+import '../../../core/theme/app_spacing.dart';
 
 /// Admin → WhatsApp Alerts (super admin; server /whatsapp, 2 Nov 2026): is
 /// WhatsApp on, which alerts go out, a test message, and the delivery log.
@@ -59,7 +60,6 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
   Widget build(BuildContext context) {
     final status = ref.watch(whatsappStatusProvider);
     final log = ref.watch(whatsappMessagesProvider);
-    final mobile = MediaQuery.sizeOf(context).width < 600;
     return Scaffold(
       backgroundColor: AppColors.mist,
       body: Column(
@@ -75,7 +75,7 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
                 ref.invalidate(whatsappMessagesProvider);
               },
               child: ListView(
-                padding: EdgeInsets.all(mobile ? 14 : 28),
+                padding: AppSpacing.pageInsets(context),
                 children: [
                   status.when(
                     loading: () =>
@@ -212,7 +212,7 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
             ),
             AppButton(
               label: 'Send test',
-              icon: Icons.send_rounded,
+              icon: Icons.send_outlined,
               small: true,
               loading: _sending,
               onPressed: enabled && !_sending ? _test : null,
@@ -244,7 +244,7 @@ class WhatsappLogRow extends StatelessWidget {
         dense: true,
         contentPadding: EdgeInsets.zero,
         leading: Icon(
-          m.status == 'failed' ? Icons.error_outline : Icons.done_all_rounded,
+          m.status == 'failed' ? Icons.error_outline : Icons.done_all_outlined,
           color: color,
         ),
         title: Text(

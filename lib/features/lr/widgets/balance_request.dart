@@ -44,9 +44,9 @@ class BalanceRequestIconButton extends ConsumerWidget {
           : 'Request balance payment (upload POD)',
       visualDensity: compact ? VisualDensity.compact : null,
       icon: Icon(
-        requested ? Icons.task_alt_rounded : Icons.request_quote_outlined,
+        requested ? Icons.task_alt_outlined : Icons.request_quote_outlined,
         color: requested ? AppColors.ok : AppColors.orange,
-        size: 18,
+        size: 20,
       ),
       onPressed: () => showBalanceRequestDialog(context, ref, lr),
     );
@@ -213,7 +213,7 @@ class _BalanceRequestDialogState extends ConsumerState<_BalanceRequestDialog> {
         ),
         AppButton(
           label: requested ? 'Replace POD' : 'Request balance',
-          icon: Icons.send_rounded,
+          icon: Icons.send_outlined,
           loading: _sending,
           // Disabled until a POD is chosen: it is mandatory.
           onPressed: _sending || f == null ? null : _send,
@@ -288,7 +288,7 @@ class PodButtons extends ConsumerWidget {
         ),
         TextButton.icon(
           onPressed: () => _download(context, ref),
-          icon: const Icon(Icons.download_rounded, size: 16),
+          icon: const Icon(Icons.download_outlined, size: 16),
           label: Text(
             'Download POD',
             style: TextStyle(fontSize: small ? 12 : 13),

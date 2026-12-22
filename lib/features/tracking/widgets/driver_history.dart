@@ -22,8 +22,8 @@ class DriverHistory extends StatelessWidget {
               radius: 15,
               backgroundColor: Color(0x1A7A1F6E),
               child: Icon(
-                Icons.swap_horiz_rounded,
-                size: 18,
+                Icons.swap_horiz_outlined,
+                size: 20,
                 color: AppColors.plum,
               ),
             ),

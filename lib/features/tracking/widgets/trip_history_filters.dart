@@ -50,10 +50,7 @@ class TripHistoryFilters extends ConsumerWidget {
                     ),
                     FilterChip(
                       key: const ValueKey('history-halts'),
-                      avatar: const Icon(
-                        Icons.pause_circle_outline_rounded,
-                        size: 16,
-                      ),
+                      avatar: const Icon(Icons.pause_circle_outline, size: 16),
                       label: const Text('Had halts'),
                       selected: filter.hasHalts,
                       onSelected: (v) => ref
@@ -175,12 +172,12 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
         hintText: widget.compact
             ? 'Search…'
             : 'Search LR, vehicle, driver, city, party…',
-        prefixIcon: const Icon(Icons.search, color: AppColors.slate),
+        prefixIcon: const Icon(Icons.search_outlined, color: AppColors.slate),
         suffixIcon: query.isEmpty
             ? null
             : IconButton(
                 tooltip: 'Clear search',
-                icon: const Icon(Icons.close_rounded, size: 18),
+                icon: const Icon(Icons.close_outlined, size: 20),
                 onPressed: () {
                   _controller.clear();
                   _set('');
@@ -267,7 +264,7 @@ class _ResultLine extends StatelessWidget {
         if (filtered)
           TextButton.icon(
             onPressed: onClear,
-            icon: const Icon(Icons.filter_alt_off_rounded, size: 15),
+            icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
             label: const Text('Clear filters'),
             style: TextButton.styleFrom(
               foregroundColor: AppColors.plum,

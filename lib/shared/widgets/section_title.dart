@@ -29,7 +29,7 @@ class SectionTitle extends StatelessWidget {
                 borderRadius: BorderRadius.circular(9),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, size: 17, color: AppColors.plum),
+              child: Icon(icon, size: 20, color: AppColors.plum),
             ),
             const SizedBox(width: 10),
           ],

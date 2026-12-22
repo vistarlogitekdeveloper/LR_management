@@ -8,6 +8,7 @@ import '../../../shared/models/lr_models.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
+import '../../../shared/widgets/load_error.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../../../shared/widgets/pills.dart';
 import '../../../shared/widgets/searchable_field.dart';
@@ -18,6 +19,9 @@ import '../../shell/widgets/app_topbar.dart';
 import '../providers/lr_providers.dart';
 import '../utils/manual_lr_number.dart';
 import '../widgets/balance_request.dart';
+import '../../../core/utils/debouncer.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/table_scroll.dart';
 
 /// Confirm + delete an LR from the list. Calls the same notifier.remove ->
 /// DELETE /lrs/:id used by the detail screen; the list refreshes from state.
@@ -82,6 +86,16 @@ class LrListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lrs = ref.watch(filteredLrsProvider);
     final loading = ref.watch(lrListLoadingProvider);
+    final loadError = ref.watch(lrListErrorProvider);
+    Future<void> retry() async {
+      ref.read(lrListLoadingProvider.notifier).state = true;
+      try {
+        await loadLrList(ref, force: true);
+      } finally {
+        ref.read(lrListLoadingProvider.notifier).state = false;
+      }
+    }
+
     final filter = ref.watch(lrFilterProvider);
     final user = ref.watch(currentUserProvider);
     final canDelete = user?.canDeleteLr ?? false;
@@ -102,18 +116,18 @@ class LrListScreen extends ConsumerWidget {
             title: 'Lorry Receipts',
             subtitle: loading && lrs.isEmpty
                 ? 'Loading…'
-                : '${lrs.length} records',
+                : '${lrs.length} ${lrs.length == 1 ? 'record' : 'records'}',
             actions: [
               AppButton(
                 label: 'Create LR',
-                icon: Icons.add_rounded,
+                icon: Icons.add_outlined,
                 onPressed: () => context.go('/lrs/new'),
               ),
             ],
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(mobile ? 14 : 28),
+              padding: AppSpacing.pageInsets(context),
               child: AppCard(
                 padding: EdgeInsets.all(mobile ? 12 : 16),
                 child: Column(
@@ -121,9 +135,13 @@ class LrListScreen extends ConsumerWidget {
                   children: [
                     _FilterBar(filter: filter),
                     const SizedBox(height: 14),
+                    if (loadError != null && lrs.isNotEmpty)
+                      StaleDataBanner(onRetry: retry, retrying: loading),
                     _LrTable(
                       lrs: lrs,
                       loading: loading,
+                      error: loadError,
+                      onRetry: retry,
                       canViewTransporterRate: canViewTransporterRate,
                       onDelete: canDelete
                           ? (lr) => _confirmDeleteLr(context, ref, lr)
@@ -149,6 +167,9 @@ class _FilterBar extends ConsumerWidget {
   final LrFilter filter;
   const _FilterBar({required this.filter});
 
+  /// One search box per screen, so one shared timer is enough.
+  static final _searchDebounce = Debouncer();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return LayoutBuilder(
@@ -164,11 +185,17 @@ class _FilterBar extends ConsumerWidget {
           decoration: InputDecoration(
             isDense: mobile,
             hintText: mobile ? 'Search…' : 'Search LR, party, vehicle, EWB…',
-            prefixIcon: const Icon(Icons.search, color: AppColors.slate),
+            prefixIcon: const Icon(
+              Icons.search_outlined,
+              color: AppColors.slate,
+            ),
           ),
-          onChanged: (v) => ref
-              .read(lrFilterProvider.notifier)
-              .update((s) => s.copyWith(query: v)),
+          onChanged: (v) => _searchDebounce(() {
+            if (!context.mounted) return;
+            ref
+                .read(lrFilterProvider.notifier)
+                .update((s) => s.copyWith(query: v));
+          }),
         );
 
         final status = SearchableField<LrStatus>(
@@ -374,14 +401,14 @@ class _DateRangeField extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   icon: const Icon(
-                    Icons.close_rounded,
+                    Icons.close_outlined,
                     color: AppColors.slate,
-                    size: 18,
+                    size: 20,
                   ),
                   onPressed: () => onChanged(null),
                 )
               : const Icon(
-                  Icons.date_range_rounded,
+                  Icons.date_range_outlined,
                   color: AppColors.slate,
                   size: 20,
                 ),
@@ -403,6 +430,10 @@ class _DateRangeField extends StatelessWidget {
 class _LrTable extends StatefulWidget {
   final List<LorryReceipt> lrs;
   final bool loading;
+
+  /// The last load's failure; with no rows it replaces "No LRs found".
+  final Object? error;
+  final VoidCallback? onRetry;
   final bool canViewTransporterRate;
   final void Function(LorryReceipt lr)? onDelete;
   final void Function(LorryReceipt lr)? onSendForPayment;
@@ -410,6 +441,8 @@ class _LrTable extends StatefulWidget {
   const _LrTable({
     required this.lrs,
     required this.loading,
+    this.error,
+    this.onRetry,
     required this.canViewTransporterRate,
     this.onDelete,
     this.onSendForPayment,
@@ -492,6 +525,14 @@ class _LrTableState extends State<_LrTable> {
           child: ShimmerRows(rows: 8),
         );
       }
+      final error = widget.error;
+      if (error != null && widget.onRetry != null) {
+        return LoadErrorCard(
+          what: 'LRs',
+          error: error,
+          onRetry: widget.onRetry!,
+        );
+      }
       return Container(
         padding: const EdgeInsets.all(40),
         alignment: Alignment.center,
@@ -530,25 +571,31 @@ class _LrTableState extends State<_LrTable> {
         return Scrollbar(
           controller: _hController,
           thumbVisibility: true,
-          child: SingleChildScrollView(
+          child: TableScroll(
             controller: _hController,
-            scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.only(bottom: 12),
             child: DataTable(
               headingRowColor: WidgetStatePropertyAll(
                 AppColors.plum.withValues(alpha: 0.05),
               ),
               columnSpacing: 24,
-              dataRowMinHeight: 52,
-              dataRowMaxHeight: 56,
+              headingRowHeight: 44,
+              dataRowMinHeight: 44,
+              dataRowMaxHeight: 48,
               columns: [
                 const DataColumn(label: Text('')),
                 const DataColumn(label: Text('LR Number')),
                 const DataColumn(label: Text('Date')),
-                const DataColumn(label: Text('Consignor')),
-                const DataColumn(label: Text('Consignee')),
+                const DataColumn(
+                  label: Text('Consignor'),
+                  columnWidth: flexColumn,
+                ),
+                const DataColumn(
+                  label: Text('Consignee'),
+                  columnWidth: flexColumn,
+                ),
                 const DataColumn(label: Text('Vehicle')),
-                const DataColumn(label: Text('Route')),
+                const DataColumn(label: Text('Route'), columnWidth: flexColumn),
                 if (widget.canViewTransporterRate)
                   const DataColumn(label: Text('Freight')),
                 const DataColumn(label: Text('Status')),
@@ -567,7 +614,7 @@ class _LrTableState extends State<_LrTable> {
                               icon: const Icon(
                                 Icons.visibility_outlined,
                                 color: AppColors.plum,
-                                size: 18,
+                                size: 20,
                               ),
                               onPressed: () => context.go('/lrs/${lr.id}'),
                             ),
@@ -577,7 +624,7 @@ class _LrTableState extends State<_LrTable> {
                               icon: const Icon(
                                 Icons.print_outlined,
                                 color: AppColors.plum,
-                                size: 18,
+                                size: 20,
                               ),
                               onPressed: () =>
                                   context.go('/lrs/${lr.id}/print'),
@@ -589,7 +636,7 @@ class _LrTableState extends State<_LrTable> {
                                 icon: const Icon(
                                   Icons.forward_to_inbox_outlined,
                                   color: AppColors.ok,
-                                  size: 18,
+                                  size: 20,
                                 ),
                                 onPressed: () => widget.onSendForPayment!(lr),
                               ),
@@ -604,7 +651,7 @@ class _LrTableState extends State<_LrTable> {
                                 icon: const Icon(
                                   Icons.delete_outline,
                                   color: AppColors.danger,
-                                  size: 18,
+                                  size: 20,
                                 ),
                                 onPressed: () => widget.onDelete!(lr),
                               ),
@@ -714,7 +761,7 @@ class _LrMobileCard extends StatelessWidget {
                   icon: const Icon(
                     Icons.visibility_outlined,
                     color: AppColors.plum,
-                    size: 18,
+                    size: 20,
                   ),
                   onPressed: () => context.go('/lrs/${lr.id}'),
                 ),
@@ -725,7 +772,7 @@ class _LrMobileCard extends StatelessWidget {
                   icon: const Icon(
                     Icons.print_outlined,
                     color: AppColors.plum,
-                    size: 18,
+                    size: 20,
                   ),
                   onPressed: () => context.go('/lrs/${lr.id}/print'),
                 ),
@@ -736,7 +783,7 @@ class _LrMobileCard extends StatelessWidget {
                     icon: const Icon(
                       Icons.forward_to_inbox_outlined,
                       color: AppColors.ok,
-                      size: 18,
+                      size: 20,
                     ),
                     onPressed: onSendForPayment,
                   ),
@@ -750,7 +797,7 @@ class _LrMobileCard extends StatelessWidget {
                     icon: const Icon(
                       Icons.delete_outline,
                       color: AppColors.danger,
-                      size: 18,
+                      size: 20,
                     ),
                     onPressed: onDelete,
                   ),

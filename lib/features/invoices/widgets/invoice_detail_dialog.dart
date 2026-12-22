@@ -222,7 +222,7 @@ class _Header extends StatelessWidget {
           IconButton(
             tooltip: 'Close',
             onPressed: busy ? null : onClose,
-            icon: const Icon(Icons.close_rounded, color: AppColors.slate),
+            icon: const Icon(Icons.close_outlined, color: AppColors.slate),
           ),
         ],
       ),
@@ -709,7 +709,7 @@ class _ErrorBody extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.cloud_off_rounded, color: AppColors.danger),
+          const Icon(Icons.cloud_off_outlined, color: AppColors.danger),
           const SizedBox(height: 10),
           const Text(
             'Could not load this invoice',
@@ -729,7 +729,7 @@ class _ErrorBody extends StatelessWidget {
           const SizedBox(height: 14),
           AppButton(
             label: 'Retry',
-            icon: Icons.refresh_rounded,
+            icon: Icons.refresh_outlined,
             onPressed: onRetry,
           ),
         ],
@@ -789,7 +789,7 @@ class _Footer extends StatelessWidget {
           if (inv != null && canManage && !inv.isCancelled)
             AppButton(
               label: 'Cancel Invoice',
-              icon: Icons.block_rounded,
+              icon: Icons.block_outlined,
               kind: BtnKind.danger,
               loading: cancelling,
               onPressed: downloading ? null : () => onCancel(inv),

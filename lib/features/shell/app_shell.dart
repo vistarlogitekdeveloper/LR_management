@@ -6,6 +6,7 @@ import '../../core/network/in_flight_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/brand_logo.dart';
 import 'widgets/app_sidebar.dart';
+import 'widgets/app_topbar.dart';
 
 /// Chrome around the routed content: sidebar (or drawer on mobile), topbar,
 /// and a hairline progress bar over the top edge of the content area.
@@ -41,7 +42,11 @@ class AppShell extends ConsumerWidget {
               foregroundColor: AppColors.ink,
               elevation: 0,
               shape: const Border(bottom: BorderSide(color: AppColors.line)),
-              title: const BrandLogo(height: 30),
+              // The page's own title, moved up from a row of its own (the
+              // logo stays at the top of the menu).
+              centerTitle: false,
+              titleSpacing: 0,
+              title: const ShellBarTitle(fallback: BrandLogo(height: 30)),
             ),
       body: Row(
         children: [
@@ -50,7 +55,11 @@ class AppShell extends ConsumerWidget {
             child: ClipRect(
               child: Stack(
                 children: [
-                  Positioned.fill(child: navigationShell),
+                  Positioned.fill(
+                    child: isWide
+                        ? navigationShell
+                        : ShellTitleScope(child: navigationShell),
+                  ),
                   // Overlay so page layout doesn't reflow when the bar shows —
                   // it just fades in/out over the top edge. Isolated in its
                   // own consumer so a busy-count flip doesn't rebuild the

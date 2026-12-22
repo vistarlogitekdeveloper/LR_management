@@ -525,8 +525,9 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
           ),
         ),
         IconButton(
+          tooltip: 'Close',
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.close_rounded, color: AppColors.slate),
+          icon: const Icon(Icons.close_outlined, color: AppColors.slate),
         ),
       ],
     ),
@@ -640,7 +641,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
               if (picked == null && hasExisting)
                 TextButton.icon(
                   onPressed: _saving ? null : _viewExisting,
-                  icon: const Icon(Icons.visibility_outlined, size: 18),
+                  icon: const Icon(Icons.visibility_outlined, size: 20),
                   label: const Text('View'),
                 ),
               if (picked != null)
@@ -650,9 +651,9 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
                       ? null
                       : () => setState(() => _picked = null),
                   icon: const Icon(
-                    Icons.close_rounded,
+                    Icons.close_outlined,
                     color: AppColors.slate,
-                    size: 18,
+                    size: 20,
                   ),
                 ),
             ],
@@ -703,7 +704,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
           if (picked == null && hasExisting)
             TextButton.icon(
               onPressed: _saving ? null : () => _viewKyc(pan: pan),
-              icon: const Icon(Icons.visibility_outlined, size: 18),
+              icon: const Icon(Icons.visibility_outlined, size: 20),
               label: const Text('View'),
             ),
           if (picked != null)
@@ -719,9 +720,9 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
                       }
                     }),
               icon: const Icon(
-                Icons.close_rounded,
+                Icons.close_outlined,
                 color: AppColors.slate,
-                size: 18,
+                size: 20,
               ),
             ),
         ],
@@ -761,7 +762,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
           if (picked == null && hasExisting)
             TextButton.icon(
               onPressed: _saving ? null : _viewTds,
-              icon: const Icon(Icons.visibility_outlined, size: 18),
+              icon: const Icon(Icons.visibility_outlined, size: 20),
               label: const Text('View'),
             ),
           if (picked != null)
@@ -771,9 +772,9 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
                   ? null
                   : () => setState(() => _pickedTds = null),
               icon: const Icon(
-                Icons.close_rounded,
+                Icons.close_outlined,
                 color: AppColors.slate,
-                size: 18,
+                size: 20,
               ),
             ),
         ],
@@ -805,7 +806,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
                 children: [
                   Icon(
                     Icons.document_scanner_outlined,
-                    size: 15,
+                    size: 16,
                     color: AppColors.plum,
                   ),
                   SizedBox(width: 6),
@@ -851,7 +852,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
     final icon = match == true
         ? Icons.check_circle_outline
         : match == false
-        ? Icons.warning_amber_rounded
+        ? Icons.warning_amber_outlined
         : Icons.remove_circle_outline;
     final msg = match == true
         ? '$label matches the cheque'
@@ -862,7 +863,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
       padding: const EdgeInsets.only(top: 2),
       child: Row(
         children: [
-          Icon(icon, size: 14, color: color),
+          Icon(icon, size: 16, color: color),
           const SizedBox(width: 6),
           Expanded(
             child: Text(msg, style: TextStyle(color: color, fontSize: 11.5)),

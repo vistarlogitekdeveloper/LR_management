@@ -20,6 +20,7 @@ import '../data/invoice_models.dart';
 import '../data/invoice_repository.dart';
 import '../providers/invoice_providers.dart';
 import '../widgets/billable_lr_table.dart';
+import '../../../core/theme/app_spacing.dart';
 
 /// Issue an invoice: pick the customer and a period, tick the delivered LRs to
 /// bill, then POST them.
@@ -239,7 +240,6 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
     final settings = settingsAsync.valueOrNull;
     final blocker = _settingsNotice(settingsAsync);
     final notice = _notice;
-    final mobile = MediaQuery.sizeOf(context).width < 600;
 
     return Scaffold(
       backgroundColor: AppColors.mist,
@@ -257,7 +257,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
               ),
               AppButton(
                 label: 'Issue invoice',
-                icon: Icons.receipt_long_rounded,
+                icon: Icons.receipt_long_outlined,
                 small: true,
                 loading: _submitting,
                 onPressed: _submit,
@@ -266,7 +266,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(mobile ? 14 : 28),
+              padding: AppSpacing.pageInsets(context),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1200),
@@ -366,7 +366,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
                       const SizedBox(height: 20),
                       AppButton(
                         label: 'Issue invoice',
-                        icon: Icons.receipt_long_rounded,
+                        icon: Icons.receipt_long_outlined,
                         expanded: true,
                         loading: _submitting,
                         onPressed: _submit,
@@ -948,7 +948,7 @@ class _OptionsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SectionTitle(
-            icon: Icons.tune_rounded,
+            icon: Icons.tune_outlined,
             title: 'Invoice options',
           ),
           _TaxChoice(value: isTaxInvoice, onChanged: onTaxInvoiceChanged),
@@ -1171,11 +1171,7 @@ class _PreviewDisclaimer extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            size: 16,
-            color: AppColors.warn,
-          ),
+          const Icon(Icons.info_outline, size: 16, color: AppColors.warn),
           const SizedBox(width: 8),
           const Expanded(
             child: Text(
@@ -1386,7 +1382,7 @@ class _DateField extends StatelessWidget {
           suffixIcon: clearable && current != null
               ? IconButton(
                   tooltip: 'Clear',
-                  icon: const Icon(Icons.close_rounded, size: 18),
+                  icon: const Icon(Icons.close_outlined, size: 20),
                   color: AppColors.slate,
                   onPressed: () => onChanged(null),
                 )
@@ -1438,7 +1434,7 @@ class _RangeField extends StatelessWidget {
                 )
               : IconButton(
                   tooltip: 'Clear period',
-                  icon: const Icon(Icons.close_rounded, size: 18),
+                  icon: const Icon(Icons.close_outlined, size: 20),
                   color: AppColors.slate,
                   onPressed: onClear,
                 ),
@@ -1634,8 +1630,8 @@ class _NoticeBanner extends StatelessWidget {
         children: [
           Icon(
             notice.kind == _NoticeKind.error
-                ? Icons.error_outline_rounded
-                : Icons.warning_amber_rounded,
+                ? Icons.error_outline
+                : Icons.warning_amber_outlined,
             color: color,
             size: 20,
           ),
@@ -1667,7 +1663,7 @@ class _NoticeBanner extends StatelessWidget {
           if (onDismiss != null)
             IconButton(
               tooltip: 'Dismiss',
-              icon: const Icon(Icons.close_rounded, size: 18),
+              icon: const Icon(Icons.close_outlined, size: 20),
               color: AppColors.slate,
               onPressed: onDismiss,
             ),
@@ -1706,7 +1702,7 @@ class _NoAccessView extends StatelessWidget {
                       ),
                       alignment: Alignment.center,
                       child: const Icon(
-                        Icons.lock_outline_rounded,
+                        Icons.lock_outline,
                         color: AppColors.plum,
                       ),
                     ),

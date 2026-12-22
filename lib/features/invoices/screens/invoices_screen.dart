@@ -15,6 +15,7 @@ import '../../shell/widgets/app_topbar.dart';
 import '../data/invoice_models.dart';
 import '../providers/invoice_providers.dart';
 import '../widgets/invoice_detail_dialog.dart';
+import '../../../core/theme/app_spacing.dart';
 
 /// The invoices landing screen: filter by customer, invoice-date range and
 /// status, scan the headers, open one for the full document.
@@ -34,7 +35,7 @@ class InvoicesScreen extends ConsumerWidget {
     final filter = ref.watch(invoiceListFilterProvider);
     final invoicesAsync = ref.watch(invoiceListProvider);
     final mobile = MediaQuery.sizeOf(context).width < 600;
-    final pad = mobile ? 14.0 : 28.0;
+    final pad = AppSpacing.page(context);
 
     return Scaffold(
       backgroundColor: AppColors.mist,
@@ -46,7 +47,7 @@ class InvoicesScreen extends ConsumerWidget {
             actions: [
               AppButton(
                 label: 'Refresh',
-                icon: Icons.refresh_rounded,
+                icon: Icons.refresh_outlined,
                 kind: BtnKind.ghost,
                 small: true,
                 onPressed: () => ref.invalidate(invoiceListProvider),
@@ -56,7 +57,7 @@ class InvoicesScreen extends ConsumerWidget {
               if (canManage)
                 AppButton(
                   label: 'New Invoice',
-                  icon: Icons.add_rounded,
+                  icon: Icons.add_outlined,
                   small: true,
                   onPressed: () => context.go('/invoices/new'),
                 ),
@@ -483,7 +484,7 @@ class _EmptyState extends StatelessWidget {
               else if (canManage)
                 AppButton(
                   label: 'New Invoice',
-                  icon: Icons.add_rounded,
+                  icon: Icons.add_outlined,
                   onPressed: onNew,
                 ),
             ],
@@ -519,7 +520,7 @@ class _ErrorState extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: const Icon(
-                  Icons.cloud_off_rounded,
+                  Icons.cloud_off_outlined,
                   color: AppColors.danger,
                 ),
               ),
@@ -542,7 +543,7 @@ class _ErrorState extends StatelessWidget {
               const SizedBox(height: 16),
               AppButton(
                 label: 'Retry',
-                icon: Icons.refresh_rounded,
+                icon: Icons.refresh_outlined,
                 onPressed: onRetry,
               ),
             ],
@@ -589,8 +590,8 @@ class _DateRangeChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.date_range_rounded,
-                size: 15,
+                Icons.date_range_outlined,
+                size: 16,
                 color: active ? AppColors.white : AppColors.slate,
               ),
               const SizedBox(width: 6),
@@ -610,8 +611,8 @@ class _DateRangeChip extends StatelessWidget {
                   child: const Padding(
                     padding: EdgeInsets.all(1),
                     child: Icon(
-                      Icons.close_rounded,
-                      size: 15,
+                      Icons.close_outlined,
+                      size: 16,
                       color: AppColors.white,
                     ),
                   ),

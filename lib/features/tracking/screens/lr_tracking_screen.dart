@@ -173,7 +173,7 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
         icon: const Icon(
           Icons.person_off_outlined,
           color: AppColors.warn,
-          size: 28,
+          size: 24,
         ),
         title: const Text('Can’t start tracking yet'),
         content: Column(
@@ -236,7 +236,7 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
         icon: const Icon(
           Icons.sim_card_alert_outlined,
           color: AppColors.warn,
-          size: 28,
+          size: 24,
         ),
         title: const Text("Can't track this LR yet"),
         content: Column(
@@ -330,7 +330,7 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
           ),
           AppButton(
             label: 'Stop tracking',
-            icon: Icons.stop_rounded,
+            icon: Icons.stop_outlined,
             kind: BtnKind.danger,
             small: true,
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -442,7 +442,7 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
                 context,
               ).showSnackBar(const SnackBar(content: Text('Link copied')));
             },
-            icon: const Icon(Icons.copy_rounded, size: 16),
+            icon: const Icon(Icons.copy_outlined, size: 16),
             label: const Text('Copy link'),
           ),
         ],
@@ -484,14 +484,14 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
                 ),
               AppButton(
                 label: 'All vehicles',
-                icon: Icons.arrow_back_rounded,
+                icon: Icons.arrow_back_outlined,
                 kind: BtnKind.ghost,
                 small: true,
                 onPressed: () => context.go('/tracking'),
               ),
               AppButton(
                 label: 'Refresh',
-                icon: Icons.refresh_rounded,
+                icon: Icons.refresh_outlined,
                 kind: BtnKind.ghost,
                 small: true,
                 onPressed: () => ref.invalidate(lrTrackingProvider(widget.id)),
@@ -1034,7 +1034,7 @@ class _PulsingTruckState extends State<_PulsingTruck>
         child: const Icon(
           Icons.local_shipping_rounded,
           color: Colors.white,
-          size: 18,
+          size: 20,
         ),
       ),
     );
@@ -1061,7 +1061,7 @@ class _HandoverPin extends StatelessWidget {
         ],
       ),
       child: const Icon(
-        Icons.swap_horiz_rounded,
+        Icons.swap_horiz_outlined,
         size: 16,
         color: AppColors.plum,
       ),
@@ -1126,7 +1126,7 @@ class _DriverNote extends ConsumerWidget {
             children: [
               const Icon(
                 Icons.person_off_outlined,
-                size: 15,
+                size: 16,
                 color: AppColors.warn,
               ),
               const SizedBox(width: 7),
@@ -1180,7 +1180,7 @@ class _InfoNote extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 15, color: AppColors.slate),
+          Icon(icon, size: 16, color: AppColors.slate),
           const SizedBox(width: 7),
           Expanded(
             child: Text(
@@ -1231,7 +1231,7 @@ class _DriverRow extends StatelessWidget {
           if (onChange != null)
             TextButton.icon(
               onPressed: onChange,
-              icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+              icon: const Icon(Icons.swap_horiz_outlined, size: 16),
               label: const Text('Change'),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.plum,
@@ -1265,7 +1265,7 @@ class _NoStartPermissionNote extends StatelessWidget {
       child: const Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.lock_outline_rounded, size: 15, color: AppColors.slate),
+          Icon(Icons.lock_outline, size: 16, color: AppColors.slate),
           SizedBox(width: 7),
           Expanded(
             child: Text(
@@ -1380,7 +1380,7 @@ class _Panel extends ConsumerWidget {
                       ),
                       IconButton(
                         tooltip: 'Copy',
-                        icon: const Icon(Icons.copy_rounded, size: 16),
+                        icon: const Icon(Icons.copy_outlined, size: 16),
                         onPressed: () {
                           Clipboard.setData(
                             ClipboardData(text: t.consentSuggestion!),
@@ -1419,7 +1419,7 @@ class _Panel extends ConsumerWidget {
                     label: action == TrackingAction.restart
                         ? 'Restart tracking'
                         : 'Start tracking',
-                    icon: Icons.play_arrow_rounded,
+                    icon: Icons.play_arrow_outlined,
                     kind: BtnKind.primary,
                     small: true,
                     loading: starting,
@@ -1461,7 +1461,7 @@ class _Panel extends ConsumerWidget {
               if (tripLive)
                 AppButton(
                   label: 'Recheck consent',
-                  icon: Icons.refresh_rounded,
+                  icon: Icons.refresh_outlined,
                   kind: BtnKind.soft,
                   small: true,
                   loading: rechecking,
@@ -1473,7 +1473,7 @@ class _Panel extends ConsumerWidget {
                 const SizedBox(height: 8),
                 AppButton(
                   label: 'Share live link',
-                  icon: Icons.share_rounded,
+                  icon: Icons.share_outlined,
                   kind: BtnKind.soft,
                   small: true,
                   loading: sharing,
@@ -1485,7 +1485,7 @@ class _Panel extends ConsumerWidget {
                 const SizedBox(height: 8),
                 AppButton(
                   label: 'Stop tracking',
-                  icon: Icons.stop_rounded,
+                  icon: Icons.stop_outlined,
                   kind: BtnKind.danger,
                   small: true,
                   loading: stopping,
@@ -1502,10 +1502,7 @@ class _Panel extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SectionTitle(
-                icon: Icons.info_outline_rounded,
-                title: 'Details',
-              ),
+              const SectionTitle(icon: Icons.info_outline, title: 'Details'),
               const SizedBox(height: 8),
               if (t.isSpecial)
                 const Padding(
@@ -1533,7 +1530,7 @@ class _Panel extends ConsumerWidget {
               // phone: say so, rather than present it as where the truck is.
               if (t.fixBeforeDriverChange)
                 _InfoNote(
-                  icon: Icons.hourglass_top_rounded,
+                  icon: Icons.hourglass_top_outlined,
                   message:
                       'This location is from the previous driver’s phone. '
                       'Waiting for the first fix from ${t.driverName ?? 'the new driver'} '
@@ -1555,8 +1552,8 @@ class _Panel extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(
-                    Icons.schedule_rounded,
-                    size: 13,
+                    Icons.schedule_outlined,
+                    size: 16,
                     color: AppColors.slate,
                   ),
                   const SizedBox(width: 6),
@@ -1584,7 +1581,7 @@ class _Panel extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SectionTitle(
-                  icon: Icons.swap_horiz_rounded,
+                  icon: Icons.swap_horiz_outlined,
                   title: 'Driver changes',
                 ),
                 const SizedBox(height: 8),
@@ -1602,7 +1599,7 @@ class _Panel extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SectionTitle(
-                  icon: Icons.pause_circle_outline_rounded,
+                  icon: Icons.pause_circle_outline,
                   title: 'Halts',
                 ),
                 const SizedBox(height: 8),

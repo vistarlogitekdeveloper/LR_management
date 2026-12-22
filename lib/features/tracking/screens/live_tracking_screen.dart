@@ -41,23 +41,53 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
   /// and can't be double-fired.
   bool _refreshing = false;
 
+  /// When the fleet list last arrived, shown as "Updated … ago" so the
+  /// manager knows how fresh the map is.
+  DateTime? _updatedAt;
+
+  /// Re-paints the "Updated … ago" text between refreshes.
+  Timer? _tick;
+
   @override
   void initState() {
     super.initState();
+    ref.listenManual<AsyncValue<List<FleetVehicle>>>(activeVehiclesProvider, (
+      _,
+      next,
+    ) {
+      if (next.hasValue && !next.isLoading) {
+        _updatedAt = DateTime.now();
+        if (mounted) setState(() {});
+      }
+    }, fireImmediately: true);
     // Light auto-refresh so the fleet map stays current without user action.
-    // History is a static record, so it is left alone.
+    // History is a static record, so it is left alone. Skipped while the app
+    // or browser tab is in the background, so a forgotten tab costs nothing.
     _auto = Timer.periodic(const Duration(seconds: 60), (_) {
       if (!mounted) return;
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state != null && state != AppLifecycleState.resumed) return;
       if (ref.read(trackingTabProvider) == TrackingTab.active) {
         ref.invalidate(activeVehiclesProvider);
       }
+    });
+    _tick = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted && _updatedAt != null) setState(() {});
     });
   }
 
   @override
   void dispose() {
     _auto?.cancel();
+    _tick?.cancel();
     super.dispose();
+  }
+
+  String _subtitle(TrackingTab tab, AsyncValue<List<FleetVehicle>> active) {
+    if (tab != TrackingTab.active) return tab.subtitle;
+    final at = _updatedAt;
+    if (at == null) return 'Loading vehicles…';
+    return 'Updated ${relTime(at)} · refreshes every minute';
   }
 
   Future<void> _refresh(TrackingTab tab) async {
@@ -86,9 +116,21 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
   Widget build(BuildContext context) {
     final tab = ref.watch(trackingTabProvider);
     final active = ref.watch(activeVehiclesProvider);
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final busy = _refreshing || (tab == TrackingTab.active && active.isLoading);
     final historyCount = _historyMounted
         ? ref.watch(tripHistoryProvider).valueOrNull?.length
         : null;
+
+    final tabs = TrackingTabs(
+      selected: tab,
+      onChanged: _selectTab,
+      // Live trips only — a month-old trip nobody closed is not "active".
+      activeCount: active.whenOrNull(
+        data: (v) => fleetScopeCounts(v, null)[FleetScope.live],
+      ),
+      historyCount: historyCount,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.mist,
@@ -96,29 +138,44 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
         children: [
           AppTopbar(
             title: 'Live Tracking',
-            subtitle: tab.subtitle,
+            subtitle: narrow && tab == TrackingTab.active
+                ? null
+                : _subtitle(tab, active),
             // The tab switch rides in the header row rather than a band of its
             // own, so the map keeps that vertical space. AppTopbar stacks its
             // actions under the title below 900 px, so both still fit there.
             actions: [
-              TrackingTabs(
-                selected: tab,
-                onChanged: _selectTab,
-                // Live trips only — a month-old trip nobody closed is not
-                // "active".
-                activeCount: active.whenOrNull(
-                  data: (v) => fleetScopeCounts(v, null)[FleetScope.live],
+              if (narrow)
+                // Phones: the tabs on the left and, in the space beside them,
+                // when the list last arrived; tapping it refreshes. That line
+                // no longer needs a row of its own under the title.
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Loose: the tabs keep their own width, and scroll only
+                    // if the pill leaves them too little.
+                    Flexible(child: tabs),
+                    const SizedBox(width: 8),
+                    _RefreshPill(
+                      label: tab == TrackingTab.active && _updatedAt != null
+                          ? relTime(_updatedAt!)
+                          : 'Refresh',
+                      busy: busy,
+                      onPressed: () => _refresh(tab),
+                    ),
+                  ],
+                )
+              else ...[
+                tabs,
+                AppButton(
+                  label: 'Refresh',
+                  icon: Icons.refresh_outlined,
+                  kind: BtnKind.ghost,
+                  small: true,
+                  loading: busy,
+                  onPressed: _refreshing ? null : () => _refresh(tab),
                 ),
-                historyCount: historyCount,
-              ),
-              AppButton(
-                label: 'Refresh',
-                icon: Icons.refresh_rounded,
-                kind: BtnKind.ghost,
-                small: true,
-                loading: _refreshing,
-                onPressed: _refreshing ? null : () => _refresh(tab),
-              ),
+              ],
             ],
           ),
           Expanded(
@@ -179,7 +236,7 @@ class _ActivePanel extends ConsumerWidget {
         ref.read(fleetFilterProvider.notifier).state = const FleetFilter();
     if (filter.query.trim().isNotEmpty || filter.region != null) {
       return TrackingEmptyState(
-        icon: Icons.search_off_rounded,
+        icon: Icons.search_off_outlined,
         title: 'No matching trips',
         message: 'Nothing in "${filter.scope.label}" matches this search.',
         actionLabel: 'Clear filters',
@@ -196,7 +253,7 @@ class _ActivePanel extends ConsumerWidget {
             'are on the History tab.',
       ),
       FleetScope.halted => const TrackingEmptyState(
-        icon: Icons.check_circle_outline_rounded,
+        icon: Icons.check_circle_outline,
         title: 'No vehicle halted',
         message:
             'No running trip has stood in one place for $haltAlertHours hours '
@@ -204,7 +261,7 @@ class _ActivePanel extends ConsumerWidget {
             'destination are not counted.',
       ),
       FleetScope.late => const TrackingEmptyState(
-        icon: Icons.check_circle_outline_rounded,
+        icon: Icons.check_circle_outline,
         title: 'Nobody running late',
         message:
             'No running trip is expected more than an hour after its plan. '
@@ -218,7 +275,7 @@ class _ActivePanel extends ConsumerWidget {
             'trip closely here.',
       ),
       FleetScope.noSignal => const TrackingEmptyState(
-        icon: Icons.check_circle_outline_rounded,
+        icon: Icons.check_circle_outline,
         title: 'Nothing stale',
         message: 'Every running trip has reported in the last 24 h.',
       ),
@@ -235,5 +292,44 @@ class _ActivePanel extends ConsumerWidget {
             'consent is approved. Finished trips are on the History tab.',
       ),
     };
+  }
+}
+
+/// "⟳ 2 min ago": when the fleet last arrived, and a tap refreshes it.
+class _RefreshPill extends StatelessWidget {
+  final String label;
+  final bool busy;
+  final VoidCallback onPressed;
+  const _RefreshPill({
+    required this.label,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Refresh',
+      child: TextButton.icon(
+        onPressed: busy ? null : onPressed,
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.plum,
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          shape: const StadiumBorder(side: BorderSide(color: AppColors.line)),
+        ),
+        icon: busy
+            ? const SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.refresh_outlined, size: 16),
+        label: Text(
+          label,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
   }
 }

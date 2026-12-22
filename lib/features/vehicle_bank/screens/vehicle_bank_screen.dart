@@ -14,6 +14,7 @@ import '../providers/vehicle_bank_providers.dart';
 import '../widgets/ledger_directory.dart';
 import '../widgets/ledger_table.dart' show ledgerTableBreakpoint;
 import '../widgets/vehicle_bank_filters.dart';
+import '../../../core/theme/app_spacing.dart';
 
 /// Vendor ledger, sourced from the LR table: one row per driver/owner +
 /// transporter + lane we have actually run a load on, deduplicated server-side.
@@ -88,7 +89,7 @@ class _VehicleBankScreenState extends ConsumerState<VehicleBankScreen> {
   Widget build(BuildContext context) {
     final filter = ref.watch(vehicleBankFilterProvider);
     final rowsAsync = ref.watch(currentVehicleBankLedgerProvider);
-    final pad = MediaQuery.sizeOf(context).width < 600 ? 14.0 : 28.0;
+    final pad = AppSpacing.page(context);
 
     return Scaffold(
       backgroundColor: AppColors.mist,
@@ -102,7 +103,7 @@ class _VehicleBankScreenState extends ConsumerState<VehicleBankScreen> {
             actions: [
               AppButton(
                 label: 'Refresh',
-                icon: Icons.refresh_rounded,
+                icon: Icons.refresh_outlined,
                 kind: BtnKind.ghost,
                 small: true,
                 onPressed: _refresh,
@@ -213,7 +214,7 @@ class _ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Placeholder(
-      icon: Icons.cloud_off_rounded,
+      icon: Icons.cloud_off_outlined,
       tint: AppColors.danger,
       title: 'Could not load the Vehicle Bank',
       // The backend writes these for the operator (a missing permission, a
@@ -222,7 +223,7 @@ class _ErrorState extends StatelessWidget {
       body: message,
       action: AppButton(
         label: 'Retry',
-        icon: Icons.refresh_rounded,
+        icon: Icons.refresh_outlined,
         onPressed: onRetry,
       ),
     );

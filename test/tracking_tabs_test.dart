@@ -45,7 +45,7 @@ Future<void> _pumpAt(
                   ),
                   const AppButton(
                     label: 'Refresh',
-                    icon: Icons.refresh_rounded,
+                    icon: Icons.refresh_outlined,
                     kind: BtnKind.ghost,
                     small: true,
                   ),
@@ -102,7 +102,10 @@ void main() {
 
     // Same vertical band as the title and Refresh — that is the whole point of
     // the move, and a regression here would silently restore the extra row.
-    final title = tester.getRect(find.text('Live Tracking'));
+    // Title and subtitle are one line of text on desktop.
+    final title = tester.getRect(
+      find.textContaining('Live Tracking', findRichText: true),
+    );
     final tabs = tester.getRect(find.text('Active trips'));
     final refresh = tester.getRect(find.text('Refresh'));
     expect(tabs.center.dy, closeTo(title.center.dy, 40));

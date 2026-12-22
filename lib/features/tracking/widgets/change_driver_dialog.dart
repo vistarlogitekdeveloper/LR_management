@@ -107,7 +107,7 @@ class _ChangeDriverDialogState extends ConsumerState<_ChangeDriverDialog> {
         : widget.currentDriverName!;
     return AlertDialog(
       icon: const Icon(
-        Icons.swap_horiz_rounded,
+        Icons.swap_horiz_outlined,
         color: AppColors.plum,
         size: 30,
       ),
@@ -140,7 +140,7 @@ class _ChangeDriverDialogState extends ConsumerState<_ChangeDriverDialog> {
                 onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
                   isDense: true,
-                  prefixIcon: Icon(Icons.search_rounded, size: 20),
+                  prefixIcon: Icon(Icons.search_outlined, size: 20),
                   hintText: 'Search name, mobile or licence',
                   border: OutlineInputBorder(),
                 ),
@@ -202,7 +202,7 @@ class _ChangeDriverDialogState extends ConsumerState<_ChangeDriverDialog> {
                     color: Colors.white,
                   ),
                 )
-              : const Icon(Icons.check_rounded, size: 18),
+              : const Icon(Icons.check_outlined, size: 20),
           label: Text(_saving ? 'Changing…' : 'Change driver'),
         ),
       ],
@@ -286,7 +286,7 @@ class _DriverList extends StatelessWidget {
               ),
             ),
             trailing: selected
-                ? const Icon(Icons.check_circle_rounded, color: AppColors.plum)
+                ? const Icon(Icons.check_circle_outlined, color: AppColors.plum)
                 : null,
             onTap: () => onPick(d),
           );

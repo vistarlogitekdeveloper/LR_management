@@ -137,6 +137,19 @@ class _FleetMap extends StatelessWidget {
             ),
           ),
         ),
+        // Full legend on a tall map; a small chip on a short one (phones),
+        // where the full one would hide the pins.
+        Positioned.fill(
+          child: LayoutBuilder(
+            builder: (context, box) => Align(
+              alignment: Alignment.bottomLeft,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: MapLegend(compact: box.maxHeight < 260),
+              ),
+            ),
+          ),
+        ),
         if (points.isEmpty)
           const Positioned(
             top: 12,
@@ -152,8 +165,8 @@ class _FleetMap extends StatelessWidget {
 class _TruckPin extends StatelessWidget {
   final String? consent;
 
-  /// How old the last fix is: live plum, delayed amber, lost orange, a day+
-  /// grey — not drawn as a moving truck.
+  /// How old the last fix is: live green, delayed amber, lost or a day+ grey
+  /// (a day+ is not drawn as a moving truck); plum while awaiting a first fix.
   final Freshness freshness;
 
   /// Halted past its alert limit: drawn red, so it stands out.
@@ -178,14 +191,11 @@ class _TruckPin extends StatelessWidget {
       ConsentKind.refused => AppColors.danger,
       ConsentKind.pending || ConsentKind.unknown => AppColors.warn,
     };
+    // Same colours as the freshness tags in the lists, plus red for a truck
+    // halted past its limit; [MapLegend] explains them on the map.
     final fill = halted
         ? AppColors.danger
-        : switch (freshness) {
-            Freshness.live || Freshness.awaiting => AppColors.plum,
-            Freshness.delayed => AppColors.warn,
-            Freshness.lost => AppColors.orange,
-            Freshness.noSignal => AppColors.slate,
-          };
+        : (freshness == Freshness.awaiting ? AppColors.plum : freshness.color);
     final pin = Container(
       width: 40,
       height: 40,
@@ -205,7 +215,7 @@ class _TruckPin extends StatelessWidget {
       child: const Icon(
         Icons.local_shipping_rounded,
         color: Colors.white,
-        size: 22,
+        size: 24,
       ),
     );
     if (!special) return pin;
@@ -225,7 +235,7 @@ class _TruckPin extends StatelessWidget {
             child: const Icon(
               Icons.star_rounded,
               color: Colors.white,
-              size: 13,
+              size: 16,
             ),
           ),
         ),
@@ -332,8 +342,8 @@ class _VehicleTile extends StatelessWidget {
                   Icon(
                     loc != null
                         ? Icons.place_rounded
-                        : Icons.location_disabled_rounded,
-                    size: 13,
+                        : Icons.location_disabled_outlined,
+                    size: 16,
                     color: loc != null ? AppColors.plum : AppColors.slate,
                   ),
                   const SizedBox(width: 4),
@@ -400,4 +410,104 @@ String staleFor(FleetVehicle v, {DateTime? now}) {
   return days >= 1
       ? '$what for $days day${days == 1 ? '' : 's'}'
       : '$what for ${d.inHours} h';
+}
+
+/// What the pin colours and the ring mean, in the map's corner.
+class MapLegend extends StatelessWidget {
+  const MapLegend({super.key, this.compact = false});
+
+  /// A one-line chip that explains the colours on tap.
+  final bool compact;
+
+  static const _items = [
+    (AppColors.ok, 'Live'),
+    (AppColors.warn, 'Delayed 1h+'),
+    (AppColors.slate, 'Signal lost'),
+    (AppColors.danger, 'Halted too long'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return compact ? _compact() : _full();
+  }
+
+  Widget _compact() {
+    return Tooltip(
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 6),
+      message: [
+        for (final (_, label) in _items) label,
+        'Ring: green = SIM consent given',
+      ].join('\n'),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppColors.white.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (color, _) in _items)
+              Container(
+                width: 8,
+                height: 8,
+                margin: const EdgeInsets.only(right: 3),
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+            const SizedBox(width: 3),
+            const Text(
+              'Pin colours',
+              style: TextStyle(fontSize: 11, color: AppColors.ink),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _full() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.white.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (color, label) in _items)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 1),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: const TextStyle(fontSize: 11, color: AppColors.ink),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 2),
+          const Text(
+            'Ring: green = SIM consent given',
+            style: TextStyle(fontSize: 10, color: AppColors.slate),
+          ),
+        ],
+      ),
+    );
+  }
 }

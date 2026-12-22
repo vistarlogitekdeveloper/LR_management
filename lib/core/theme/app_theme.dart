@@ -90,6 +90,14 @@ class AppTheme {
         space: 1,
         thickness: 1,
       ),
+      // Compact tables everywhere: a 44 px header and 40-48 px rows show
+      // about half again as many rows as the 56 px defaults.
+      dataTableTheme: const DataTableThemeData(
+        headingRowHeight: 44,
+        dataRowMinHeight: 40,
+        dataRowMaxHeight: 48,
+        columnSpacing: 24,
+      ),
     );
   }
 }

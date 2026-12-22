@@ -81,7 +81,7 @@ class SearchableField<T> extends StatelessWidget {
         isEmpty: !hasValue,
         decoration: const InputDecoration(
           suffixIcon: Icon(
-            Icons.search_rounded,
+            Icons.search_outlined,
             color: AppColors.slate,
             size: 20,
           ),
@@ -394,7 +394,10 @@ class _SearchPickerState<T> extends State<_SearchPicker<T>> {
                       decoration: const InputDecoration(
                         isDense: true,
                         hintText: 'Search…',
-                        prefixIcon: Icon(Icons.search, color: AppColors.slate),
+                        prefixIcon: Icon(
+                          Icons.search_outlined,
+                          color: AppColors.slate,
+                        ),
                       ),
                       onChanged: (v) => setState(() {
                         _q = v;

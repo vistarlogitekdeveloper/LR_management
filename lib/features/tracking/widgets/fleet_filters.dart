@@ -37,23 +37,20 @@ class FleetFilters extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (compact) ...[
-                  search,
-                  if (region != null) ...[const SizedBox(height: 8), region],
-                ] else
-                  Row(
-                    children: [
-                      Expanded(flex: 6, child: search),
-                      if (region != null) ...[
-                        const SizedBox(width: 12),
-                        Expanded(flex: 3, child: region),
-                      ],
+                // Search and region share one row at every width, so the
+                // map starts higher on a phone.
+                Row(
+                  children: [
+                    Expanded(flex: compact ? 3 : 6, child: search),
+                    if (region != null) ...[
+                      SizedBox(width: compact ? 8 : 12),
+                      Expanded(flex: compact ? 2 : 3, child: region),
                     ],
-                  ),
+                  ],
+                ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                _ChipRow(
+                  oneLine: compact,
                   children: [
                     for (final s in FleetScope.values)
                       ChoiceChip(
@@ -162,16 +159,17 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
       ),
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
-        isDense: widget.compact,
+        // Same height as the region box beside it.
+        isDense: false,
         hintText: widget.compact
             ? 'Search…'
             : 'Search LR, vehicle, driver, city…',
-        prefixIcon: const Icon(Icons.search, color: AppColors.slate),
+        prefixIcon: const Icon(Icons.search_outlined, color: AppColors.slate),
         suffixIcon: query.isEmpty
             ? null
             : IconButton(
                 tooltip: 'Clear search',
-                icon: const Icon(Icons.close_rounded, size: 18),
+                icon: const Icon(Icons.close_outlined, size: 20),
                 onPressed: () {
                   _controller.clear();
                   _set('');
@@ -179,6 +177,32 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
               ),
       ),
       onChanged: _set,
+    );
+  }
+}
+
+/// The scope chips: wrapped on a wide screen; on a narrow one a single row
+/// that scrolls sideways, instead of three rows pushing the map down.
+class _ChipRow extends StatelessWidget {
+  final bool oneLine;
+  final List<Widget> children;
+  const _ChipRow({required this.oneLine, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!oneLine) {
+      return Wrap(spacing: 6, runSpacing: 6, children: children);
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
+            children[i],
+          ],
+        ],
+      ),
     );
   }
 }

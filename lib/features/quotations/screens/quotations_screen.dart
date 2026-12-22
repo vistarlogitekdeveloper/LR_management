@@ -14,10 +14,15 @@ import '../data/quotation_workbook.dart';
 import '../providers/quotation_providers.dart';
 import '../widgets/quotation_pdf.dart';
 import '../widgets/quotation_result.dart';
+import '../../../core/utils/debouncer.dart';
+import '../../../core/theme/app_spacing.dart';
 
 /// Quotations: search, filter by status, open, download the PDF or the list
 /// as Excel, delete.
 class QuotationsScreen extends ConsumerWidget {
+  /// Searches as the user types, once they pause.
+  static final _searchDebounce = Debouncer();
+
   const QuotationsScreen({super.key});
 
   /// Won / No Result with a remark, straight from the list.
@@ -108,7 +113,7 @@ class QuotationsScreen extends ConsumerWidget {
     final async = ref.watch(quotationListProvider);
     final status = ref.watch(quotationStatusFilterProvider);
     final mobile = MediaQuery.sizeOf(context).width < 600;
-    final pad = mobile ? 14.0 : 28.0;
+    final pad = AppSpacing.page(context);
     return Scaffold(
       backgroundColor: AppColors.mist,
       body: Column(
@@ -119,7 +124,7 @@ class QuotationsScreen extends ConsumerWidget {
             actions: [
               AppButton(
                 label: 'Refresh',
-                icon: Icons.refresh_rounded,
+                icon: Icons.refresh_outlined,
                 kind: BtnKind.ghost,
                 small: true,
                 onPressed: () => ref.invalidate(quotationListProvider),
@@ -136,7 +141,7 @@ class QuotationsScreen extends ConsumerWidget {
               AppButton(
                 key: const ValueKey('quotation-new'),
                 label: 'New Quotation',
-                icon: Icons.add_rounded,
+                icon: Icons.add_outlined,
                 small: true,
                 onPressed: () => context.go('/quotations/new'),
               ),
@@ -154,11 +159,17 @@ class QuotationsScreen extends ConsumerWidget {
                   child: TextField(
                     decoration: const InputDecoration(
                       isDense: true,
-                      prefixIcon: Icon(Icons.search),
+                      prefixIcon: Icon(Icons.search_outlined),
                       hintText: 'Search number or customer',
                     ),
-                    onSubmitted: (v) =>
-                        ref.read(quotationSearchProvider.notifier).state = v,
+                    onChanged: (v) => _searchDebounce(() {
+                      if (!context.mounted) return;
+                      ref.read(quotationSearchProvider.notifier).state = v;
+                    }),
+                    onSubmitted: (v) {
+                      _searchDebounce.cancel();
+                      ref.read(quotationSearchProvider.notifier).state = v;
+                    },
                   ),
                 ),
                 ChoiceChip(

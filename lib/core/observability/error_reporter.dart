@@ -136,7 +136,7 @@ class _ReleaseErrorPanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(
-            Icons.warning_amber_rounded,
+            Icons.warning_amber_outlined,
             size: 32,
             color: AppColors.warn,
           ),

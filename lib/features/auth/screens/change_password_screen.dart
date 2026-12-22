@@ -13,6 +13,7 @@ import '../../../shared/widgets/section_title.dart';
 import '../../masters/widgets/master_actions.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../providers/auth_provider.dart';
+import '../../../core/theme/app_spacing.dart';
 
 class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -142,14 +143,14 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
               AppButton(
                 label: 'Back',
                 kind: BtnKind.ghost,
-                icon: Icons.arrow_back_rounded,
+                icon: Icons.arrow_back_outlined,
                 onPressed: () => context.go('/profile'),
               ),
             ],
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 14 : 28),
+              padding: AppSpacing.pageInsets(context),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 520),
@@ -162,7 +163,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const SectionTitle(
-                            icon: Icons.lock_outline_rounded,
+                            icon: Icons.lock_outline,
                             title: 'Set new password',
                           ),
                           _passwordField(

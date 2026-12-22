@@ -180,8 +180,9 @@ class _MasterFormDialogState extends State<MasterFormDialog> {
                 ),
               ),
               IconButton(
+                tooltip: 'Close',
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded, color: AppColors.slate),
+                icon: const Icon(Icons.close_outlined, color: AppColors.slate),
               ),
             ],
           ),
@@ -293,7 +294,7 @@ class _MasterFormDialogState extends State<MasterFormDialog> {
         decoration: InputDecoration(
           hintText: f.hint,
           counterText: '',
-          prefixIcon: f.icon == null ? null : Icon(f.icon, size: 18),
+          prefixIcon: f.icon == null ? null : Icon(f.icon, size: 20),
         ),
         validator: (value) {
           final v = value?.trim() ?? '';

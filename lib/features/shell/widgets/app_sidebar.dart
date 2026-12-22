@@ -6,6 +6,7 @@ import '../../../core/router/nav_items.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/models/user.dart';
 import '../../../shared/widgets/brand_logo.dart';
+import '../../../shared/widgets/leave_guard.dart';
 import '../../auth/providers/auth_provider.dart';
 
 class AppSidebar extends ConsumerWidget {
@@ -34,6 +35,13 @@ class AppSidebar extends ConsumerWidget {
         visibleSections.add(NavSection(title: section.title, items: filtered));
       }
     }
+
+    // Exactly one item is highlighted: the deepest one whose path matches, so
+    // on /lrs/new only "Create LR" lights up, not "Lorry Receipts" as well.
+    final activePath = activeNavPath(currentLocation, [
+      for (final s in visibleSections)
+        for (final i in s.items) i.path,
+    ]);
 
     return Container(
       width: compact ? 224 : 260,
@@ -83,9 +91,12 @@ class AppSidebar extends ConsumerWidget {
                     for (final item in section.items)
                       _SidebarTile(
                         item: item,
-                        active: _isActive(item.path),
+                        active: item.path == activePath,
                         compact: compact,
-                        onTap: () {
+                        onTap: () async {
+                          // A half-filled form asks before it is dropped.
+                          if (!await mayLeave(ref)) return;
+                          if (!context.mounted) return;
                           context.go(item.path);
                           if (compact) Scaffold.maybeOf(context)?.closeDrawer();
                         },
@@ -101,7 +112,9 @@ class AppSidebar extends ConsumerWidget {
               ),
               child: InkWell(
                 borderRadius: BorderRadius.circular(10),
-                onTap: () {
+                onTap: () async {
+                  if (!await mayLeave(ref)) return;
+                  if (!context.mounted) return;
                   context.go('/profile');
                   if (compact) Scaffold.maybeOf(context)?.closeDrawer();
                 },
@@ -157,7 +170,7 @@ class AppSidebar extends ConsumerWidget {
                           context.go('/login');
                         },
                         icon: const Icon(
-                          Icons.logout_rounded,
+                          Icons.logout_outlined,
                           color: AppColors.slate,
                         ),
                       ),
@@ -170,11 +183,6 @@ class AppSidebar extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  bool _isActive(String path) {
-    if (path == '/dashboard') return currentLocation == path;
-    return currentLocation == path || currentLocation.startsWith('$path/');
   }
 }
 
@@ -214,8 +222,8 @@ class _SidebarTile extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  item.icon,
-                  size: compact ? 17 : 18,
+                  active ? (item.activeIcon ?? item.icon) : item.icon,
+                  size: 20,
                   color: active ? AppColors.plum : AppColors.slate,
                 ),
                 SizedBox(width: compact ? 10 : 12),

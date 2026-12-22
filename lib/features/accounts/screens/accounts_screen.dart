@@ -23,6 +23,8 @@ import '../../masters/providers/master_providers.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../data/bulk_payment.dart';
 import '../widgets/bulk_payment_bar.dart';
+import '../../../core/utils/debouncer.dart';
+import '../../../core/theme/app_spacing.dart';
 
 enum _PayFilter {
   all,
@@ -240,6 +242,13 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
   // frozen while the payment list computes. The prior `loading && lrs.isEmpty`
   // skeleton never showed on a warm re-entry (loading false, list non-empty).
   bool _firstPaintDone = false;
+  final _searchDebounce = Debouncer();
+
+  @override
+  void dispose() {
+    _searchDebounce.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -306,7 +315,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 14 : 28),
+              padding: AppSpacing.pageInsets(context),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -342,7 +351,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                         _MiniTile(
                           label: 'Pending',
                           value: '$countPending',
-                          icon: Icons.hourglass_bottom,
+                          icon: Icons.hourglass_bottom_outlined,
                           color: AppColors.orange,
                           compact: mobile,
                         ),
@@ -356,7 +365,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                         _MiniTile(
                           label: 'Fully Paid',
                           value: '$countFullyPaid',
-                          icon: Icons.task_alt,
+                          icon: Icons.task_alt_outlined,
                           color: AppColors.ok,
                           compact: mobile,
                         ),
@@ -418,17 +427,17 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                                 isDense: true,
                                 hintText: 'Search LR, party, vehicle, route…',
                                 prefixIcon: Icon(
-                                  Icons.search,
+                                  Icons.search_outlined,
                                   color: AppColors.slate,
                                 ),
                               ),
-                              onChanged: (v) =>
-                                  ref
-                                          .read(
-                                            _accountsSearchProvider.notifier,
-                                          )
-                                          .state =
-                                      v,
+                              onChanged: (v) => _searchDebounce(() {
+                                if (!mounted) return;
+                                ref
+                                        .read(_accountsSearchProvider.notifier)
+                                        .state =
+                                    v;
+                              }),
                             ),
                           ),
                         ),
@@ -556,7 +565,6 @@ class _AccountsSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.sizeOf(context).width < 600;
     return Scaffold(
       backgroundColor: AppColors.mist,
       body: Column(
@@ -567,7 +575,7 @@ class _AccountsSkeleton extends StatelessWidget {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 14 : 28),
+              padding: AppSpacing.pageInsets(context),
               child: const ShimmerCards(cards: 5),
             ),
           ),
@@ -612,8 +620,8 @@ class _DateRangeChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.date_range_rounded,
-                size: 15,
+                Icons.date_range_outlined,
+                size: 16,
                 color: active ? Colors.white : AppColors.slate,
               ),
               const SizedBox(width: 6),
@@ -633,8 +641,8 @@ class _DateRangeChip extends StatelessWidget {
                   child: const Padding(
                     padding: EdgeInsets.all(1),
                     child: Icon(
-                      Icons.close_rounded,
-                      size: 15,
+                      Icons.close_outlined,
+                      size: 16,
                       color: Colors.white,
                     ),
                   ),
@@ -834,7 +842,7 @@ class _LrPaymentsListState extends ConsumerState<_LrPaymentsList> {
                 child: Center(
                   child: OutlinedButton.icon(
                     onPressed: _loadMore,
-                    icon: const Icon(Icons.expand_more, size: 18),
+                    icon: const Icon(Icons.expand_more_outlined, size: 20),
                     label: Text(
                       'Load more (${widget.items.length - _visible} left)',
                     ),
@@ -1023,7 +1031,7 @@ class _LrPaymentCard extends ConsumerWidget {
           AppButton(
             label: 'Add Advance',
             kind: BtnKind.ghost,
-            icon: Icons.add_rounded,
+            icon: Icons.add_outlined,
             small: true,
             onPressed: () => _payAdvance(context, ref),
           ),
@@ -1382,7 +1390,7 @@ class _LrPaymentCard extends ConsumerWidget {
     if (!mismatch && !anyChecked) return const SizedBox.shrink();
     final color = mismatch ? AppColors.red : AppColors.ok;
     final icon = mismatch
-        ? Icons.warning_amber_rounded
+        ? Icons.warning_amber_outlined
         : Icons.verified_outlined;
     final text = mismatch
         ? 'Cheque OCR mismatch — verify bank details before paying'
@@ -1391,7 +1399,7 @@ class _LrPaymentCard extends ConsumerWidget {
       padding: const EdgeInsets.only(top: 8),
       child: Row(
         children: [
-          Icon(icon, size: 14, color: color),
+          Icon(icon, size: 16, color: color),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -1695,7 +1703,7 @@ class _LrPaymentCard extends ConsumerWidget {
                       ),
                       if (value != null)
                         IconButton(
-                          icon: const Icon(Icons.clear, size: 18),
+                          icon: const Icon(Icons.clear_outlined, size: 20),
                           tooltip: 'Clear',
                           onPressed: () => setLocal(onClear),
                         ),

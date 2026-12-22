@@ -154,8 +154,9 @@ class _UserPermissionsDialogState extends ConsumerState<UserPermissionsDialog> {
           ),
         ),
         IconButton(
+          tooltip: 'Close',
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.close_rounded, color: AppColors.slate),
+          icon: const Icon(Icons.close_outlined, color: AppColors.slate),
         ),
       ],
     ),
@@ -234,7 +235,7 @@ class _UserPermissionsDialogState extends ConsumerState<UserPermissionsDialog> {
     child: const Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.info_outline_rounded, size: 16, color: AppColors.plum),
+        Icon(Icons.info_outline, size: 16, color: AppColors.plum),
         SizedBox(width: 8),
         Expanded(
           child: Text(

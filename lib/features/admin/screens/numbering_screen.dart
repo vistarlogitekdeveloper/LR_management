@@ -10,6 +10,7 @@ import '../../../shared/widgets/searchable_field.dart';
 import '../../../shared/widgets/section_title.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../providers/system_config_provider.dart';
+import '../../../core/theme/app_spacing.dart';
 
 class NumberingScreen extends ConsumerStatefulWidget {
   const NumberingScreen({super.key});
@@ -144,13 +145,13 @@ class _NumberingScreenState extends ConsumerState<NumberingScreen> {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(28),
+              padding: AppSpacing.pageInsets(context),
               child: AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SectionTitle(
-                      icon: Icons.tag_rounded,
+                      icon: Icons.tag_outlined,
                       title: 'Numbering scheme',
                     ),
                     _regionBanner(cfg),
@@ -282,7 +283,7 @@ class _NumberingScreenState extends ConsumerState<NumberingScreen> {
         children: [
           Icon(
             hasRegion ? Icons.public_outlined : Icons.apartment_outlined,
-            size: 18,
+            size: 20,
             color: AppColors.plum,
           ),
           const SizedBox(width: 10),

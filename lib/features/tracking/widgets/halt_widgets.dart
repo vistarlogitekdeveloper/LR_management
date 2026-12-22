@@ -31,7 +31,7 @@ class HaltLine extends ConsumerWidget {
       padding: const EdgeInsets.only(top: 6),
       child: Row(
         children: [
-          Icon(Icons.pause_circle_filled_rounded, size: 14, color: color),
+          Icon(Icons.pause_circle_filled_rounded, size: 16, color: color),
           const SizedBox(width: 4),
           Expanded(
             child: Text(
@@ -280,7 +280,7 @@ class HaltBanner extends ConsumerWidget {
                 if (onChangeDriver != null)
                   TextButton.icon(
                     onPressed: onChangeDriver,
-                    icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                    icon: const Icon(Icons.swap_horiz_outlined, size: 16),
                     label: const Text('Driver changed? Change driver'),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.plum,

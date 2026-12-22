@@ -101,8 +101,8 @@ class BillableLrTable extends StatelessWidget {
                 : AppButton(
                     label: allPicked ? 'Clear' : 'Select all (${data.length})',
                     icon: allPicked
-                        ? Icons.remove_done_rounded
-                        : Icons.done_all_rounded,
+                        ? Icons.remove_done_outlined
+                        : Icons.done_all_outlined,
                     kind: BtnKind.soft,
                     small: true,
                     onPressed: allPicked
@@ -511,11 +511,7 @@ class _SelectionError extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            size: 14,
-            color: AppColors.red,
-          ),
+          const Icon(Icons.error_outline, size: 16, color: AppColors.red),
           const SizedBox(width: 5),
           Expanded(
             child: Text(
@@ -621,7 +617,7 @@ class _ErrorState extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: const Icon(
-              Icons.cloud_off_rounded,
+              Icons.cloud_off_outlined,
               color: AppColors.danger,
               size: 24,
             ),
@@ -651,7 +647,7 @@ class _ErrorState extends StatelessWidget {
           const SizedBox(height: 14),
           AppButton(
             label: 'Try again',
-            icon: Icons.refresh_rounded,
+            icon: Icons.refresh_outlined,
             kind: BtnKind.ghost,
             small: true,
             onPressed: onRetry,

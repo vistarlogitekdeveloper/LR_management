@@ -15,6 +15,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../invoices/data/invoice_models.dart';
 import '../../invoices/providers/invoice_providers.dart';
 import '../../shell/widgets/app_topbar.dart';
+import '../../../core/theme/app_spacing.dart';
 
 // -----------------------------------------------------------------------------
 // The INVOICE_SETTINGS row: the letterhead, bank block, declaration, footer and
@@ -409,7 +410,7 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
             actions: [
               AppButton(
                 label: 'Reload',
-                icon: Icons.refresh_rounded,
+                icon: Icons.refresh_outlined,
                 kind: BtnKind.ghost,
                 onPressed: _saving ? null : _confirmReload,
               ),
@@ -579,9 +580,8 @@ class _EditorBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mobile = MediaQuery.sizeOf(context).width < 600;
     return SingleChildScrollView(
-      padding: EdgeInsets.all(mobile ? 16 : 28),
+      padding: AppSpacing.pageInsets(context),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
@@ -592,14 +592,14 @@ class _EditorBody extends StatelessWidget {
               if (!configured) const _NotConfiguredNote(),
               if (errors.stateWarning != null)
                 _NoticeCard(
-                  icon: Icons.warning_amber_rounded,
+                  icon: Icons.warning_amber_outlined,
                   tint: AppColors.warn,
                   title: 'Check the seller state',
                   message: errors.stateWarning ?? '',
                 ),
               if (saveError != null)
                 _NoticeCard(
-                  icon: Icons.error_outline_rounded,
+                  icon: Icons.error_outline,
                   tint: AppColors.danger,
                   title: 'Could not save',
                   message: saveError ?? '',
@@ -811,7 +811,7 @@ class _DeclarationSection extends StatelessWidget {
                 const SizedBox(width: 8),
                 IconButton(
                   tooltip: 'Remove paragraph ${i + 1}',
-                  icon: const Icon(Icons.delete_outline_rounded),
+                  icon: const Icon(Icons.delete_outline),
                   color: AppColors.slate,
                   onPressed: items.length == 1 ? null : () => onRemove(i),
                 ),
@@ -822,7 +822,7 @@ class _DeclarationSection extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: AppButton(
             label: 'Add paragraph',
-            icon: Icons.add_rounded,
+            icon: Icons.add_outlined,
             kind: BtnKind.ghost,
             small: true,
             onPressed: items.length >= 10 ? null : onAdd,
@@ -841,7 +841,7 @@ class _FooterSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _SectionCard(
-      icon: Icons.horizontal_rule_rounded,
+      icon: Icons.horizontal_rule_outlined,
       title: 'Footer',
       note: 'Centred under the rule at the bottom of every page.',
       children: [
@@ -879,7 +879,7 @@ class _DefaultsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _SectionCard(
-      icon: Icons.tune_rounded,
+      icon: Icons.tune_outlined,
       title: 'Tax & line defaults',
       note:
           'What the create screen seeds an invoice with. Anything typed on '
@@ -1137,7 +1137,7 @@ class _NotConfiguredNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const _NoticeCard(
-      icon: Icons.edit_note_rounded,
+      icon: Icons.edit_note_outlined,
       tint: AppColors.warn,
       title: 'Not configured yet',
       message:
@@ -1208,9 +1208,8 @@ class _LoadingBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mobile = MediaQuery.sizeOf(context).width < 600;
     return SingleChildScrollView(
-      padding: EdgeInsets.all(mobile ? 16 : 28),
+      padding: AppSpacing.pageInsets(context),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
@@ -1239,7 +1238,7 @@ class _LoadError extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(
-                  Icons.cloud_off_rounded,
+                  Icons.cloud_off_outlined,
                   size: 40,
                   color: AppColors.slate,
                 ),
@@ -1265,7 +1264,7 @@ class _LoadError extends StatelessWidget {
                 const SizedBox(height: 16),
                 AppButton(
                   label: 'Try again',
-                  icon: Icons.refresh_rounded,
+                  icon: Icons.refresh_outlined,
                   kind: BtnKind.ghost,
                   onPressed: onRetry,
                 ),
@@ -1295,11 +1294,7 @@ class _AccessDenied extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: const [
-                    Icon(
-                      Icons.lock_outline_rounded,
-                      size: 48,
-                      color: AppColors.slate,
-                    ),
+                    Icon(Icons.lock_outline, size: 48, color: AppColors.slate),
                     SizedBox(height: 12),
                     Text(
                       'Only an admin can change the invoice letterhead.',
