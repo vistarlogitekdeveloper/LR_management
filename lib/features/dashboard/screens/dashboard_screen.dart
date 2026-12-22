@@ -121,9 +121,14 @@ class DashboardScreen extends ConsumerWidget {
                           ],
                           LayoutBuilder(
                             builder: (context, c) {
-                              // Compact KPI tiles, four per row (two only when very
-                              // narrow) — same small card on web and mobile.
-                              final cols = c.maxWidth < 480 ? 2 : 4;
+                              // Compact KPI tiles: all in one row on a wide
+                              // monitor (no stretched half-empty second row),
+                              // four per row otherwise, two when very narrow.
+                              final cols = c.maxWidth >= 1250
+                                  ? 7
+                                  : c.maxWidth < 480
+                                  ? 2
+                                  : 4;
                               final spacing = c.maxWidth < 600 ? 8.0 : 12.0;
                               // Each tile drills into the matching filtered view. The
                               // LR-list filter is reset to only the relevant criterion
@@ -266,7 +271,8 @@ class DashboardScreen extends ConsumerWidget {
                           const SizedBox(height: 14),
                           LayoutBuilder(
                             builder: (context, c) {
-                              final wide = c.maxWidth >= 1100;
+                              // Side by side from a tablet in landscape up.
+                              final wide = c.maxWidth >= 900;
                               final left = AppCard(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -3273,8 +3273,12 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   Widget _grid(int cols, List<Widget> children) {
     return LayoutBuilder(
       builder: (context, c) {
+        // A wide card fits more fields per row (each at least ~260 px, at
+        // most 4), so short fields like weight or packages don't stretch to
+        // 800 px on a big monitor.
+        final fit = (c.maxWidth / 260).floor().clamp(1, 4);
         final actualCols = c.maxWidth >= 700
-            ? cols
+            ? (fit > cols ? fit : cols)
             : (c.maxWidth >= 480 ? 2 : 1);
         const spacing = 14.0;
         return Wrap(

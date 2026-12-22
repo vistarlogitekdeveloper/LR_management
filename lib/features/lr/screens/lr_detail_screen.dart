@@ -1023,7 +1023,15 @@ class _KeyValueGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        final cols = c.maxWidth >= 500 ? 2 : 1;
+        // More columns as the card widens (about 220 px each), so a wide
+        // monitor shows the whole LR without scrolling.
+        final cols = c.maxWidth >= 900
+            ? 4
+            : c.maxWidth >= 660
+            ? 3
+            : c.maxWidth >= 440
+            ? 2
+            : 1;
         return Wrap(
           spacing: 16,
           runSpacing: mobile ? 8 : 12,
