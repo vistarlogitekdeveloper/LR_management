@@ -13,18 +13,32 @@ import '../data/quotation_models.dart';
 import '../data/quotation_workbook.dart';
 import '../providers/quotation_providers.dart';
 import '../widgets/quotation_pdf.dart';
+import '../widgets/quotation_result.dart';
 
 /// Quotations: search, filter by status, open, download the PDF or the list
 /// as Excel, delete.
 class QuotationsScreen extends ConsumerWidget {
   const QuotationsScreen({super.key});
 
-  static Color statusColor(QuotationStatus s) => switch (s) {
-    QuotationStatus.draft => AppColors.slate,
-    QuotationStatus.sent => AppColors.orange,
-    QuotationStatus.accepted => AppColors.ok,
-    QuotationStatus.rejected => AppColors.red,
-  };
+  /// Won / No Result with a remark, straight from the list.
+  Future<void> _result(BuildContext context, WidgetRef ref, Quotation q) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final choice = await showQuotationResultDialog(context, quotation: q);
+    if (choice == null) return;
+    try {
+      final updated = await ref
+          .read(quotationRepositoryProvider)
+          .setResult(q.id, status: choice.status, remark: choice.remark);
+      ref.invalidate(quotationListProvider);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('${updated.number} marked ${updated.status.label}'),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+    }
+  }
 
   Future<void> _pdf(BuildContext context, WidgetRef ref, Quotation q) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -213,15 +227,36 @@ class QuotationsScreen extends ConsumerWidget {
                                           color: AppColors.slate,
                                         ),
                                       ),
+                                      if (q.status.isResult &&
+                                          q.resultRemark.isNotEmpty) ...[
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${q.status.label}: ${q.resultRemark}',
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            color: quotationStatusColor(
+                                              q.status,
+                                            ),
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),
                               ),
-                              Chip(
-                                label: Text(q.status.label),
-                                labelStyle: TextStyle(
-                                  color: statusColor(q.status),
-                                  fontWeight: FontWeight.w700,
+                              Tooltip(
+                                message: 'Mark Won / No Result',
+                                child: ActionChip(
+                                  key: ValueKey('quotation-result-${q.id}'),
+                                  label: Text(q.status.label),
+                                  labelStyle: TextStyle(
+                                    color: quotationStatusColor(q.status),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  onPressed: () => _result(context, ref, q),
                                 ),
                               ),
                               IconButton(

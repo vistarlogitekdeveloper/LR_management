@@ -74,6 +74,22 @@ class QuotationRepository {
     );
   }
 
+  /// Won / No Result with a remark; can be changed later (history kept).
+  Future<Quotation> setResult(
+    String id, {
+    required QuotationStatus status,
+    required String remark,
+  }) async {
+    final res = await _api.dio.post(
+      '/quotations/$id/result',
+      data: {'status': status.code, 'remark': remark.trim()},
+    );
+    return Quotation.fromJson(
+      (res.data['data'] as Map).cast<String, dynamic>(),
+    );
+  }
+
+  /// Draft / Sent only; a result goes through [setResult].
   Future<Quotation> setStatus(String id, QuotationStatus s) async {
     final res = await _api.dio.patch(
       '/quotations/$id',
