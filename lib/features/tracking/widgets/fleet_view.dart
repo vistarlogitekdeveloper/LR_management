@@ -92,6 +92,7 @@ class _FleetMapState extends State<_FleetMap> {
   }
 
   void _zoomInto(FleetCluster c) {
+    if (_selectedId != null) setState(() => _selectedId = null);
     final pts = [
       for (final v in c.members) LatLng(v.location!.lat, v.location!.lng),
     ];
@@ -314,21 +315,7 @@ class _TruckCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Stack(
-              children: [
-                _VehicleTile(v: v),
-                Positioned(
-                  top: 0,
-                  right: 0,
-                  child: IconButton(
-                    tooltip: 'Close',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: onClose,
-                    icon: const Icon(Icons.close, size: 20),
-                  ),
-                ),
-              ],
-            ),
+            _VehicleTile(v: v),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Wrap(
@@ -357,6 +344,7 @@ class _TruckCard extends StatelessWidget {
                       icon: const Icon(Icons.phone_outlined, size: 18),
                       label: Text(mobile),
                     ),
+                  TextButton(onPressed: onClose, child: const Text('Close')),
                 ],
               ),
             ),
