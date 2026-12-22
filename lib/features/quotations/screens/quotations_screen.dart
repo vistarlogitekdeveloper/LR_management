@@ -20,6 +20,7 @@ import '../widgets/quotation_pdf.dart';
 import '../widgets/quotation_result.dart';
 import '../../../core/utils/debouncer.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// Quotations: search, filter by status, open, download the PDF or the list
 /// as Excel, delete.
@@ -116,7 +117,7 @@ class QuotationsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(quotationListProvider);
     final status = ref.watch(quotationStatusFilterProvider);
-    final mobile = MediaQuery.sizeOf(context).width < 600;
+    final mobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final pad = AppSpacing.page(context);
     return Scaffold(
       backgroundColor: AppColors.mist,

@@ -7,6 +7,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/breakpoints.dart';
 
 class AdminScreen extends ConsumerWidget {
   const AdminScreen({super.key});
@@ -95,7 +96,7 @@ class AdminScreen extends ConsumerWidget {
               padding: AppSpacing.pageInsets(context),
               child: LayoutBuilder(
                 builder: (context, c) {
-                  final cols = c.maxWidth >= 1100
+                  final cols = c.maxWidth >= Breakpoints.wide
                       ? 4
                       : c.maxWidth >= 700
                       ? 2

@@ -16,6 +16,7 @@ import '../data/invoice_models.dart';
 import '../providers/invoice_providers.dart';
 import '../widgets/invoice_detail_dialog.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// The invoices landing screen: filter by customer, invoice-date range and
 /// status, scan the headers, open one for the full document.
@@ -34,7 +35,7 @@ class InvoicesScreen extends ConsumerWidget {
     final canManage = ref.watch(canManageInvoicesProvider);
     final filter = ref.watch(invoiceListFilterProvider);
     final invoicesAsync = ref.watch(invoiceListProvider);
-    final mobile = MediaQuery.sizeOf(context).width < 600;
+    final mobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final pad = AppSpacing.page(context);
 
     return Scaffold(

@@ -23,6 +23,7 @@ import '../providers/lr_providers.dart';
 import '../utils/lr_summary_text.dart';
 import '../widgets/balance_request.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/breakpoints.dart';
 
 class LrDetailScreen extends ConsumerWidget {
   final String id;
@@ -169,7 +170,7 @@ class LrDetailScreen extends ConsumerWidget {
       kind: a.kind,
       onPressed: a.onPressed,
     );
-    if (MediaQuery.sizeOf(context).width >= 600) {
+    if (MediaQuery.sizeOf(context).width >= Breakpoints.phone) {
       return [back, for (final a in all) button(a)];
     }
     final main = all.where((a) => a.main).toList();
@@ -336,7 +337,7 @@ class LrDetailScreen extends ConsumerWidget {
             child: LayoutBuilder(
               builder: (context, c) {
                 final wide = c.maxWidth >= 1000;
-                final mobile = c.maxWidth < 600;
+                final mobile = c.maxWidth < Breakpoints.phone;
                 final left = _LeftColumn(lr: lr, mobile: mobile);
                 final right = _RightColumn(
                   lr: lr,

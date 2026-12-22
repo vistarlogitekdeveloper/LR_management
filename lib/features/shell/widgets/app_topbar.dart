@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// The page title currently shown in the shell's top bar, and which
 /// [AppTopbar] put it there.
@@ -117,7 +118,7 @@ class _AppTopbarState extends State<AppTopbar> {
     // actions) so the page content starts high. Phones stack a one-line
     // subtitle under a smaller title.
     final width = MediaQuery.sizeOf(context).width;
-    final mobile = width < 600;
+    final mobile = width < Breakpoints.phone;
     // Title + actions can't share one line on narrower viewports (e.g. with
     // devtools open) — stack the actions below the title to avoid overflow.
     final stackActions = actions.isNotEmpty && width < 900;

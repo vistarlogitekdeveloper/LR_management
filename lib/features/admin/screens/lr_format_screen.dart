@@ -15,6 +15,7 @@ import '../../../shared/widgets/section_title.dart';
 import '../../lr/widgets/lr_copy_view.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../providers/system_config_provider.dart';
+import '../../../core/theme/breakpoints.dart';
 
 class LrFormatScreen extends ConsumerStatefulWidget {
   const LrFormatScreen({super.key});
@@ -205,7 +206,7 @@ class _LrFormatScreenState extends ConsumerState<LrFormatScreen> {
               padding: const EdgeInsets.all(28),
               child: LayoutBuilder(
                 builder: (context, c) {
-                  final wide = c.maxWidth >= 1100;
+                  final wide = c.maxWidth >= Breakpoints.wide;
                   final left = _buildEditor();
                   final right = _buildPreview();
                   if (wide) {

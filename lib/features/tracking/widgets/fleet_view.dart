@@ -14,6 +14,7 @@ import '../data/signal_freshness.dart';
 import '../data/trip_eta.dart';
 import 'halt_widgets.dart';
 import 'tracking_common.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// Fleet map + the side list of every actively-tracked vehicle. Tapping either
 /// a marker or a tile opens that vehicle's trail at /tracking/lr/:id.
@@ -42,7 +43,7 @@ class FleetView extends StatelessWidget {
       builder: (context, c) {
         // Phones: the map fills the space and the truck list is a panel
         // dragged up over it, instead of map and list each getting half.
-        if (c.maxWidth < 600) {
+        if (c.maxWidth < Breakpoints.phone) {
           return _MapWithSheet(map: map, vehicles: vehicles, empty: empty);
         }
         if (c.maxWidth >= 1000) {
@@ -261,7 +262,7 @@ class _FleetMapState extends State<_FleetMap>
         Positioned.fill(
           child: LayoutBuilder(
             builder: (context, box) {
-              final phone = box.maxWidth < 600;
+              final phone = box.maxWidth < Breakpoints.phone;
               const credit = ColoredBox(
                 color: Color(0xCCFFFFFF),
                 child: Padding(

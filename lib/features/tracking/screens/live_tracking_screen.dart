@@ -17,6 +17,7 @@ import '../widgets/fleet_view.dart';
 import '../widgets/tracking_common.dart';
 import '../widgets/tracking_tabs.dart';
 import '../widgets/trip_history_view.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// Tracking home: a live fleet map of everything on the road, and a searchable
 /// history of finished trips. Both tabs open the same per-LR trail screen at
@@ -116,7 +117,7 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
   Widget build(BuildContext context) {
     final tab = ref.watch(trackingTabProvider);
     final active = ref.watch(activeVehiclesProvider);
-    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final narrow = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final busy = _refreshing || (tab == TrackingTab.active && active.isLoading);
     final historyCount = _historyMounted
         ? ref.watch(tripHistoryProvider).valueOrNull?.length

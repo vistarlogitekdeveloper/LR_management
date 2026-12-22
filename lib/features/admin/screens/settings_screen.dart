@@ -7,6 +7,7 @@ import '../../../shared/widgets/section_title.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../providers/system_config_provider.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/breakpoints.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -15,7 +16,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cfg = ref.watch(systemConfigProvider);
     final notifier = ref.read(systemConfigProvider.notifier);
-    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final cardPad = EdgeInsets.all(isMobile ? 12 : 20);
     final gap = isMobile ? 10.0 : 20.0;
 

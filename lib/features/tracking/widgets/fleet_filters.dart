@@ -6,6 +6,7 @@ import '../../../shared/widgets/searchable_field.dart';
 import '../data/fleet_filter.dart';
 import '../data/tracking_repository.dart';
 import '../providers/tracking_providers.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// Scope chips (with counts), region and search for the Active tab. Everything
 /// filters the already-loaded fleet, so results land on the tap / keystroke.
@@ -26,7 +27,7 @@ class FleetFilters extends ConsumerWidget {
       child: LayoutBuilder(
         builder: (context, c) {
           final compact = c.maxWidth < 700;
-          final gutter = c.maxWidth < 600 ? 12.0 : 24.0;
+          final gutter = c.maxWidth < Breakpoints.phone ? 12.0 : 24.0;
           final search = _SearchField(compact: compact);
           final region = regions.length > 1
               ? _RegionField(regions: regions, value: filter.region)

@@ -10,6 +10,7 @@ import '../../../shared/widgets/section_title.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../providers/auth_provider.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/breakpoints.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -20,7 +21,7 @@ class ProfileScreen extends ConsumerWidget {
     if (user == null) {
       return const Scaffold(body: Center(child: Text('Not signed in')));
     }
-    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final cardPad = EdgeInsets.all(isMobile ? 12 : 20);
     final gap = isMobile ? 10.0 : 20.0;
     return Scaffold(

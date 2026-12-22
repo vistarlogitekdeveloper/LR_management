@@ -8,6 +8,7 @@ import '../../shared/widgets/brand_logo.dart';
 import 'widgets/app_sidebar.dart';
 import 'widgets/app_topbar.dart';
 import 'widgets/phone_nav_bar.dart';
+import '../../core/theme/breakpoints.dart';
 
 /// Chrome around the routed content: sidebar (or drawer on mobile), topbar,
 /// and a hairline progress bar over the top edge of the content area.
@@ -25,8 +26,8 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final location = GoRouterState.of(context).uri.toString();
     final width = MediaQuery.sizeOf(context).width;
-    final isWide = width >= 1100;
-    final isPhone = width < 600;
+    final isWide = width >= Breakpoints.wide;
+    final isPhone = width < Breakpoints.phone;
 
     return Scaffold(
       backgroundColor: AppColors.mist,

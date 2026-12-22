@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../data/trip_history.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// Segmented switch between the live fleet map and finished-trip history.
 ///
@@ -39,7 +40,7 @@ class TrackingTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final viewport = MediaQuery.sizeOf(context).width;
-    final compact = viewport < 600;
+    final compact = viewport < Breakpoints.phone;
     // Sized by its own labels so it can sit among the header's actions, and
     // horizontally scrollable so a tight header row (360 px at textScaler 2.0)
     // scrolls the pill instead of striping it.

@@ -10,6 +10,7 @@ import '../../../shared/widgets/section_title.dart';
 import '../../lr/providers/lr_providers.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/breakpoints.dart';
 
 class WarehouseScreen extends ConsumerWidget {
   const WarehouseScreen({super.key});
@@ -32,8 +33,8 @@ class WarehouseScreen extends ConsumerWidget {
           Expanded(
             child: LayoutBuilder(
               builder: (context, c) {
-                final wide = c.maxWidth >= 1100;
-                final mobile = c.maxWidth < 600;
+                final wide = c.maxWidth >= Breakpoints.wide;
+                final mobile = c.maxWidth < Breakpoints.phone;
                 final cols = <Widget>[
                   _Column(
                     title: 'Booked',
