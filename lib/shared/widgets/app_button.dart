@@ -61,8 +61,10 @@ class AppButton extends StatelessWidget {
         break;
     }
 
+    // Phones: small buttons grow to a 44 px finger target.
+    final touch = MediaQuery.sizeOf(context).width < 600;
     final padding = small
-        ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+        ? EdgeInsets.symmetric(horizontal: 12, vertical: touch ? 14 : 8)
         : const EdgeInsets.symmetric(horizontal: 18, vertical: 13);
 
     final child = Material(
