@@ -137,7 +137,19 @@ class _FleetMap extends StatelessWidget {
             ),
           ),
         ),
-        const Positioned(left: 8, bottom: 8, child: MapLegend()),
+        // Full legend on a tall map; a small chip on a short one (phones),
+        // where the full one would hide the pins.
+        Positioned.fill(
+          child: LayoutBuilder(
+            builder: (context, box) => Align(
+              alignment: Alignment.bottomLeft,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: MapLegend(compact: box.maxHeight < 260),
+              ),
+            ),
+          ),
+        ),
         if (points.isEmpty)
           const Positioned(
             top: 12,
@@ -402,7 +414,10 @@ String staleFor(FleetVehicle v, {DateTime? now}) {
 
 /// What the pin colours and the ring mean, in the map's corner.
 class MapLegend extends StatelessWidget {
-  const MapLegend({super.key});
+  const MapLegend({super.key, this.compact = false});
+
+  /// A one-line chip that explains the colours on tap.
+  final bool compact;
 
   static const _items = [
     (AppColors.ok, 'Live'),
@@ -413,6 +428,46 @@ class MapLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return compact ? _compact() : _full();
+  }
+
+  Widget _compact() {
+    return Tooltip(
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 6),
+      message: [
+        for (final (_, label) in _items) label,
+        'Ring: green = SIM consent given',
+      ].join('\n'),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppColors.white.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (color, _) in _items)
+              Container(
+                width: 8,
+                height: 8,
+                margin: const EdgeInsets.only(right: 3),
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+            const SizedBox(width: 3),
+            const Text(
+              'Pin colours',
+              style: TextStyle(fontSize: 11, color: AppColors.ink),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _full() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(

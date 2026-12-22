@@ -58,16 +58,28 @@ class AppTopbar extends StatelessWidget implements PreferredSizeWidget {
               ],
             ],
           )
-        : Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Flexible(flex: 3, child: titleText),
-              if (subtitleText != null) ...[
-                const SizedBox(width: 12),
-                Flexible(flex: 2, child: subtitleText),
+        // Desktop: title and grey subtitle as one line of text, so the
+        // subtitle uses all the room the title leaves and only the end is
+        // cut off when space runs out.
+        : Text.rich(
+            TextSpan(
+              text: title,
+              style: titleText.style,
+              children: [
+                if (subtitle != null)
+                  TextSpan(
+                    text: '   ${subtitle!}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: 0,
+                      color: AppColors.slate,
+                    ),
+                  ),
               ],
-            ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           );
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
@@ -83,12 +95,16 @@ class AppTopbar extends StatelessWidget implements PreferredSizeWidget {
       // On narrow viewports, actions can't share a single line with the title
       // without overflowing — stack the title and wrap the actions below.
       child: stackActions
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
+          // Narrower screens: the actions stay beside the title when they
+          // fit and drop to a second line only when they don't, so a single
+          // "Create LR" button no longer costs a whole row.
+          ? Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 titleBlock,
-                const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: actions),
               ],
             )

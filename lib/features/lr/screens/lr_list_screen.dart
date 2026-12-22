@@ -116,7 +116,7 @@ class LrListScreen extends ConsumerWidget {
             title: 'Lorry Receipts',
             subtitle: loading && lrs.isEmpty
                 ? 'Loading…'
-                : '${lrs.length} records',
+                : '${lrs.length} ${lrs.length == 1 ? 'record' : 'records'}',
             actions: [
               AppButton(
                 label: 'Create LR',

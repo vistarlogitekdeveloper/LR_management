@@ -23,5 +23,6 @@ Future<bool> confirmDiscard(BuildContext context, {required String what}) {
     title: 'Leave without saving?',
     message: 'Your changes to this $what will be lost.',
     confirmLabel: 'Leave',
+    cancelLabel: 'Keep editing',
   );
 }

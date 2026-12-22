@@ -41,11 +41,11 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
   /// and can't be double-fired.
   bool _refreshing = false;
 
-  /// When the fleet list last arrived, shown as "Updated â€¦ ago" so the
+  /// When the fleet list last arrived, shown as "Updated … ago" so the
   /// manager knows how fresh the map is.
   DateTime? _updatedAt;
 
-  /// Re-paints the "Updated â€¦ ago" text between refreshes.
+  /// Re-paints the "Updated … ago" text between refreshes.
   Timer? _tick;
 
   @override
@@ -86,8 +86,8 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
   String _subtitle(TrackingTab tab, AsyncValue<List<FleetVehicle>> active) {
     if (tab != TrackingTab.active) return tab.subtitle;
     final at = _updatedAt;
-    if (at == null) return 'Loading vehiclesâ€¦';
-    return 'Updated ${relTime(at)} Â· refreshes every minute';
+    if (at == null) return 'Loading vehicles…';
+    return 'Updated ${relTime(at)} · refreshes every minute';
   }
 
   Future<void> _refresh(TrackingTab tab) async {

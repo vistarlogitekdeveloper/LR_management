@@ -8,6 +8,7 @@ Future<bool> showConfirmDialog({
   required String title,
   required String message,
   String confirmLabel = 'Delete',
+  String cancelLabel = 'Cancel',
   bool destructive = true,
 }) async {
   final result = await showDialog<bool>(
@@ -57,7 +58,7 @@ Future<bool> showConfirmDialog({
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   AppButton(
-                    label: 'Cancel',
+                    label: cancelLabel,
                     kind: BtnKind.ghost,
                     onPressed: () => Navigator.pop(dialogContext, false),
                   ),
