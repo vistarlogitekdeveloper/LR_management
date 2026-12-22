@@ -56,6 +56,12 @@ class MasterPage extends StatefulWidget {
   /// pending API call no longer looks like an empty master.
   final bool loading;
 
+  /// Pull down to reload (phones), when the master can reload.
+  final Future<void> Function()? onRefresh;
+
+  /// What the rows are, for "No … yet"; defaults to the title.
+  final String? emptyNoun;
+
   const MasterPage({
     super.key,
     required this.title,
@@ -68,6 +74,8 @@ class MasterPage extends StatefulWidget {
     this.onEdit,
     this.onDelete,
     this.loading = false,
+    this.onRefresh,
+    this.emptyNoun,
   });
 
   @override
@@ -121,100 +129,106 @@ class _MasterPageState extends State<MasterPage> {
             ],
           ),
           Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.all(pad),
-              child: AppCard(
-                padding: EdgeInsets.all(isMobile ? 12 : 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        // Search shrinks on mobile (capped on desktop) so it
-                        // never collides with the count.
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 320),
-                              child: TextField(
-                                decoration: const InputDecoration(
-                                  hintText: 'Search…',
-                                  prefixIcon: Icon(
-                                    Icons.search_outlined,
-                                    color: AppColors.slate,
-                                  ),
+            child: _pullToRefresh(
+              SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.all(pad),
+                child: AppCard(
+                  padding: EdgeInsets.all(isMobile ? 12 : 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          // Search shrinks on mobile (capped on desktop) so it
+                          // never collides with the count.
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 320,
                                 ),
-                                onChanged: (v) => _searchDebounce(() {
-                                  if (mounted) setState(() => _query = v);
-                                }),
+                                child: TextField(
+                                  decoration: const InputDecoration(
+                                    hintText: 'Search…',
+                                    prefixIcon: Icon(
+                                      Icons.search_outlined,
+                                      color: AppColors.slate,
+                                    ),
+                                  ),
+                                  onChanged: (v) => _searchDebounce(() {
+                                    if (mounted) setState(() => _query = v);
+                                  }),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          widget.loading && widget.rows.isEmpty
-                              ? 'Loading…'
-                              : '${filtered.length} of ${widget.rows.length}',
-                          style: const TextStyle(
-                            color: AppColors.slate,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
+                          const SizedBox(width: 12),
+                          Text(
+                            widget.loading && widget.rows.isEmpty
+                                ? 'Loading…'
+                                : '${filtered.length} of ${widget.rows.length}',
+                            style: const TextStyle(
+                              color: AppColors.slate,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: isMobile ? 10 : 14),
-                    LayoutBuilder(
-                      builder: (context, c) {
-                        // First load with nothing yet → shimmer, not "No
-                        // records" (which would wrongly read as an empty master).
-                        if (widget.rows.isEmpty && widget.loading) {
-                          return const Padding(
-                            padding: EdgeInsets.only(top: 4),
-                            child: ShimmerRows(rows: 8),
-                          );
-                        }
-                        if (filtered.isEmpty) {
-                          final noun = widget.title.toLowerCase();
-                          return _query.isNotEmpty
-                              ? EmptyState(
-                                  compact: true,
-                                  icon: Icons.search_off_outlined,
-                                  title: 'No $noun match “$_query”',
-                                  message:
-                                      'Check the spelling, or search by '
-                                      'another column.',
+                        ],
+                      ),
+                      SizedBox(height: isMobile ? 10 : 14),
+                      LayoutBuilder(
+                        builder: (context, c) {
+                          // First load with nothing yet → shimmer, not "No
+                          // records" (which would wrongly read as an empty master).
+                          if (widget.rows.isEmpty && widget.loading) {
+                            return const Padding(
+                              padding: EdgeInsets.only(top: 4),
+                              child: ShimmerRows(rows: 8),
+                            );
+                          }
+                          if (filtered.isEmpty) {
+                            final noun =
+                                widget.emptyNoun ?? widget.title.toLowerCase();
+                            return _query.isNotEmpty
+                                ? EmptyState(
+                                    compact: true,
+                                    icon: Icons.search_off_outlined,
+                                    title: 'No $noun match “$_query”',
+                                    message:
+                                        'Check the spelling, or search by '
+                                        'another column.',
+                                  )
+                                : EmptyState(
+                                    compact: true,
+                                    icon: widget.icon,
+                                    title: 'No $noun yet',
+                                    message: widget.onAdd == null
+                                        ? null
+                                        : 'Add the first one, and it will be '
+                                              'offered when you create an LR.',
+                                    action: widget.onAdd == null
+                                        ? null
+                                        : AppButton(
+                                            label: 'Add',
+                                            icon: Icons.add_outlined,
+                                            onPressed: widget.onAdd,
+                                          ),
+                                  );
+                          }
+                          // Phones: stacked cards. Wider: the data table.
+                          return c.maxWidth < 640
+                              ? Column(
+                                  children: [
+                                    for (final row in ordered) _mobileCard(row),
+                                  ],
                                 )
-                              : EmptyState(
-                                  compact: true,
-                                  icon: widget.icon,
-                                  title: 'No $noun yet',
-                                  message: widget.onAdd == null
-                                      ? null
-                                      : 'Add the first one, and it will be '
-                                            'offered when you create an LR.',
-                                  action: widget.onAdd == null
-                                      ? null
-                                      : AppButton(
-                                          label: 'Add',
-                                          icon: Icons.add_outlined,
-                                          onPressed: widget.onAdd,
-                                        ),
-                                );
-                        }
-                        // Phones: stacked cards. Wider: the data table.
-                        return c.maxWidth < 640
-                            ? Column(
-                                children: [
-                                  for (final row in ordered) _mobileCard(row),
-                                ],
-                              )
-                            : TableScroll(child: _dataTable(ordered));
-                      },
-                    ),
-                  ],
+                              : TableScroll(child: _dataTable(ordered));
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -327,6 +341,16 @@ class _MasterPageState extends State<MasterPage> {
               ),
         ],
       ),
+    );
+  }
+
+  Widget _pullToRefresh(Widget scroll) {
+    final onRefresh = widget.onRefresh;
+    if (onRefresh == null) return scroll;
+    return RefreshIndicator(
+      color: AppColors.plum,
+      onRefresh: onRefresh,
+      child: scroll,
     );
   }
 

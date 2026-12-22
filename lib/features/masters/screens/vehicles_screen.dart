@@ -222,6 +222,8 @@ class VehiclesScreen extends ConsumerWidget {
     final canEdit = user?.canManageVehicles ?? false;
 
     return MasterPage(
+      onRefresh: () => ref.read(vehiclesProvider.notifier).refresh(),
+      emptyNoun: 'vehicles',
       loading: ref.watch(vehiclesLoadingProvider),
       title: 'Vehicles & Drivers',
       subtitle: '${vehicles.length} vehicles in fleet',

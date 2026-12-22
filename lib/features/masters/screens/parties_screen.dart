@@ -20,6 +20,7 @@ class PartiesScreen extends ConsumerWidget {
     final canDelete = user?.isSuperAdmin ?? false;
 
     return MasterPage(
+      onRefresh: () => ref.read(partiesProvider.notifier).refresh(),
       loading: ref.watch(partiesLoadingProvider),
       title: 'Parties',
       subtitle: '${parties.length} parties · consignor / consignee / customer',

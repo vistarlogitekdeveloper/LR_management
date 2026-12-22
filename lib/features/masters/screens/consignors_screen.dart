@@ -120,6 +120,7 @@ class ConsignorsScreen extends ConsumerWidget {
     final canEdit = user?.canManageConsignors ?? false;
 
     return MasterPage(
+      onRefresh: () => ref.read(consignorsProvider.notifier).refresh(),
       loading: ref.watch(consignorsLoadingProvider),
       title: 'Consignors',
       subtitle: '${consignors.length} parties · auto-fill enabled',

@@ -127,42 +127,47 @@ class LrListScreen extends ConsumerWidget {
             ],
           ),
           Expanded(
-            child: SingleChildScrollView(
-              padding: AppSpacing.pageInsets(context),
-              child: AppCard(
-                padding: EdgeInsets.all(mobile ? 12 : 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _FilterBar(filter: filter),
-                    const SizedBox(height: 14),
-                    if (loadError != null && lrs.isNotEmpty)
-                      StaleDataBanner(onRetry: retry, retrying: loading),
-                    _LrTable(
-                      lrs: lrs,
-                      loading: loading,
-                      error: loadError,
-                      onRetry: retry,
-                      filtered: filter.isActive,
-                      onClearFilters: () {
-                        _FilterBar.searchController.clear();
-                        ref.read(lrFilterProvider.notifier).state =
-                            const LrFilter();
-                      },
-                      onCreate: (user?.canCreateLr ?? false)
-                          ? () => context.go('/lrs/new')
-                          : null,
-                      canViewTransporterRate: canViewTransporterRate,
-                      onDelete: canDelete
-                          ? (lr) => _confirmDeleteLr(context, ref, lr)
-                          : null,
-                      onSendForPayment: canSend
-                          ? (lr) => _confirmSendForPayment(context, ref, lr)
-                          : null,
-                      // The same people (server: LR_CREATE / LR_EDIT / admin).
-                      canRequestBalance: canSend,
-                    ),
-                  ],
+            child: RefreshIndicator(
+              color: AppColors.plum,
+              onRefresh: retry,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: AppSpacing.pageInsets(context),
+                child: AppCard(
+                  padding: EdgeInsets.all(mobile ? 12 : 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _FilterBar(filter: filter),
+                      const SizedBox(height: 14),
+                      if (loadError != null && lrs.isNotEmpty)
+                        StaleDataBanner(onRetry: retry, retrying: loading),
+                      _LrTable(
+                        lrs: lrs,
+                        loading: loading,
+                        error: loadError,
+                        onRetry: retry,
+                        filtered: filter.isActive,
+                        onClearFilters: () {
+                          _FilterBar.searchController.clear();
+                          ref.read(lrFilterProvider.notifier).state =
+                              const LrFilter();
+                        },
+                        onCreate: (user?.canCreateLr ?? false)
+                            ? () => context.go('/lrs/new')
+                            : null,
+                        canViewTransporterRate: canViewTransporterRate,
+                        onDelete: canDelete
+                            ? (lr) => _confirmDeleteLr(context, ref, lr)
+                            : null,
+                        onSendForPayment: canSend
+                            ? (lr) => _confirmSendForPayment(context, ref, lr)
+                            : null,
+                        // The same people (server: LR_CREATE / LR_EDIT / admin).
+                        canRequestBalance: canSend,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
