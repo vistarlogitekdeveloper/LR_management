@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/loading_shimmer.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -57,7 +58,7 @@ class LrDetailScreen extends ConsumerWidget {
         body: Column(
           children: [
             AppTopbar(title: 'LR Detail'),
-            Expanded(child: Center(child: CircularProgressIndicator())),
+            Expanded(child: PageSkeleton(cards: 4, height: 150)),
           ],
         ),
       ),
@@ -152,6 +153,98 @@ class LrDetailScreen extends ConsumerWidget {
     );
   }
 
+  /// Desktop and tablet: every action as a button. Phones: Back, the main
+  /// money step (or Track and Print when there is none) and a "More" menu
+  /// for the rest, instead of three rows of buttons above the LR.
+  List<Widget> _actionBar(BuildContext context, List<_LrAction> all) {
+    final back = AppButton(
+      label: 'Back',
+      kind: BtnKind.ghost,
+      icon: Icons.arrow_back_outlined,
+      onPressed: () => context.go(_back),
+    );
+    Widget button(_LrAction a) => AppButton(
+      label: a.label,
+      icon: a.icon,
+      kind: a.kind,
+      onPressed: a.onPressed,
+    );
+    if (MediaQuery.sizeOf(context).width >= 600) {
+      return [back, for (final a in all) button(a)];
+    }
+    final main = all.where((a) => a.main).toList();
+    final shown = main.isNotEmpty
+        ? main.take(1).toList()
+        : all.where((a) => a.label == 'Track' || a.label == 'Print').toList();
+    final rest = all.where((a) => !shown.contains(a)).toList();
+    return [
+      Tooltip(
+        message: 'Back',
+        child: IconButton.outlined(
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          onPressed: () => context.go(_back),
+          icon: const Icon(Icons.arrow_back_outlined, color: AppColors.plum),
+        ),
+      ),
+      for (final a in shown) button(a),
+      if (rest.isNotEmpty)
+        PopupMenuButton<_LrAction>(
+          tooltip: 'More actions',
+          onSelected: (a) => a.onPressed(),
+          position: PopupMenuPosition.under,
+          itemBuilder: (_) => [
+            for (final a in rest)
+              PopupMenuItem(
+                value: a,
+                height: 48,
+                child: Row(
+                  children: [
+                    Icon(
+                      a.icon,
+                      size: 20,
+                      color: a.kind == BtnKind.danger
+                          ? AppColors.danger
+                          : AppColors.plum,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      a.label,
+                      style: TextStyle(
+                        color: a.kind == BtnKind.danger
+                            ? AppColors.danger
+                            : AppColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: AppColors.plum.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'More',
+                  style: TextStyle(
+                    color: AppColors.plum,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(width: 4),
+                Icon(Icons.expand_more, color: AppColors.plum, size: 20),
+              ],
+            ),
+          ),
+        ),
+    ];
+  }
+
   Widget _buildLoaded(
     BuildContext context,
     WidgetRef ref,
@@ -170,24 +263,16 @@ class LrDetailScreen extends ConsumerWidget {
           AppTopbar(
             title: lr.number,
             subtitle: '${formatDate(lr.date)} · ${lr.status.label}',
-            actions: [
-              AppButton(
-                label: 'Back',
-                kind: BtnKind.ghost,
-                icon: Icons.arrow_back_outlined,
-                onPressed: () => context.go(_back),
+            actions: _actionBar(context, [
+              _LrAction(
+                'Track',
+                Icons.my_location_outlined,
+                () => context.go('/tracking/lr/${lr.id}'),
               ),
-              AppButton(
-                label: 'Track',
-                kind: BtnKind.soft,
-                icon: Icons.my_location_outlined,
-                onPressed: () => context.go('/tracking/lr/${lr.id}'),
-              ),
-              AppButton(
-                label: 'Copy',
-                kind: BtnKind.soft,
-                icon: Icons.content_copy_outlined,
-                onPressed: () => _copyDetails(
+              _LrAction(
+                'Copy',
+                Icons.content_copy_outlined,
+                () => _copyDetails(
                   context,
                   lr,
                   canViewTransporterRate: canViewTransporterRate,
@@ -198,56 +283,54 @@ class LrDetailScreen extends ConsumerWidget {
               // non-admin) rather than opening an empty dialog.
               if (canEdit &&
                   lr.status.nextStatuses(admin: _statusAdmin(ref)).isNotEmpty)
-                AppButton(
-                  label: 'Status',
-                  kind: BtnKind.soft,
-                  icon: Icons.flag_outlined,
-                  onPressed: () => _changeStatus(context, ref, lr),
+                _LrAction(
+                  'Status',
+                  Icons.flag_outlined,
+                  () => _changeStatus(context, ref, lr),
                 ),
               // Once an LR is sent to Accounts for payment it is locked — no
               // more edits or deletes (status changes are still allowed so the
               // LR can be progressed/delivered). Only the super admin may still
               // edit it.
               if (canEdit && (!lr.sentForPayment || isSuperAdmin))
-                AppButton(
-                  label: 'Edit',
-                  kind: BtnKind.soft,
-                  icon: Icons.edit_outlined,
-                  onPressed: () => context.go('/lrs/${lr.id}/edit'),
+                _LrAction(
+                  'Edit',
+                  Icons.edit_outlined,
+                  () => context.go('/lrs/${lr.id}/edit'),
                 ),
               if (canDelete && !lr.sentForPayment)
-                AppButton(
-                  label: 'Delete',
+                _LrAction(
+                  'Delete',
+                  Icons.delete_outline,
+                  () => _delete(context, ref, lr),
                   kind: BtnKind.danger,
-                  icon: Icons.delete_outline,
-                  onPressed: () => _delete(context, ref, lr),
                 ),
               if (canSend && !lr.sentForPayment)
-                AppButton(
-                  label: 'Send for Payment',
-                  icon: Icons.forward_to_inbox_outlined,
-                  onPressed: () => _sendForPayment(context, ref, lr),
+                _LrAction(
+                  'Send for Payment',
+                  Icons.forward_to_inbox_outlined,
+                  () => _sendForPayment(context, ref, lr),
+                  kind: BtnKind.primary,
+                  main: true,
                 ),
               // After the advance is paid: request the balance with the POD,
               // or replace the POD of a request already made.
               if (canSend && lr.canRequestBalance)
-                AppButton(
-                  label: lr.isBalanceRequested
-                      ? 'Replace POD'
-                      : 'Request Balance',
-                  icon: Icons.request_quote_outlined,
+                _LrAction(
+                  lr.isBalanceRequested ? 'Replace POD' : 'Request Balance',
+                  Icons.request_quote_outlined,
+                  () => showBalanceRequestDialog(context, ref, lr),
                   kind: lr.isBalanceRequested ? BtnKind.soft : BtnKind.primary,
-                  onPressed: () => showBalanceRequestDialog(context, ref, lr),
+                  main: !lr.isBalanceRequested,
                 ),
               // Print is available as soon as the LR is saved/created — it no
               // longer waits for the LR to be sent to Accounts for payment.
-              AppButton(
-                label: 'Print',
-                kind: BtnKind.soft,
-                icon: Icons.print_outlined,
-                onPressed: () => context.go('/lrs/${lr.id}/print'),
+              _LrAction(
+                'Print',
+                Icons.print_outlined,
+                () => context.go('/lrs/${lr.id}/print'),
               ),
-            ],
+            ]),
           ),
           Expanded(
             child: LayoutBuilder(
@@ -267,26 +350,28 @@ class LrDetailScreen extends ConsumerWidget {
                 // one GST number had to retype it. Covers the whole body rather
                 // than individual fields so a selection can span cards — copying
                 // the consignee block in one drag is the common case.
-                return SelectionArea(
-                  child: SingleChildScrollView(
-                    padding: AppSpacing.pageInsets(context),
-                    child: wide
-                        ? Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(flex: 3, child: left),
-                              const SizedBox(width: 20),
-                              Expanded(flex: 2, child: right),
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              left,
-                              SizedBox(height: mobile ? 12 : 20),
-                              right,
-                            ],
-                          ),
+                return FadeIn(
+                  child: SelectionArea(
+                    child: SingleChildScrollView(
+                      padding: AppSpacing.pageInsets(context),
+                      child: wide
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(flex: 3, child: left),
+                                const SizedBox(width: 20),
+                                Expanded(flex: 2, child: right),
+                              ],
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                left,
+                                SizedBox(height: mobile ? 12 : 20),
+                                right,
+                              ],
+                            ),
+                    ),
                   ),
                 );
               },
@@ -941,7 +1026,15 @@ class _KeyValueGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        final cols = c.maxWidth >= 500 ? 2 : 1;
+        // More columns as the card widens (about 220 px each), so a wide
+        // monitor shows the whole LR without scrolling.
+        final cols = c.maxWidth >= 900
+            ? 4
+            : c.maxWidth >= 660
+            ? 3
+            : c.maxWidth >= 440
+            ? 2
+            : 1;
         return Wrap(
           spacing: 16,
           runSpacing: mobile ? 8 : 12,
@@ -1198,4 +1291,21 @@ class _AttachmentTileState extends ConsumerState<_AttachmentTile> {
       ),
     );
   }
+}
+
+/// One action of the LR page: a button on wide screens, maybe a menu item on
+/// phones. [main] marks the step a phone keeps as a button.
+class _LrAction {
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final BtnKind kind;
+  final bool main;
+  const _LrAction(
+    this.label,
+    this.icon,
+    this.onPressed, {
+    this.kind = BtnKind.soft,
+    this.main = false,
+  });
 }

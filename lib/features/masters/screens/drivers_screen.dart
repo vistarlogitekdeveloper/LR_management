@@ -26,6 +26,7 @@ class DriversScreen extends ConsumerWidget {
     final canEdit = user?.canManageDrivers ?? false;
 
     return MasterPage(
+      onRefresh: () => ref.read(driversProvider.notifier).refresh(),
       loading: ref.watch(driversLoadingProvider),
       title: 'Drivers',
       subtitle: '${drivers.length} drivers registered',

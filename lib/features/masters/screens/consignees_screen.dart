@@ -124,6 +124,7 @@ class ConsigneesScreen extends ConsumerWidget {
     final canEdit = user?.canManageConsignees ?? false;
 
     return MasterPage(
+      onRefresh: () => ref.read(consigneesProvider.notifier).refresh(),
       loading: ref.watch(consigneesLoadingProvider),
       title: 'Consignees',
       subtitle: '${consignees.length} delivery parties',

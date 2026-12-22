@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/loading_shimmer.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -1922,7 +1923,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               ],
             ),
             if (_loading)
-              const Expanded(child: Center(child: CircularProgressIndicator()))
+              const Expanded(child: PageSkeleton(cards: 5, height: 140))
             else
               Expanded(
                 child: SingleChildScrollView(
@@ -3273,8 +3274,12 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   Widget _grid(int cols, List<Widget> children) {
     return LayoutBuilder(
       builder: (context, c) {
+        // A wide card fits more fields per row (each at least ~260 px, at
+        // most 4), so short fields like weight or packages don't stretch to
+        // 800 px on a big monitor.
+        final fit = (c.maxWidth / 260).floor().clamp(1, 4);
         final actualCols = c.maxWidth >= 700
-            ? cols
+            ? (fit > cols ? fit : cols)
             : (c.maxWidth >= 480 ? 2 : 1);
         const spacing = 14.0;
         return Wrap(

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/loading_shimmer.dart';
+import '../../../shared/widgets/app_message.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -244,7 +246,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       return saved;
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not save: ${friendlyErrorMessage(e)}')),
+        errorSnackBar('Could not save: ${friendlyErrorMessage(e)}'),
       );
       return null;
     } finally {
@@ -302,7 +304,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not send: ${friendlyErrorMessage(e)}')),
+        errorSnackBar('Could not send: ${friendlyErrorMessage(e)}'),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -346,7 +348,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not send: ${friendlyErrorMessage(e)}')),
+        errorSnackBar('Could not send: ${friendlyErrorMessage(e)}'),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -365,7 +367,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       ref.invalidate(quotationListProvider);
       if (mounted) setState(() => _saved = updated);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
     }
   }
 
@@ -391,7 +393,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
         SnackBar(content: Text('Marked ${updated.status.label}')),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
     }
   }
 
@@ -493,7 +495,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
           ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const PageSkeleton(cards: 4, height: 120)
                 : _error != null
                 ? Center(child: Text(_error!))
                 : Form(

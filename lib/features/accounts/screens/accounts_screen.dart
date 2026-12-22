@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_message.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -1457,9 +1458,7 @@ class _LrPaymentCard extends ConsumerWidget {
         name.isEmpty ? 'cheque' : name,
       );
     } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not open the document')),
-      );
+      messenger.showSnackBar(errorSnackBar('Could not open the document'));
     }
   }
 
@@ -1476,9 +1475,7 @@ class _LrPaymentCard extends ConsumerWidget {
       final name = t.tdsFileName;
       openFileInBrowser(bytes, _mimeForName(name), name.isEmpty ? 'tds' : name);
     } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not open the document')),
-      );
+      messenger.showSnackBar(errorSnackBar('Could not open the document'));
     }
   }
 
@@ -1544,7 +1541,7 @@ class _LrPaymentCard extends ConsumerWidget {
           .read(lrListProvider.notifier)
           .markAdvancePaid(lr.id, lr.version);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
       return;
     }
     messenger.showSnackBar(
@@ -1581,7 +1578,7 @@ class _LrPaymentCard extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      ).showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
       return;
     }
     if (!context.mounted) return;
@@ -1636,7 +1633,7 @@ class _LrPaymentCard extends ConsumerWidget {
           .read(lrListProvider.notifier)
           .completePayment(lr.id, lr.version);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
       return;
     }
     messenger.showSnackBar(
@@ -1791,7 +1788,7 @@ class _LrPaymentCard extends ConsumerWidget {
           .read(lrListProvider.notifier)
           .updateLr(lr.id, lr.version, payload);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
       return;
     }
     messenger.showSnackBar(

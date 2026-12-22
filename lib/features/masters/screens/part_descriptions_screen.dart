@@ -127,6 +127,7 @@ class PartDescriptionsScreen extends ConsumerWidget {
     final canEdit = user?.canManagePartDescriptions ?? false;
 
     return MasterPage(
+      onRefresh: () => ref.read(partDescriptionsProvider.notifier).refresh(),
       loading: ref.watch(partDescriptionsLoadingProvider),
       title: 'Part Descriptions',
       subtitle: '${parts.length} entries · auto-fill enabled',

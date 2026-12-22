@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -251,9 +252,7 @@ class PodButtons extends ConsumerWidget {
       openFileInBrowser(f.bytes, mime, f.fileName);
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text('Could not open the POD: ${friendlyErrorMessage(e)}'),
-        ),
+        errorSnackBar('Could not open the POD: ${friendlyErrorMessage(e)}'),
       );
     }
   }
@@ -265,11 +264,7 @@ class PodButtons extends ConsumerWidget {
       await ExportService.shareBytes(f.bytes, f.fileName);
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not download the POD: ${friendlyErrorMessage(e)}',
-          ),
-        ),
+        errorSnackBar('Could not download the POD: ${friendlyErrorMessage(e)}'),
       );
     }
   }

@@ -166,3 +166,71 @@ class ShimmerCards extends StatelessWidget {
     );
   }
 }
+
+/// A page that is loading: grey cards in the rough shape of what is coming,
+/// instead of a spinner on a blank page.
+class PageSkeleton extends StatelessWidget {
+  const PageSkeleton({super.key, this.cards = 4, this.height = 120});
+
+  final int cards;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      child: ShimmerCards(cards: cards, height: height),
+    );
+  }
+}
+
+/// Fades its child in once, when it first appears (150 ms) — content
+/// replacing a skeleton arrives softly instead of popping in. Skipped when
+/// the device asks for reduced motion.
+class FadeIn extends StatefulWidget {
+  const FadeIn({
+    super.key,
+    required this.child,
+    this.duration = const Duration(milliseconds: 150),
+  });
+
+  final Widget child;
+  final Duration duration;
+
+  @override
+  State<FadeIn> createState() => _FadeInState();
+}
+
+class _FadeInState extends State<FadeIn> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_c.status == AnimationStatus.dismissed) {
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        _c.value = 1;
+      } else {
+        _c.forward();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: _c, curve: Curves.easeOut),
+      child: widget.child,
+    );
+  }
+}

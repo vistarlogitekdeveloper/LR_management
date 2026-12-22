@@ -26,6 +26,7 @@ class RoutesScreen extends ConsumerWidget {
         RouteFormDialog.show(context, existing: existing);
 
     return MasterPage(
+      onRefresh: () => ref.read(routesProvider.notifier).refresh(),
       loading: ref.watch(routesLoadingProvider),
       title: 'Routes',
       subtitle: '${routes.length} routes with rate mapping',

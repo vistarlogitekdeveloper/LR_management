@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_message.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
@@ -109,12 +110,6 @@ class MasterActions {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(messageFor(error)),
-          backgroundColor: Colors.red.shade700,
-          duration: const Duration(seconds: 5),
-        ),
-      );
+      ..showSnackBar(errorSnackBar(messageFor(error)));
   }
 }

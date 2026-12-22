@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -70,12 +71,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       await ref.read(authProvider.notifier).logout();
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(_errorMessage(e)),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      messenger.showSnackBar(errorSnackBar(_errorMessage(e)));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

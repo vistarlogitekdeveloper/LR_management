@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/loading_shimmer.dart';
+import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,6 +8,8 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/load_error.dart';
 import '../../masters/widgets/master_actions.dart';
 import '../../reports/services/export_service.dart';
 import '../../shell/widgets/app_topbar.dart';
@@ -41,7 +45,7 @@ class QuotationsScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
     }
   }
 
@@ -55,7 +59,7 @@ class QuotationsScreen extends ConsumerWidget {
         'Quotation_${full.number.replaceAll('/', '-')}.pdf',
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
     }
   }
 
@@ -88,7 +92,7 @@ class QuotationsScreen extends ConsumerWidget {
         'Quotations_${ExportService.stamp()}.xlsx',
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
     } finally {
       busy.state = false;
     }
@@ -192,98 +196,125 @@ class QuotationsScreen extends ConsumerWidget {
           ),
           Expanded(
             child: async.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text(friendlyErrorMessage(e))),
+              loading: () => const PageSkeleton(cards: 6, height: 84),
+              error: (e, _) => LoadErrorCard(
+                what: 'quotations',
+                error: e,
+                onRetry: () => ref.invalidate(quotationListProvider),
+              ),
               data: (rows) => rows.isEmpty
-                  ? Center(
-                      child: Text(
-                        'No quotations yet. Click New Quotation to make one.',
-                        style: TextStyle(color: AppColors.slate),
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: EdgeInsets.all(pad),
-                      itemCount: rows.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (_, i) {
-                        final q = rows[i];
-                        return AppCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: InkWell(
-                                  onTap: () =>
-                                      context.go('/quotations/${q.id}'),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        q.number,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${q.customerName} · ${quotationDate(q.date)} · '
-                                        '${q.lineCount} rate row${q.lineCount == 1 ? '' : 's'}'
-                                        '${q.createdByName.isEmpty ? '' : ' · ${q.createdByName}'}',
-                                        style: const TextStyle(
-                                          fontSize: 12.5,
-                                          color: AppColors.slate,
-                                        ),
-                                      ),
-                                      if (q.status.isResult &&
-                                          q.resultRemark.isNotEmpty) ...[
-                                        const SizedBox(height: 2),
+                  ? (status != null ||
+                            ref.watch(quotationSearchProvider).isNotEmpty)
+                        ? const EmptyState(
+                            icon: Icons.filter_alt_off_outlined,
+                            title: 'No quotations match',
+                            message:
+                                'Try another status or search, or pick All '
+                                'to see every quotation.',
+                          )
+                        : EmptyState(
+                            icon: Icons.request_quote_outlined,
+                            title: 'No quotations yet',
+                            message:
+                                'Make one for a customer; it is kept here with '
+                                'its PDF and, later, whether it was won.',
+                            action: AppButton(
+                              label: 'New Quotation',
+                              icon: Icons.add_outlined,
+                              onPressed: () => context.go('/quotations/new'),
+                            ),
+                          )
+                  : RefreshIndicator(
+                      color: AppColors.plum,
+                      onRefresh: () =>
+                          ref.refresh(quotationListProvider.future),
+                      child: ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.all(pad),
+                        itemCount: rows.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (_, i) {
+                          final q = rows[i];
+                          return AppCard(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: InkWell(
+                                    onTap: () =>
+                                        context.go('/quotations/${q.id}'),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
                                         Text(
-                                          '${q.status.label}: ${q.resultRemark}',
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            color: quotationStatusColor(
-                                              q.status,
-                                            ),
-                                            fontWeight: FontWeight.w600,
+                                          q.number,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
                                           ),
                                         ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${q.customerName} · ${quotationDate(q.date)} · '
+                                          '${q.lineCount} rate row${q.lineCount == 1 ? '' : 's'}'
+                                          '${q.createdByName.isEmpty ? '' : ' · ${q.createdByName}'}',
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            color: AppColors.slate,
+                                          ),
+                                        ),
+                                        if (q.status.isResult &&
+                                            q.resultRemark.isNotEmpty) ...[
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${q.status.label}: ${q.resultRemark}',
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              color: quotationStatusColor(
+                                                q.status,
+                                              ),
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
                                       ],
-                                    ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Tooltip(
-                                message: 'Mark Won / No Result',
-                                child: ActionChip(
-                                  key: ValueKey('quotation-result-${q.id}'),
-                                  label: Text(q.status.label),
-                                  labelStyle: TextStyle(
-                                    color: quotationStatusColor(q.status),
-                                    fontWeight: FontWeight.w700,
+                                Tooltip(
+                                  message: 'Mark Won / No Result',
+                                  child: ActionChip(
+                                    key: ValueKey('quotation-result-${q.id}'),
+                                    label: Text(q.status.label),
+                                    labelStyle: TextStyle(
+                                      color: quotationStatusColor(q.status),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    onPressed: () => _result(context, ref, q),
                                   ),
-                                  onPressed: () => _result(context, ref, q),
                                 ),
-                              ),
-                              IconButton(
-                                tooltip: 'Download PDF',
-                                icon: const Icon(Icons.picture_as_pdf_outlined),
-                                onPressed: () => _pdf(context, ref, q),
-                              ),
-                              IconButton(
-                                tooltip: 'Delete',
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: () => _delete(context, ref, q),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                                IconButton(
+                                  tooltip: 'Download PDF',
+                                  icon: const Icon(
+                                    Icons.picture_as_pdf_outlined,
+                                  ),
+                                  onPressed: () => _pdf(context, ref, q),
+                                ),
+                                IconButton(
+                                  tooltip: 'Delete',
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: () => _delete(context, ref, q),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     ),
             ),
           ),

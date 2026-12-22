@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -171,10 +172,8 @@ class _RouteFormDialogState extends ConsumerState<RouteFormDialog> {
     if (road == null) {
       if (overwrite) {
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text(
-              "Couldn't reach the routing service. Enter the distance manually.",
-            ),
+          errorSnackBar(
+            "Couldn't reach the routing service. Enter the distance manually.",
           ),
         );
       }

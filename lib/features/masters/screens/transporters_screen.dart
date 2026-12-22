@@ -26,6 +26,8 @@ class TransportersScreen extends ConsumerWidget {
     final canDelete = user?.isSuperAdmin ?? false;
 
     return MasterPage(
+      onRefresh: () => ref.read(transportersProvider.notifier).refresh(),
+      emptyNoun: 'transporters',
       loading: ref.watch(transportersLoadingProvider),
       title: 'Transporter Master',
       subtitle: '${transporters.length} transporter partners',

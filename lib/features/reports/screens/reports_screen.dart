@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -258,9 +259,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
       );
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(content: Text('Could not generate MIS: $e')),
-      );
+      messenger.showSnackBar(errorSnackBar('Could not generate MIS: $e'));
     }
   }
 }
@@ -696,9 +695,7 @@ class _AccountsTab extends ConsumerWidget {
                               );
                             } catch (e) {
                               messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text('Could not generate MIS: $e'),
-                                ),
+                                errorSnackBar('Could not generate MIS: $e'),
                               );
                             }
                           },
@@ -916,9 +913,7 @@ class _AccountsTab extends ConsumerWidget {
                               );
                             } catch (e) {
                               messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text('Could not generate P&L: $e'),
-                                ),
+                                errorSnackBar('Could not generate P&L: $e'),
                               );
                             }
                           },
@@ -953,7 +948,7 @@ class _AccountsTab extends ConsumerWidget {
     final bytes = file.bytes;
     if (bytes == null) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not read that file — try again.')),
+        errorSnackBar('Could not read that file — try again.'),
       );
       return;
     }
@@ -968,9 +963,7 @@ class _AccountsTab extends ConsumerWidget {
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text('Could not read the MIS: ${friendlyErrorMessage(e)}'),
-        ),
+        errorSnackBar('Could not read the MIS: ${friendlyErrorMessage(e)}'),
       );
       return;
     }
@@ -1015,9 +1008,7 @@ class _AccountsTab extends ConsumerWidget {
 
     if (failure != null) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text('MIS upload failed: ${friendlyErrorMessage(failure)}'),
-        ),
+        errorSnackBar('MIS upload failed: ${friendlyErrorMessage(failure)}'),
       );
       return;
     }

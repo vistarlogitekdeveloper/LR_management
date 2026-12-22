@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/loading_shimmer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -37,7 +38,7 @@ class AuditScreen extends ConsumerWidget {
           ),
           Expanded(
             child: entriesAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const PageSkeleton(cards: 8, height: 56),
               error: (e, _) => Center(
                 child: Text(
                   'Failed to load audit trail: $e',

@@ -27,6 +27,16 @@ class LrFilter {
     this.specialOnly = false,
   });
 
+  /// True when any filter or search narrows the list.
+  bool get isActive =>
+      query.isNotEmpty ||
+      status != null ||
+      route != null ||
+      region != null ||
+      fromDate != null ||
+      toDate != null ||
+      specialOnly;
+
   LrFilter copyWith({
     String? query,
     LrStatus? status,
