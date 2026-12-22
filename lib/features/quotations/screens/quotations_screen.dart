@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/loading_shimmer.dart';
 import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -195,7 +196,7 @@ class QuotationsScreen extends ConsumerWidget {
           ),
           Expanded(
             child: async.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const PageSkeleton(cards: 6, height: 84),
               error: (e, _) => LoadErrorCard(
                 what: 'quotations',
                 error: e,

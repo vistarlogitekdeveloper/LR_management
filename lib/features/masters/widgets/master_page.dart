@@ -218,13 +218,16 @@ class _MasterPageState extends State<MasterPage> {
                                   );
                           }
                           // Phones: stacked cards. Wider: the data table.
-                          return c.maxWidth < 640
-                              ? Column(
-                                  children: [
-                                    for (final row in ordered) _mobileCard(row),
-                                  ],
-                                )
-                              : TableScroll(child: _dataTable(ordered));
+                          return FadeIn(
+                            child: c.maxWidth < 640
+                                ? Column(
+                                    children: [
+                                      for (final row in ordered)
+                                        _mobileCard(row),
+                                    ],
+                                  )
+                                : TableScroll(child: _dataTable(ordered)),
+                          );
                         },
                       ),
                     ],

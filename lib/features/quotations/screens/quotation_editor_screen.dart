@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/loading_shimmer.dart';
 import '../../../shared/widgets/app_message.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -494,7 +495,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
           ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const PageSkeleton(cards: 4, height: 120)
                 : _error != null
                 ? Center(child: Text(_error!))
                 : Form(

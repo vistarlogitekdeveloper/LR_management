@@ -670,184 +670,186 @@ class _LrTableState extends State<_LrTable> {
         (_, ascending) => _sort(by, ascending);
     final sortIndex = _sortBy == null ? null : sortable.indexOf(_sortBy!) + 1;
 
-    return LayoutBuilder(
-      builder: (context, c) {
-        // Phones get stacked cards; wider screens get the scrollable table.
-        if (c.maxWidth < 720) {
-          return Column(
-            children: [
-              for (final lr in lrs)
-                _LrMobileCard(
-                  lr: lr,
-                  canViewTransporterRate: widget.canViewTransporterRate,
-                  onDelete: widget.onDelete == null
-                      ? null
-                      : () => widget.onDelete!(lr),
-                  onSendForPayment: widget.onSendForPayment == null
-                      ? null
-                      : () => widget.onSendForPayment!(lr),
-                  canRequestBalance: widget.canRequestBalance,
-                ),
-            ],
-          );
-        }
-        return Scrollbar(
-          controller: _hController,
-          thumbVisibility: true,
-          child: TableScroll(
-            controller: _hController,
-            padding: const EdgeInsets.only(bottom: 12),
-            child: DataTable(
-              sortColumnIndex: sortIndex,
-              sortAscending: _ascending,
-              headingRowColor: WidgetStatePropertyAll(
-                AppColors.plum.withValues(alpha: 0.05),
-              ),
-              columnSpacing: 24,
-              headingRowHeight: 44,
-              dataRowMinHeight: 44,
-              dataRowMaxHeight: 48,
-              columns: [
-                const DataColumn(label: Text('')),
-                DataColumn(
-                  label: const Text('LR Number'),
-                  onSort: onSort(LrSort.number),
-                ),
-                DataColumn(
-                  label: const Text('Date'),
-                  onSort: onSort(LrSort.date),
-                ),
-                DataColumn(
-                  label: const Text('Consignor'),
-                  columnWidth: flexColumn,
-                  onSort: onSort(LrSort.consignor),
-                ),
-                DataColumn(
-                  label: const Text('Consignee'),
-                  columnWidth: flexColumn,
-                  onSort: onSort(LrSort.consignee),
-                ),
-                DataColumn(
-                  label: const Text('Vehicle'),
-                  onSort: onSort(LrSort.vehicle),
-                ),
-                DataColumn(
-                  label: const Text('Route'),
-                  columnWidth: flexColumn,
-                  onSort: onSort(LrSort.route),
-                ),
-                if (widget.canViewTransporterRate)
-                  DataColumn(
-                    label: const Text('Freight'),
-                    numeric: true,
-                    onSort: onSort(LrSort.freight),
-                  ),
-                DataColumn(
-                  label: const Text('Status'),
-                  onSort: onSort(LrSort.status),
-                ),
-                const DataColumn(label: Text('Pay')),
-              ],
-              rows: [
+    return FadeIn(
+      child: LayoutBuilder(
+        builder: (context, c) {
+          // Phones get stacked cards; wider screens get the scrollable table.
+          if (c.maxWidth < 720) {
+            return Column(
+              children: [
                 for (final lr in lrs)
-                  DataRow(
-                    cells: [
-                      DataCell(
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: 'View',
-                              icon: const Icon(
-                                Icons.visibility_outlined,
-                                color: AppColors.plum,
-                                size: 20,
-                              ),
-                              onPressed: () => context.go('/lrs/${lr.id}'),
-                            ),
-                            // Print is available as soon as the LR is saved.
-                            IconButton(
-                              tooltip: 'Print',
-                              icon: const Icon(
-                                Icons.print_outlined,
-                                color: AppColors.plum,
-                                size: 20,
-                              ),
-                              onPressed: () =>
-                                  context.go('/lrs/${lr.id}/print'),
-                            ),
-                            if (widget.onSendForPayment != null &&
-                                !lr.sentForPayment)
-                              IconButton(
-                                tooltip: 'Send for Payment',
-                                icon: const Icon(
-                                  Icons.forward_to_inbox_outlined,
-                                  color: AppColors.ok,
-                                  size: 20,
-                                ),
-                                onPressed: () => widget.onSendForPayment!(lr),
-                              ),
-                            // Once the advance is paid: request the balance
-                            // with the POD (or view / replace it).
-                            if (widget.canRequestBalance)
-                              BalanceRequestIconButton(lr: lr),
-                            // Sent-for-payment LRs are locked from deletion.
-                            if (widget.onDelete != null && !lr.sentForPayment)
-                              IconButton(
-                                tooltip: 'Delete',
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  color: AppColors.danger,
-                                  size: 20,
-                                ),
-                                onPressed: () => widget.onDelete!(lr),
-                              ),
-                          ],
-                        ),
-                      ),
-                      DataCell(
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              lr.number,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            if (lr.isSpecialVehicle) ...[
-                              const SizedBox(width: 6),
-                              const SpecialVehiclePill(compact: true),
-                            ],
-                          ],
-                        ),
-                      ),
-                      DataCell(Text(formatDate(lr.date))),
-                      DataCell(
-                        Text(
-                          lr.consignor.name,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          lr.consignee.name,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      DataCell(Text(lr.vehicle.number)),
-                      DataCell(Text(lr.route)),
-                      if (widget.canViewTransporterRate)
-                        DataCell(Text(inr(lr.freight.total))),
-                      DataCell(StatusPill(status: lr.status)),
-                      DataCell(PayPill(pay: lr.payType)),
-                    ],
+                  _LrMobileCard(
+                    lr: lr,
+                    canViewTransporterRate: widget.canViewTransporterRate,
+                    onDelete: widget.onDelete == null
+                        ? null
+                        : () => widget.onDelete!(lr),
+                    onSendForPayment: widget.onSendForPayment == null
+                        ? null
+                        : () => widget.onSendForPayment!(lr),
+                    canRequestBalance: widget.canRequestBalance,
                   ),
               ],
+            );
+          }
+          return Scrollbar(
+            controller: _hController,
+            thumbVisibility: true,
+            child: TableScroll(
+              controller: _hController,
+              padding: const EdgeInsets.only(bottom: 12),
+              child: DataTable(
+                sortColumnIndex: sortIndex,
+                sortAscending: _ascending,
+                headingRowColor: WidgetStatePropertyAll(
+                  AppColors.plum.withValues(alpha: 0.05),
+                ),
+                columnSpacing: 24,
+                headingRowHeight: 44,
+                dataRowMinHeight: 44,
+                dataRowMaxHeight: 48,
+                columns: [
+                  const DataColumn(label: Text('')),
+                  DataColumn(
+                    label: const Text('LR Number'),
+                    onSort: onSort(LrSort.number),
+                  ),
+                  DataColumn(
+                    label: const Text('Date'),
+                    onSort: onSort(LrSort.date),
+                  ),
+                  DataColumn(
+                    label: const Text('Consignor'),
+                    columnWidth: flexColumn,
+                    onSort: onSort(LrSort.consignor),
+                  ),
+                  DataColumn(
+                    label: const Text('Consignee'),
+                    columnWidth: flexColumn,
+                    onSort: onSort(LrSort.consignee),
+                  ),
+                  DataColumn(
+                    label: const Text('Vehicle'),
+                    onSort: onSort(LrSort.vehicle),
+                  ),
+                  DataColumn(
+                    label: const Text('Route'),
+                    columnWidth: flexColumn,
+                    onSort: onSort(LrSort.route),
+                  ),
+                  if (widget.canViewTransporterRate)
+                    DataColumn(
+                      label: const Text('Freight'),
+                      numeric: true,
+                      onSort: onSort(LrSort.freight),
+                    ),
+                  DataColumn(
+                    label: const Text('Status'),
+                    onSort: onSort(LrSort.status),
+                  ),
+                  const DataColumn(label: Text('Pay')),
+                ],
+                rows: [
+                  for (final lr in lrs)
+                    DataRow(
+                      cells: [
+                        DataCell(
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'View',
+                                icon: const Icon(
+                                  Icons.visibility_outlined,
+                                  color: AppColors.plum,
+                                  size: 20,
+                                ),
+                                onPressed: () => context.go('/lrs/${lr.id}'),
+                              ),
+                              // Print is available as soon as the LR is saved.
+                              IconButton(
+                                tooltip: 'Print',
+                                icon: const Icon(
+                                  Icons.print_outlined,
+                                  color: AppColors.plum,
+                                  size: 20,
+                                ),
+                                onPressed: () =>
+                                    context.go('/lrs/${lr.id}/print'),
+                              ),
+                              if (widget.onSendForPayment != null &&
+                                  !lr.sentForPayment)
+                                IconButton(
+                                  tooltip: 'Send for Payment',
+                                  icon: const Icon(
+                                    Icons.forward_to_inbox_outlined,
+                                    color: AppColors.ok,
+                                    size: 20,
+                                  ),
+                                  onPressed: () => widget.onSendForPayment!(lr),
+                                ),
+                              // Once the advance is paid: request the balance
+                              // with the POD (or view / replace it).
+                              if (widget.canRequestBalance)
+                                BalanceRequestIconButton(lr: lr),
+                              // Sent-for-payment LRs are locked from deletion.
+                              if (widget.onDelete != null && !lr.sentForPayment)
+                                IconButton(
+                                  tooltip: 'Delete',
+                                  icon: const Icon(
+                                    Icons.delete_outline,
+                                    color: AppColors.danger,
+                                    size: 20,
+                                  ),
+                                  onPressed: () => widget.onDelete!(lr),
+                                ),
+                            ],
+                          ),
+                        ),
+                        DataCell(
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                lr.number,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (lr.isSpecialVehicle) ...[
+                                const SizedBox(width: 6),
+                                const SpecialVehiclePill(compact: true),
+                              ],
+                            ],
+                          ),
+                        ),
+                        DataCell(Text(formatDate(lr.date))),
+                        DataCell(
+                          Text(
+                            lr.consignor.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            lr.consignee.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        DataCell(Text(lr.vehicle.number)),
+                        DataCell(Text(lr.route)),
+                        if (widget.canViewTransporterRate)
+                          DataCell(Text(inr(lr.freight.total))),
+                        DataCell(StatusPill(status: lr.status)),
+                        DataCell(PayPill(pay: lr.payType)),
+                      ],
+                    ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

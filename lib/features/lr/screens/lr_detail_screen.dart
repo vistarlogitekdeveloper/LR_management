@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/loading_shimmer.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -57,7 +58,7 @@ class LrDetailScreen extends ConsumerWidget {
         body: Column(
           children: [
             AppTopbar(title: 'LR Detail'),
-            Expanded(child: Center(child: CircularProgressIndicator())),
+            Expanded(child: PageSkeleton(cards: 4, height: 150)),
           ],
         ),
       ),
@@ -349,26 +350,28 @@ class LrDetailScreen extends ConsumerWidget {
                 // one GST number had to retype it. Covers the whole body rather
                 // than individual fields so a selection can span cards — copying
                 // the consignee block in one drag is the common case.
-                return SelectionArea(
-                  child: SingleChildScrollView(
-                    padding: AppSpacing.pageInsets(context),
-                    child: wide
-                        ? Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(flex: 3, child: left),
-                              const SizedBox(width: 20),
-                              Expanded(flex: 2, child: right),
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              left,
-                              SizedBox(height: mobile ? 12 : 20),
-                              right,
-                            ],
-                          ),
+                return FadeIn(
+                  child: SelectionArea(
+                    child: SingleChildScrollView(
+                      padding: AppSpacing.pageInsets(context),
+                      child: wide
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(flex: 3, child: left),
+                                const SizedBox(width: 20),
+                                Expanded(flex: 2, child: right),
+                              ],
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                left,
+                                SizedBox(height: mobile ? 12 : 20),
+                                right,
+                              ],
+                            ),
+                    ),
                   ),
                 );
               },

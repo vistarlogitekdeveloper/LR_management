@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/loading_shimmer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -166,10 +167,7 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
                   ),
                   SizedBox(height: gap),
                   ewbAsync.when(
-                    loading: () => const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 48),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
+                    loading: () => const ShimmerRows(rows: 6),
                     error: (err, _) => AppCard(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 16),
