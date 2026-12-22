@@ -3,18 +3,51 @@ import 'package:intl/intl.dart';
 /// Customer transportation quotation (backend migration 305,
 /// /quotations). Numbered `VLP/TRAN/FY/001`; the PDF is built in the app
 /// (widgets/quotation_pdf.dart).
+/// Draft -> Sent -> Won or No Result (22 Dec 2026). A result is set with a
+/// remark and can be changed later; every change is kept.
 enum QuotationStatus {
   draft('DRAFT', 'Draft'),
   sent('SENT', 'Sent'),
-  accepted('ACCEPTED', 'Accepted'),
-  rejected('REJECTED', 'Rejected');
+  won('WON', 'Won'),
+  noResult('NO_RESULT', 'No Result');
 
   const QuotationStatus(this.code, this.label);
   final String code;
   final String label;
 
+  /// Won / No Result: set only with a remark.
+  bool get isResult => this == won || this == noResult;
+
+  static const results = [won, noResult];
+
   static QuotationStatus fromCode(String? c) => QuotationStatus.values
       .firstWhere((s) => s.code == c, orElse: () => QuotationStatus.draft);
+}
+
+/// One Won / No Result entry in a quotation's history.
+class QuotationResult {
+  final QuotationStatus status;
+  final String remark;
+  final String byName;
+  final DateTime? at;
+
+  const QuotationResult({
+    required this.status,
+    required this.remark,
+    this.byName = '',
+    this.at,
+  });
+
+  factory QuotationResult.fromJson(Map<String, dynamic> j) {
+    final by = j['createdBy'];
+    final at = j['created_at'] ?? j['createdAt'];
+    return QuotationResult(
+      status: QuotationStatus.fromCode(j['status'] as String?),
+      remark: (j['remark'] ?? '').toString(),
+      byName: by is Map ? (by['name'] ?? '').toString() : '',
+      at: at == null ? null : DateTime.tryParse('$at'),
+    );
+  }
 }
 
 /// One vehicle- and route-wise rate row.
@@ -108,6 +141,13 @@ class Quotation {
   final int version;
   final int lineCount;
   final String createdByName;
+
+  /// The current result's remark, when and by whom (migration 309), and
+  /// every result set so far, newest first.
+  final String resultRemark;
+  final DateTime? resultAt;
+  final String resultByName;
+  final List<QuotationResult> results;
   final List<QuotationLine> lines;
 
   const Quotation({
@@ -134,6 +174,10 @@ class Quotation {
     this.version = 0,
     this.lineCount = 0,
     this.createdByName = '',
+    this.resultRemark = '',
+    this.resultAt,
+    this.resultByName = '',
+    this.results = const [],
     this.lines = const [],
   });
 
@@ -169,6 +213,16 @@ class Quotation {
       version: (j['version'] as num?)?.toInt() ?? 0,
       lineCount: (j['line_count'] as num?)?.toInt() ?? lines.length,
       createdByName: by is Map ? (by['name'] ?? '').toString() : '',
+      resultRemark: (j['result_remark'] ?? '').toString(),
+      resultAt: _d(j['result_at']),
+      resultByName: j['resultBy'] is Map
+          ? ((j['resultBy'] as Map)['name'] ?? '').toString()
+          : '',
+      results: ((j['results'] as List?) ?? const [])
+          .map(
+            (e) => QuotationResult.fromJson((e as Map).cast<String, dynamic>()),
+          )
+          .toList(),
       lines: lines,
     );
   }

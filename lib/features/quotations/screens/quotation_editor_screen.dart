@@ -19,6 +19,7 @@ import '../data/quotation_models.dart';
 import '../data/quotation_validators.dart';
 import '../providers/quotation_providers.dart';
 import '../widgets/quotation_pdf.dart';
+import '../widgets/quotation_result.dart';
 
 /// Create or edit a quotation ([id] null = new). From / To and Vehicle Type
 /// suggest values from the Routes and Vehicle Types masters, and accept any
@@ -352,6 +353,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
   }
 
   Future<void> _setStatus(QuotationStatus s) async {
+    if (s.isResult) return _setResult(initial: s);
     final q = _saved;
     if (q == null) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -361,6 +363,32 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
           .setStatus(q.id, s);
       ref.invalidate(quotationListProvider);
       if (mounted) setState(() => _saved = updated);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+    }
+  }
+
+  /// Won / No Result with a remark.
+  Future<void> _setResult({QuotationStatus? initial}) async {
+    final q = _saved;
+    if (q == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final choice = await showQuotationResultDialog(
+      context,
+      quotation: q,
+      initial: initial,
+    );
+    if (choice == null || !mounted) return;
+    try {
+      final updated = await ref
+          .read(quotationRepositoryProvider)
+          .setResult(q.id, status: choice.status, remark: choice.remark);
+      ref.invalidate(quotationListProvider);
+      if (!mounted) return;
+      setState(() => _saved = updated);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Marked ${updated.status.label}')),
+      );
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
     }
@@ -406,15 +434,27 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
               ),
               if (_saved != null)
                 PopupMenuButton<QuotationStatus>(
-                  tooltip: 'Change status',
+                  key: const ValueKey('quotation-status-menu'),
+                  tooltip: 'Status / result',
                   onSelected: _setStatus,
                   itemBuilder: (_) => [
                     for (final s in QuotationStatus.values)
-                      PopupMenuItem(value: s, child: Text('Mark ${s.label}')),
+                      PopupMenuItem(
+                        value: s,
+                        child: Text(
+                          s.isResult ? 'Mark ${s.label}…' : 'Mark ${s.label}',
+                        ),
+                      ),
                   ],
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
-                    child: Chip(label: Text('Status')),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Chip(
+                      label: Text(_saved!.status.label),
+                      labelStyle: TextStyle(
+                        color: quotationStatusColor(_saved!.status),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               AppButton(
@@ -463,6 +503,13 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                     child: ListView(
                       padding: EdgeInsets.all(pad),
                       children: [
+                        if (_saved != null) ...[
+                          QuotationResultCard(
+                            quotation: _saved!,
+                            onChange: _busy ? null : () => _setResult(),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                         _details(mobile),
                         const SizedBox(height: 14),
                         _rates(mobile),
