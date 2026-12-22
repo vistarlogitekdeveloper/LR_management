@@ -16,13 +16,13 @@ class TripMetrics extends StatelessWidget {
     final chips = <Widget>[
       if (t.tripHours != null)
         _chip(
-          Icons.timelapse_rounded,
+          Icons.timelapse_outlined,
           haltHoursLabel(t.tripHours!),
           AppColors.slate,
         ),
       if (t.routeKm != null)
         _chip(
-          Icons.straighten_rounded,
+          Icons.straighten_outlined,
           '${t.routeKm!.round()} km',
           AppColors.slate,
         ),
@@ -33,15 +33,15 @@ class TripMetrics extends StatelessWidget {
           t.haltAlerted ? AppColors.danger : AppColors.warn,
         )
       else if (t.tracked)
-        _chip(Icons.check_circle_outline_rounded, 'No halts', AppColors.ok),
+        _chip(Icons.check_circle_outline, 'No halts', AppColors.ok),
       if (t.driverChanges > 0)
         _chip(
-          Icons.swap_horiz_rounded,
+          Icons.swap_horiz_outlined,
           '${t.driverChanges} driver change${t.driverChanges == 1 ? '' : 's'}',
           AppColors.plum,
         ),
       if (!t.tracked)
-        _chip(Icons.location_disabled_rounded, 'Not tracked', AppColors.slate),
+        _chip(Icons.location_disabled_outlined, 'Not tracked', AppColors.slate),
     ];
     if (chips.isEmpty) return const SizedBox.shrink();
     return Padding(

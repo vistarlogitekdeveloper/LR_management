@@ -447,8 +447,9 @@ class _Header extends StatelessWidget {
           ),
         ),
         IconButton(
+          tooltip: 'Close',
           onPressed: onClose,
-          icon: const Icon(Icons.close_rounded, color: AppColors.slate),
+          icon: const Icon(Icons.close_outlined, color: AppColors.slate),
         ),
       ],
     ),
@@ -618,7 +619,7 @@ class _DocumentField extends StatelessWidget {
           if (file == null && hasExisting)
             TextButton.icon(
               onPressed: enabled ? onView : null,
-              icon: const Icon(Icons.visibility_outlined, size: 18),
+              icon: const Icon(Icons.visibility_outlined, size: 20),
               label: const Text('View'),
             ),
           if (file != null)
@@ -626,9 +627,9 @@ class _DocumentField extends StatelessWidget {
               tooltip: 'Remove selection',
               onPressed: enabled ? onClear : null,
               icon: const Icon(
-                Icons.close_rounded,
+                Icons.close_outlined,
                 color: AppColors.slate,
-                size: 18,
+                size: 20,
               ),
             ),
         ],

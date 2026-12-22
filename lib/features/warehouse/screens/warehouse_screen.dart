@@ -9,6 +9,7 @@ import '../../../shared/widgets/pills.dart';
 import '../../../shared/widgets/section_title.dart';
 import '../../lr/providers/lr_providers.dart';
 import '../../shell/widgets/app_topbar.dart';
+import '../../../core/theme/app_spacing.dart';
 
 class WarehouseScreen extends ConsumerWidget {
   const WarehouseScreen({super.key});
@@ -58,7 +59,7 @@ class WarehouseScreen extends ConsumerWidget {
                 ];
                 final gap = mobile ? 10.0 : 16.0;
                 return SingleChildScrollView(
-                  padding: EdgeInsets.all(mobile ? 14 : 28),
+                  padding: AppSpacing.pageInsets(context),
                   child: wide
                       ? Row(
                           crossAxisAlignment: CrossAxisAlignment.start,

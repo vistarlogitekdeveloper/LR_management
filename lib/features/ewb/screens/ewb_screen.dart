@@ -9,6 +9,8 @@ import '../../../shared/widgets/section_title.dart';
 import '../data/ewb_repository.dart';
 import '../providers/ewb_providers.dart';
 import '../../shell/widgets/app_topbar.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/table_scroll.dart';
 
 class EwbScreen extends ConsumerStatefulWidget {
   const EwbScreen({super.key});
@@ -79,7 +81,7 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 14 : 28),
+              padding: AppSpacing.pageInsets(context),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -102,7 +104,7 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
                                 decoration: const InputDecoration(
                                   hintText: '12-digit EWB number',
                                   prefixIcon: Icon(
-                                    Icons.qr_code_2_rounded,
+                                    Icons.qr_code_2_outlined,
                                     color: AppColors.slate,
                                   ),
                                   counterText: '',
@@ -140,7 +142,7 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
                                   color: _validateOk
                                       ? AppColors.ok
                                       : AppColors.danger,
-                                  size: 18,
+                                  size: 20,
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -203,14 +205,14 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
                               final spacing = isMobile ? 8.0 : 16.0;
                               final tiles = <_EwbStat>[
                                 _EwbStat(
-                                  icon: Icons.list_alt,
+                                  icon: Icons.list_alt_outlined,
                                   label: 'EWBs Issued',
                                   value: '${records.length}',
                                   tint: AppColors.plum,
                                   compact: isMobile,
                                 ),
                                 _EwbStat(
-                                  icon: Icons.warning_amber_rounded,
+                                  icon: Icons.warning_amber_outlined,
                                   label: 'Expiring ≤ 3 days',
                                   value: '${expiringSoon.length}',
                                   tint: AppColors.warn,
@@ -246,15 +248,14 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const SectionTitle(
-                                  icon: Icons.qr_code_2_rounded,
+                                  icon: Icons.qr_code_2_outlined,
                                   title: 'All EWBs',
                                 ),
                                 Scrollbar(
                                   controller: _tableScrollCtrl,
                                   thumbVisibility: isMobile,
-                                  child: SingleChildScrollView(
+                                  child: TableScroll(
                                     controller: _tableScrollCtrl,
-                                    scrollDirection: Axis.horizontal,
                                     child: DataTable(
                                       headingRowColor: WidgetStatePropertyAll(
                                         AppColors.plum.withValues(alpha: 0.05),
@@ -262,7 +263,10 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
                                       columnSpacing: isMobile ? 16 : 24,
                                       columns: const [
                                         DataColumn(label: Text('LR No')),
-                                        DataColumn(label: Text('EWB Number')),
+                                        DataColumn(
+                                          label: Text('EWB Number'),
+                                          columnWidth: flexColumn,
+                                        ),
                                         DataColumn(label: Text('Load Type')),
                                         DataColumn(label: Text('Expiry')),
                                         DataColumn(label: Text('Status')),
@@ -294,15 +298,16 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
                                                 IconButton(
                                                   tooltip: 'Open LR',
                                                   icon: const Icon(
-                                                    Icons.arrow_forward_rounded,
+                                                    Icons
+                                                        .arrow_forward_outlined,
                                                     color: AppColors.plum,
-                                                    size: 18,
+                                                    size: 20,
                                                   ),
                                                   onPressed:
                                                       (rec.lrId != null &&
                                                           rec.lrId!.isNotEmpty)
                                                       ? () => context.go(
-                                                          '/lrs/${rec.lrId}',
+                                                          '/lrs/${rec.lrId}?from=/ewb',
                                                         )
                                                       : null,
                                                 ),
@@ -441,7 +446,7 @@ class _EwbStat extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, color: tint, size: 22),
+            child: Icon(icon, color: tint, size: 24),
           ),
           const SizedBox(width: 14),
           Expanded(

@@ -7,6 +7,8 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/models/audit_entry.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../providers/audit_provider.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/table_scroll.dart';
 
 class AuditScreen extends ConsumerWidget {
   const AuditScreen({super.key});
@@ -55,23 +57,25 @@ class AuditScreen extends ConsumerWidget {
                     );
                   }
                   return SingleChildScrollView(
-                    padding: const EdgeInsets.all(28),
+                    padding: AppSpacing.pageInsets(context),
                     child: AppCard(
                       padding: const EdgeInsets.all(16),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
+                      child: TableScroll(
                         child: DataTable(
                           headingRowColor: WidgetStatePropertyAll(
                             AppColors.plum.withValues(alpha: 0.05),
                           ),
-                          columnSpacing: 28,
+                          columnSpacing: 24,
                           columns: const [
                             DataColumn(label: Text('When')),
                             DataColumn(label: Text('User')),
                             DataColumn(label: Text('Action')),
                             DataColumn(label: Text('Entity')),
                             DataColumn(label: Text('Reference')),
-                            DataColumn(label: Text('Details')),
+                            DataColumn(
+                              label: Text('Details'),
+                              columnWidth: flexColumn,
+                            ),
                           ],
                           rows: [
                             for (final e in entries)

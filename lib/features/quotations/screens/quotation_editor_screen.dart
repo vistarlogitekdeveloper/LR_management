@@ -20,6 +20,7 @@ import '../data/quotation_validators.dart';
 import '../providers/quotation_providers.dart';
 import '../widgets/quotation_pdf.dart';
 import '../widgets/quotation_result.dart';
+import '../../../core/theme/app_spacing.dart';
 
 /// Create or edit a quotation ([id] null = new). From / To and Vehicle Type
 /// suggest values from the Routes and Vehicle Types masters, and accept any
@@ -413,7 +414,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final mobile = MediaQuery.sizeOf(context).width < 700;
-    final pad = mobile ? 14.0 : 28.0;
+    final pad = AppSpacing.page(context);
     final title = _saved == null ? 'New Quotation' : _saved!.number;
     return Scaffold(
       backgroundColor: AppColors.mist,
@@ -427,7 +428,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
             actions: [
               AppButton(
                 label: 'Back',
-                icon: Icons.arrow_back_rounded,
+                icon: Icons.arrow_back_outlined,
                 kind: BtnKind.ghost,
                 small: true,
                 onPressed: () => context.go('/quotations'),
@@ -710,7 +711,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
               AppButton(
                 key: const ValueKey('quotation-add-row'),
                 label: 'Add row',
-                icon: Icons.add_rounded,
+                icon: Icons.add_outlined,
                 kind: BtnKind.soft,
                 small: true,
                 onPressed: () => setState(() => _lines.add(_LineCtrls())),
@@ -733,7 +734,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                 if (_lines.length > 1)
                   IconButton(
                     tooltip: 'Remove row',
-                    icon: const Icon(Icons.delete_outline, size: 18),
+                    icon: const Icon(Icons.delete_outline, size: 20),
                     onPressed: () =>
                         setState(() => _lines.removeAt(i).dispose()),
                   ),
@@ -910,7 +911,7 @@ class _DateBox extends StatelessWidget {
     onTap: onTap,
     child: InputDecorator(
       decoration: InputDecoration(
-        suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+        suffixIcon: const Icon(Icons.calendar_today_outlined, size: 20),
         errorText: error,
       ),
       child: Text(date == null ? 'Pick a date' : quotationDate(date!)),
@@ -1096,7 +1097,7 @@ class _SendDialogState extends State<_SendDialog> {
               const SizedBox(height: 8),
               const Row(
                 children: [
-                  Icon(Icons.attach_file, size: 16),
+                  Icon(Icons.attach_file_outlined, size: 16),
                   SizedBox(width: 4),
                   Text('The quotation PDF is attached.'),
                 ],
@@ -1113,7 +1114,7 @@ class _SendDialogState extends State<_SendDialog> {
       ),
       FilledButton.icon(
         key: const ValueKey('send-confirm'),
-        icon: const Icon(Icons.send_outlined, size: 18),
+        icon: const Icon(Icons.send_outlined, size: 20),
         label: const Text('Send'),
         onPressed: () {
           if (!(_key.currentState?.validate() ?? false)) return;
@@ -1220,7 +1221,7 @@ class _ReminderDialogState extends State<_ReminderDialog> {
       ),
       FilledButton.icon(
         key: const ValueKey('reminder-confirm'),
-        icon: const Icon(Icons.send_outlined, size: 18),
+        icon: const Icon(Icons.send_outlined, size: 20),
         label: const Text('Send reminder'),
         onPressed: () {
           final t = _body.text.trim();

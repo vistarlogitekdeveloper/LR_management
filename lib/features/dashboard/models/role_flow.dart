@@ -61,7 +61,7 @@ class RoleFlows {
         ),
         FlowStep(
           id: 'reports',
-          icon: Icons.bar_chart_rounded,
+          icon: Icons.bar_chart_outlined,
           title: 'Reports',
           desc: 'Daily, monthly & accounts',
           tint: AppColors.plumLight,
@@ -83,7 +83,7 @@ class RoleFlows {
       steps: [
         FlowStep(
           id: 'create',
-          icon: Icons.add_rounded,
+          icon: Icons.add_outlined,
           title: 'Create LR',
           desc: 'Generate a new Lorry Receipt',
           tint: AppColors.red,
@@ -109,7 +109,7 @@ class RoleFlows {
         ),
         FlowStep(
           id: 'reports',
-          icon: Icons.bar_chart_rounded,
+          icon: Icons.bar_chart_outlined,
           title: 'Reports',
           desc: 'Daily, monthly & accounts',
           tint: AppColors.plumLight,
@@ -131,7 +131,7 @@ class RoleFlows {
       steps: [
         FlowStep(
           id: 'create',
-          icon: Icons.add_rounded,
+          icon: Icons.add_outlined,
           title: 'Create LR',
           desc: 'Start a new Lorry Receipt',
           tint: AppColors.red,
@@ -147,7 +147,7 @@ class RoleFlows {
         ),
         FlowStep(
           id: 'reports',
-          icon: Icons.bar_chart_rounded,
+          icon: Icons.bar_chart_outlined,
           title: 'Reports',
           desc: 'Daily dispatch overview',
           tint: AppColors.plumLight,
@@ -169,7 +169,7 @@ class RoleFlows {
         ),
         FlowStep(
           id: 'reports',
-          icon: Icons.bar_chart_rounded,
+          icon: Icons.bar_chart_outlined,
           title: 'Reports',
           desc: 'Freight & customer summary',
           tint: AppColors.orange,
@@ -177,7 +177,7 @@ class RoleFlows {
         ),
         FlowStep(
           id: 'transporters',
-          icon: Icons.alt_route_rounded,
+          icon: Icons.handshake_outlined,
           title: 'Transporter Ledger',
           desc: 'Trip-wise billing & margin',
           tint: AppColors.plumLight,

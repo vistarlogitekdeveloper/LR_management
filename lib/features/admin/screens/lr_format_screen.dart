@@ -296,7 +296,7 @@ class _LrFormatScreenState extends ConsumerState<LrFormatScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SectionTitle(
-                icon: Icons.tune_rounded,
+                icon: Icons.tune_outlined,
                 title: 'Optional fields on print',
               ),
               _toggle(

@@ -207,8 +207,9 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
           ),
         ),
         IconButton(
+          tooltip: 'Close',
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.close_rounded, color: AppColors.slate),
+          icon: const Icon(Icons.close_outlined, color: AppColors.slate),
         ),
       ],
     ),

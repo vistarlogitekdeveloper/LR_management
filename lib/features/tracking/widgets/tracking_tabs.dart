@@ -24,8 +24,8 @@ class TrackingTabs extends StatelessWidget {
   });
 
   static const _icons = {
-    TrackingTab.active: Icons.near_me_rounded,
-    TrackingTab.history: Icons.history_rounded,
+    TrackingTab.active: Icons.near_me_outlined,
+    TrackingTab.history: Icons.history_outlined,
   };
 
   /// Ceiling on the pill's width when the parent imposes none, as a share of

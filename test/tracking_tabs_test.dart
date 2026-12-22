@@ -45,7 +45,7 @@ Future<void> _pumpAt(
                   ),
                   const AppButton(
                     label: 'Refresh',
-                    icon: Icons.refresh_rounded,
+                    icon: Icons.refresh_outlined,
                     kind: BtnKind.ghost,
                     small: true,
                   ),

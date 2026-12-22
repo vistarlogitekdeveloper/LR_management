@@ -174,7 +174,7 @@ class _LrNumberBannerState extends ConsumerState<LrNumberBanner> {
                     alignment: Alignment.center,
                     child: Icon(
                       _manual
-                          ? Icons.edit_note_rounded
+                          ? Icons.edit_note_outlined
                           : Icons.confirmation_number_outlined,
                       color: AppColors.plum,
                       size: 20,
@@ -279,7 +279,7 @@ class _LrNumberBannerState extends ConsumerState<LrNumberBanner> {
     return _manual
         ? TextButton.icon(
             onPressed: () => _setManual(false),
-            icon: const Icon(Icons.autorenew_rounded, size: 16),
+            icon: const Icon(Icons.autorenew_outlined, size: 16),
             label: const Text('Use automatic'),
           )
         : Column(

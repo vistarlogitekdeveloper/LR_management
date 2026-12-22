@@ -75,7 +75,7 @@ class _HaltReportCardState extends ConsumerState<HaltReportCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SectionTitle(
-            icon: Icons.pause_circle_outline_rounded,
+            icon: Icons.pause_circle_outline,
             title: 'Halt report & special vehicles',
           ),
           const SizedBox(height: 6),
@@ -91,7 +91,7 @@ class _HaltReportCardState extends ConsumerState<HaltReportCard> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               OutlinedButton.icon(
-                icon: const Icon(Icons.date_range_rounded, size: 18),
+                icon: const Icon(Icons.date_range_outlined, size: 20),
                 label: Text(
                   _range == null
                       ? 'All dates'
@@ -111,7 +111,7 @@ class _HaltReportCardState extends ConsumerState<HaltReportCard> {
               if (_range != null)
                 IconButton(
                   tooltip: 'Clear dates',
-                  icon: const Icon(Icons.close_rounded, size: 18),
+                  icon: const Icon(Icons.close_outlined, size: 20),
                   onPressed: () => setState(() => _range = null),
                 ),
               if (regions.length > 1)

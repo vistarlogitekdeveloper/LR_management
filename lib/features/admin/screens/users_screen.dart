@@ -17,6 +17,8 @@ import '../data/admin_repository.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../providers/users_provider.dart';
 import '../widgets/user_permissions_dialog.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/table_scroll.dart';
 
 class UsersAdminScreen extends ConsumerWidget {
   const UsersAdminScreen({super.key});
@@ -243,9 +245,9 @@ class UsersAdminScreen extends ConsumerWidget {
             tooltip: 'Access',
             visualDensity: VisualDensity.compact,
             icon: const Icon(
-              Icons.tune_rounded,
+              Icons.tune_outlined,
               color: AppColors.orange,
-              size: 18,
+              size: 20,
             ),
             onPressed: () => UserPermissionsDialog.show(context, u),
           ),
@@ -255,7 +257,7 @@ class UsersAdminScreen extends ConsumerWidget {
           icon: const Icon(
             Icons.edit_outlined,
             color: AppColors.plum,
-            size: 18,
+            size: 20,
           ),
           onPressed: () => _openForm(context, ref, existing: u),
         ),
@@ -265,7 +267,7 @@ class UsersAdminScreen extends ConsumerWidget {
           icon: const Icon(
             Icons.delete_outline,
             color: AppColors.danger,
-            size: 18,
+            size: 20,
           ),
           onPressed: () => _deleteUser(context, ref, currentUser, u),
         ),
@@ -396,9 +398,7 @@ class UsersAdminScreen extends ConsumerWidget {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(
-                MediaQuery.sizeOf(context).width < 600 ? 14 : 28,
-              ),
+              padding: AppSpacing.pageInsets(context),
               child: AppCard(
                 padding: const EdgeInsets.all(16),
                 child: LayoutBuilder(
@@ -430,15 +430,17 @@ class UsersAdminScreen extends ConsumerWidget {
                         ],
                       );
                     }
-                    return SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
+                    return TableScroll(
                       child: DataTable(
                         headingRowColor: WidgetStatePropertyAll(
                           AppColors.plum.withValues(alpha: 0.05),
                         ),
-                        columnSpacing: 28,
+                        columnSpacing: 24,
                         columns: const [
-                          DataColumn(label: Text('Name')),
+                          DataColumn(
+                            label: Text('Name'),
+                            columnWidth: flexColumn,
+                          ),
                           DataColumn(label: Text('Username')),
                           DataColumn(label: Text('Role')),
                           DataColumn(label: Text('Region')),

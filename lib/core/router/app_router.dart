@@ -251,8 +251,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 pageBuilder: (context, state) => _noAnim(
                   state,
                   RefreshGate(
-                    onEnter: (ref) =>
-                        ref.read(lrListProvider.notifier).refresh(),
+                    onEnter: loadLrList,
                     loadingFlag: lrListLoadingProvider,
                     child: const LrListScreen(),
                   ),
@@ -267,7 +266,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: ':id',
                     pageBuilder: (context, state) => _noAnim(
                       state,
-                      LrDetailScreen(id: state.pathParameters['id']!),
+                      LrDetailScreen(
+                        id: state.pathParameters['id']!,
+                        from: state.uri.queryParameters['from'],
+                      ),
                     ),
                     routes: [
                       GoRoute(

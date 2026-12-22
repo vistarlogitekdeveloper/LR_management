@@ -15,55 +15,71 @@ class AppTopbar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(78);
+  Size get preferredSize => const Size.fromHeight(56);
 
   @override
   Widget build(BuildContext context) {
-    // Compact on phones so the header doesn't eat vertical space — smaller
-    // padding/title and a single-line (ellipsised) subtitle.
+    // One slim line on desktop (title, then the subtitle in grey, then the
+    // actions) so the page content starts high. Phones stack a one-line
+    // subtitle under a smaller title.
     final width = MediaQuery.sizeOf(context).width;
     final mobile = width < 600;
     // Title + actions can't share one line on narrower viewports (e.g. with
     // devtools open) — stack the actions below the title to avoid overflow.
     final stackActions = actions.isNotEmpty && width < 900;
-    final titleBlock = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: mobile ? 18 : 22,
-            fontWeight: FontWeight.w800,
-            color: AppColors.ink,
-            letterSpacing: -0.4,
-          ),
-        ),
-        if (subtitle != null) ...[
-          SizedBox(height: mobile ? 2 : 4),
-          Text(
-            subtitle!,
-            maxLines: mobile ? 1 : 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: mobile ? 12 : 13,
-              color: AppColors.slate,
-            ),
-          ),
-        ],
-      ],
+    final titleText = Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: mobile ? 17 : 20,
+        fontWeight: FontWeight.w800,
+        color: AppColors.ink,
+        letterSpacing: -0.4,
+      ),
     );
+    final subtitleText = subtitle == null
+        ? null
+        : Text(
+            subtitle!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, color: AppColors.slate),
+          );
+    final Widget titleBlock = mobile
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              titleText,
+              if (subtitleText != null) ...[
+                const SizedBox(height: 2),
+                subtitleText,
+              ],
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(flex: 3, child: titleText),
+              if (subtitleText != null) ...[
+                const SizedBox(width: 12),
+                Flexible(flex: 2, child: subtitleText),
+              ],
+            ],
+          );
     return Container(
+      constraints: const BoxConstraints(minHeight: 56),
       padding: EdgeInsets.symmetric(
-        horizontal: mobile ? 16 : 28,
-        vertical: mobile ? 10 : 16,
+        horizontal: mobile ? 12 : 16,
+        vertical: mobile ? 8 : 10,
       ),
       decoration: const BoxDecoration(
         color: AppColors.white,
         border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
+      alignment: Alignment.centerLeft,
       // On narrow viewports, actions can't share a single line with the title
       // without overflowing — stack the title and wrap the actions below.
       child: stackActions
@@ -72,7 +88,7 @@ class AppTopbar extends StatelessWidget implements PreferredSizeWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 titleBlock,
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: actions),
               ],
             )
@@ -80,7 +96,7 @@ class AppTopbar extends StatelessWidget implements PreferredSizeWidget {
               children: [
                 Expanded(child: titleBlock),
                 for (final action in actions) ...[
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   action,
                 ],
               ],

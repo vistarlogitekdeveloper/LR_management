@@ -5,6 +5,9 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../../shell/widgets/app_topbar.dart';
+import '../../../core/utils/debouncer.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/table_scroll.dart';
 
 class MasterRow {
   final String id;
@@ -48,6 +51,13 @@ class MasterPage extends StatefulWidget {
 
 class _MasterPageState extends State<MasterPage> {
   String _query = '';
+  final _searchDebounce = Debouncer();
+
+  @override
+  void dispose() {
+    _searchDebounce.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +69,7 @@ class _MasterPageState extends State<MasterPage> {
           }).toList();
 
     final isMobile = MediaQuery.sizeOf(context).width < 600;
-    final pad = isMobile ? 14.0 : 28.0;
+    final pad = AppSpacing.page(context);
 
     return Scaffold(
       backgroundColor: AppColors.mist,
@@ -72,7 +82,7 @@ class _MasterPageState extends State<MasterPage> {
               if (widget.canEdit && widget.onAdd != null)
                 AppButton(
                   label: 'Add new',
-                  icon: Icons.add_rounded,
+                  icon: Icons.add_outlined,
                   onPressed: widget.onAdd,
                 ),
             ],
@@ -98,11 +108,13 @@ class _MasterPageState extends State<MasterPage> {
                                 decoration: const InputDecoration(
                                   hintText: 'Search…',
                                   prefixIcon: Icon(
-                                    Icons.search,
+                                    Icons.search_outlined,
                                     color: AppColors.slate,
                                   ),
                                 ),
-                                onChanged: (v) => setState(() => _query = v),
+                                onChanged: (v) => _searchDebounce(() {
+                                  if (mounted) setState(() => _query = v);
+                                }),
                               ),
                             ),
                           ),
@@ -149,10 +161,7 @@ class _MasterPageState extends State<MasterPage> {
                                   for (final row in filtered) _mobileCard(row),
                                 ],
                               )
-                            : SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: _dataTable(filtered),
-                              );
+                            : TableScroll(child: _dataTable(filtered));
                       },
                     ),
                   ],
@@ -208,7 +217,7 @@ class _MasterPageState extends State<MasterPage> {
                     icon: const Icon(
                       Icons.edit_outlined,
                       color: AppColors.plum,
-                      size: 18,
+                      size: 20,
                     ),
                     onPressed: () => widget.onEdit!(row.id),
                   ),
@@ -224,7 +233,7 @@ class _MasterPageState extends State<MasterPage> {
                     icon: const Icon(
                       Icons.delete_outline,
                       color: AppColors.danger,
-                      size: 18,
+                      size: 20,
                     ),
                     onPressed: () => widget.onDelete!(row.id),
                   ),
@@ -276,12 +285,14 @@ class _MasterPageState extends State<MasterPage> {
       headingRowColor: WidgetStatePropertyAll(
         AppColors.plum.withValues(alpha: 0.05),
       ),
-      columnSpacing: 28,
-      dataRowMinHeight: 48,
-      dataRowMaxHeight: 56,
+      columnSpacing: 24,
+      headingRowHeight: 44,
+      dataRowMinHeight: 40,
+      dataRowMaxHeight: 48,
       columns: [
         for (final col in widget.columns)
           DataColumn(
+            columnWidth: flexColumn,
             label: Text(
               col,
               style: const TextStyle(
@@ -310,7 +321,7 @@ class _MasterPageState extends State<MasterPage> {
                           icon: const Icon(
                             Icons.edit_outlined,
                             color: AppColors.plum,
-                            size: 18,
+                            size: 20,
                           ),
                           onPressed: () => widget.onEdit!(row.id),
                         ),
@@ -320,7 +331,7 @@ class _MasterPageState extends State<MasterPage> {
                           icon: const Icon(
                             Icons.delete_outline,
                             color: AppColors.danger,
-                            size: 18,
+                            size: 20,
                           ),
                           onPressed: () => widget.onDelete!(row.id),
                         ),

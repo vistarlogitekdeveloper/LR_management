@@ -56,11 +56,7 @@ class LabeledField extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.error_outline_rounded,
-                  size: 13,
-                  color: AppColors.red,
-                ),
+                const Icon(Icons.error_outline, size: 16, color: AppColors.red),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(

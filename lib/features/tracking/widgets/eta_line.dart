@@ -26,9 +26,9 @@ class EtaLine extends StatelessWidget {
         children: [
           Icon(
             late
-                ? Icons.running_with_errors_rounded
+                ? Icons.running_with_errors_outlined
                 : Icons.flag_circle_rounded,
-            size: 18,
+            size: 20,
             color: color,
           ),
           const SizedBox(width: 8),

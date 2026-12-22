@@ -38,7 +38,7 @@ class SpecialVehicleToggle extends StatelessWidget {
               Icon(
                 value ? Icons.star_rounded : Icons.star_border_rounded,
                 color: value ? c : AppColors.slate,
-                size: 26,
+                size: 24,
               ),
               const SizedBox(width: 10),
               Expanded(

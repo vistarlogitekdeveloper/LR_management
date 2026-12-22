@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +25,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/form_field_spec.dart';
 import '../../../shared/widgets/labeled_field.dart';
+import '../../../shared/widgets/leave_guard.dart';
 import '../../../shared/widgets/master_form_dialog.dart';
 import '../../../shared/widgets/searchable_field.dart';
 import '../../../shared/widgets/section_title.dart';
@@ -49,6 +52,7 @@ import '../widgets/lr_number_banner.dart';
 import '../widgets/special_vehicle_toggle.dart';
 import '../utils/lr_date_rules.dart';
 import '../utils/lr_driver_rules.dart';
+import '../../../core/theme/app_spacing.dart';
 
 class CreateLrScreen extends ConsumerStatefulWidget {
   final String? editId;
@@ -202,7 +206,55 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   void initState() {
     super.initState();
     _isEdit = widget.editId != null;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _hydrate());
+    _leaveGuard = ref.read(leaveGuardProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _leaveGuard.state = _confirmLeave;
+      _hydrate();
+    });
+  }
+
+  // ---- Unsaved-changes guard ----------------------------------------------
+
+  late final StateController<Future<bool> Function()?> _leaveGuard;
+
+  /// The form as it was when the user first touched it (defaults and the
+  /// LR being edited already filled in). Null until then, so a form that was
+  /// only looked at never asks.
+  String? _baseline;
+
+  /// Set once the user has saved or agreed to leave, so the guard stays quiet.
+  bool _leaving = false;
+
+  String _fingerprint() {
+    Object? payload;
+    try {
+      payload = _buildPayload(_lrDate ?? DateTime(2000));
+    } catch (_) {
+      payload = null;
+    }
+    return jsonEncode({
+      'form': _formSnapshot(),
+      'payload': payload,
+      'date': _lrDate?.toIso8601String(),
+      'files': _newFiles.length,
+    }, toEncodable: (o) => o.toString());
+  }
+
+  bool get _dirty =>
+      !_leaving && _baseline != null && _fingerprint() != _baseline;
+
+  /// True when it is fine to leave: nothing changed, or the user said so.
+  Future<bool> _confirmLeave() async {
+    if (!mounted || !_dirty) return true;
+    final leave = await confirmDiscard(context, what: 'LR');
+    if (leave) _leaving = true;
+    return leave;
+  }
+
+  String get _cancelTarget => _isEdit ? '/lrs/${widget.editId}' : '/lrs';
+
+  Future<void> _cancel() async {
+    if (await _confirmLeave() && mounted) context.go(_cancelTarget);
   }
 
   Map<String, List<LookupValue>> get _lookups => ref.read(lookupsMapProvider);
@@ -393,6 +445,12 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 
   @override
   void dispose() {
+    final guard = _leaveGuard;
+    final mine = _confirmLeave;
+    // Not during the tree teardown itself: clear on the next microtask.
+    Future.microtask(() {
+      if (guard.state == mine) guard.state = null;
+    });
     for (final c in [
       _customerCtrl,
       _orderNoCtrl,
@@ -1235,7 +1293,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                                   tooltip: 'Rename',
                                   icon: const Icon(
                                     Icons.edit_outlined,
-                                    size: 18,
+                                    size: 20,
                                   ),
                                   onPressed: () => _renameTemplate(t),
                                 ),
@@ -1243,7 +1301,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                                   tooltip: 'Update with current form',
                                   icon: const Icon(
                                     Icons.sync_outlined,
-                                    size: 18,
+                                    size: 20,
                                   ),
                                   onPressed: () async {
                                     try {
@@ -1267,7 +1325,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                                   tooltip: 'Delete',
                                   icon: const Icon(
                                     Icons.delete_outline,
-                                    size: 18,
+                                    size: 20,
                                     color: AppColors.danger,
                                   ),
                                   onPressed: () async {
@@ -1345,7 +1403,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
             children: [
               Icon(
                 warning
-                    ? Icons.warning_amber_rounded
+                    ? Icons.warning_amber_outlined
                     : Icons.check_circle_outline,
                 color: Colors.white,
               ),
@@ -1702,6 +1760,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
         warning: true,
       );
     }
+    _leaving = true;
     context.go('/lrs/${result.id}');
   }
 
@@ -1834,7 +1893,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               ? backendPreview!.asData!.value
               : _previewLrNumber(ref.watch(lrListProvider)));
 
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: AppColors.mist,
       body: Form(
         key: _formKey,
@@ -1851,8 +1910,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                 AppButton(
                   label: 'Cancel',
                   kind: BtnKind.ghost,
-                  onPressed: () =>
-                      context.go(_isEdit ? '/lrs/${widget.editId}' : '/lrs'),
+                  onPressed: _cancel,
                 ),
                 AppButton(
                   label: _saving
@@ -1869,9 +1927,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               Expanded(
                 child: SingleChildScrollView(
                   // Tighter padding on phones to reclaim horizontal space.
-                  padding: EdgeInsets.all(
-                    MediaQuery.sizeOf(context).width < 600 ? 14 : 28,
-                  ),
+                  padding: AppSpacing.pageInsets(context),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -1902,7 +1958,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const SectionTitle(
-                              icon: Icons.swap_horiz_rounded,
+                              icon: Icons.swap_horiz_outlined,
                               title: 'Parties',
                             ),
                             _grid(2, [
@@ -1995,7 +2051,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                               trailing: canAddVehicle
                                   ? AppButton(
                                       label: 'Add Vehicle',
-                                      icon: Icons.add_rounded,
+                                      icon: Icons.add_outlined,
                                       kind: BtnKind.soft,
                                       small: true,
                                       onPressed: () => _addVehicleInline(),
@@ -2147,7 +2203,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const SectionTitle(
-                              icon: Icons.qr_code_2_rounded,
+                              icon: Icons.qr_code_2_outlined,
                               title: 'E-Way Bill',
                             ),
                             _grid(2, [
@@ -2503,6 +2559,17 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
         ),
       ),
     );
+    return PopScope(
+      // Back (phone button / gesture) asks first when there are changes.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _cancel();
+      },
+      child: Listener(
+        onPointerDown: (_) => _baseline ??= _fingerprint(),
+        child: scaffold,
+      ),
+    );
   }
 
   // LR date picker. Left untouched it stays on "today (auto)" and the system
@@ -2561,7 +2628,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                   child: const Padding(
                     padding: EdgeInsets.all(2),
                     child: Icon(
-                      Icons.close_rounded,
+                      Icons.close_outlined,
                       size: 16,
                       color: AppColors.slate,
                     ),
@@ -2604,7 +2671,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
             title: 'Customer',
             trailing: AppButton(
               label: 'Add Customer',
-              icon: Icons.add_rounded,
+              icon: Icons.add_outlined,
               kind: BtnKind.soft,
               small: true,
               onPressed: _addCustomerInline,
@@ -2764,7 +2831,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
             title: 'Invoice & Goods',
             trailing: AppButton(
               label: 'Add Invoice',
-              icon: Icons.add_rounded,
+              icon: Icons.add_outlined,
               kind: BtnKind.soft,
               small: true,
               onPressed: () => setState(() => _invoices.add(_InvoiceForm())),
@@ -2804,7 +2871,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                   tooltip: 'Remove invoice',
                   icon: const Icon(
                     Icons.delete_outline,
-                    size: 18,
+                    size: 20,
                     color: AppColors.danger,
                   ),
                   onPressed: () => setState(() {
@@ -2831,7 +2898,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
             alignment: Alignment.centerLeft,
             child: AppButton(
               label: 'Add Part Description',
-              icon: Icons.add_rounded,
+              icon: Icons.add_outlined,
               kind: BtnKind.ghost,
               small: true,
               onPressed: () => setState(() => inv.parts.add(_PartLineForm())),
@@ -2966,8 +3033,8 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                 IconButton(
                   tooltip: 'Remove part',
                   icon: const Icon(
-                    Icons.close_rounded,
-                    size: 18,
+                    Icons.close_outlined,
+                    size: 20,
                     color: AppColors.slate,
                   ),
                   onPressed: () => setState(() {
@@ -3042,7 +3109,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionTitle(
-            icon: Icons.attach_file_rounded,
+            icon: Icons.attach_file_outlined,
             title: 'Invoice Attachments',
             trailing: AppButton(
               label: 'Upload',
@@ -3065,7 +3132,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                   Icon(
                     Icons.cloud_upload_outlined,
                     color: AppColors.slate,
-                    size: 18,
+                    size: 20,
                   ),
                   SizedBox(width: 10),
                   Expanded(
@@ -3119,7 +3186,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
         children: [
           const Icon(
             Icons.insert_drive_file_outlined,
-            size: 18,
+            size: 20,
             color: AppColors.plum,
           ),
           const SizedBox(width: 10),
@@ -3152,7 +3219,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               tooltip: 'View',
               icon: const Icon(
                 Icons.visibility_outlined,
-                size: 18,
+                size: 20,
                 color: AppColors.plum,
               ),
               onPressed: onView,
@@ -3160,8 +3227,8 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
           IconButton(
             tooltip: 'Remove',
             icon: const Icon(
-              Icons.close_rounded,
-              size: 18,
+              Icons.close_outlined,
+              size: 20,
               color: AppColors.slate,
             ),
             onPressed: onRemove,
@@ -3180,7 +3247,11 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.auto_awesome, size: 14, color: AppColors.plum),
+          const Icon(
+            Icons.auto_awesome_outlined,
+            size: 16,
+            color: AppColors.plum,
+          ),
           const SizedBox(width: 6),
           Expanded(
             child: Text(

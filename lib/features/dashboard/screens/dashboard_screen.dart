@@ -18,6 +18,7 @@ import '../../reports/providers/reports_providers.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../data/local_dashboard_metrics.dart';
 import '../models/role_flow.dart';
+import '../../../core/theme/app_spacing.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -86,23 +87,21 @@ class DashboardScreen extends ConsumerWidget {
             actions: [
               AppButton(
                 label: 'Live Tracking',
-                icon: Icons.my_location_rounded,
+                icon: Icons.my_location_outlined,
                 kind: BtnKind.ghost,
                 onPressed: () => context.go('/tracking'),
               ),
               if (canCreate)
                 AppButton(
                   label: 'New LR',
-                  icon: Icons.add_rounded,
+                  icon: Icons.add_outlined,
                   onPressed: () => context.go('/lrs/new'),
                 ),
             ],
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(
-                MediaQuery.sizeOf(context).width < 600 ? 14 : 20,
-              ),
+              padding: AppSpacing.pageInsets(context),
               child: firstLoading
                   ? const ShimmerCards(cards: 6)
                   : Column(
@@ -181,7 +180,7 @@ class DashboardScreen extends ConsumerWidget {
                                 ),
                               ),
                               _StatTile(
-                                icon: Icons.alt_route_rounded,
+                                icon: Icons.alt_route_outlined,
                                 tint: AppColors.amber,
                                 label: 'Trips in Transit',
                                 metric: metrics['trips_in_transit'],
@@ -191,7 +190,7 @@ class DashboardScreen extends ConsumerWidget {
                                 ),
                               ),
                               _StatTile(
-                                icon: Icons.task_alt_rounded,
+                                icon: Icons.task_alt_outlined,
                                 tint: AppColors.ok,
                                 label: 'Trips Completed',
                                 metric: metrics['trips_completed'],
@@ -201,7 +200,7 @@ class DashboardScreen extends ConsumerWidget {
                                 ),
                               ),
                               _StatTile(
-                                icon: Icons.schedule_rounded,
+                                icon: Icons.schedule_outlined,
                                 tint: AppColors.amber,
                                 label: 'Pending Delivery',
                                 // Booked + In Transit — everything not yet delivered,
@@ -264,7 +263,7 @@ class DashboardScreen extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   SectionTitle(
-                                    icon: Icons.history_rounded,
+                                    icon: Icons.history_outlined,
                                     title: 'Recent Lorry Receipts',
                                     trailing: TextButton(
                                       onPressed: () => context.go('/lrs'),
@@ -298,7 +297,7 @@ class DashboardScreen extends ConsumerWidget {
                                       // totals (transporter-side amount).
                                       if (canViewTransporterRate) ...[
                                         const SectionTitle(
-                                          icon: Icons.trending_up_rounded,
+                                          icon: Icons.trending_up_outlined,
                                           title: 'Top Customers',
                                         ),
                                         for (final entry in topFour)
@@ -361,7 +360,7 @@ class _RoleFlowStrip extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SectionTitle(
-            icon: Icons.alt_route_rounded,
+            icon: Icons.alt_route_outlined,
             title: 'Your workflow',
           ),
           LayoutBuilder(
@@ -385,7 +384,7 @@ class _RoleFlowStrip extends StatelessWidget {
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 2),
                         child: Icon(
-                          Icons.chevron_right_rounded,
+                          Icons.chevron_right_outlined,
                           color: AppColors.line,
                           size: 20,
                         ),
@@ -451,7 +450,7 @@ class _FlowStepCard extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: Icon(step.icon, size: 15, color: step.tint),
+                  child: Icon(step.icon, size: 16, color: step.tint),
                 ),
               ),
               Positioned(
@@ -534,7 +533,7 @@ class _FlowStepCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               alignment: Alignment.center,
-              child: Icon(step.icon, size: 18, color: step.tint),
+              child: Icon(step.icon, size: 20, color: step.tint),
             ),
           ],
         ),
@@ -638,7 +637,7 @@ class _StatTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 alignment: Alignment.center,
-                child: Icon(icon, color: tint, size: 15),
+                child: Icon(icon, color: tint, size: 16),
               ),
               const SizedBox(height: 6),
               // Headline value. Money figures (₹79,69,378) are far wider than
@@ -747,7 +746,7 @@ class _RecentLrRow extends StatelessWidget {
     final cleared = lr.freight.balance <= 0;
     return InkWell(
       borderRadius: BorderRadius.circular(10),
-      onTap: () => context.go('/lrs/${lr.id}'),
+      onTap: () => context.go('/lrs/${lr.id}?from=/dashboard'),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
@@ -763,7 +762,7 @@ class _RecentLrRow extends StatelessWidget {
               alignment: Alignment.center,
               child: const Icon(
                 Icons.description_outlined,
-                size: 18,
+                size: 20,
                 color: AppColors.plum,
               ),
             ),

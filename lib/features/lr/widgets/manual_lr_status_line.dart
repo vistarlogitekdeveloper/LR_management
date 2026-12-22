@@ -14,27 +14,27 @@ class ManualLrStatusLine extends StatelessWidget {
     final e = entry;
     final (IconData icon, Color color, String text) = switch (e?.status) {
       ManualLrStatus.available => (
-        Icons.check_circle_rounded,
+        Icons.check_circle_outlined,
         AppColors.ok,
         '${e!.number} is available',
       ),
       ManualLrStatus.checking => (
-        Icons.hourglass_top_rounded,
+        Icons.hourglass_top_outlined,
         AppColors.slate,
         'Checking that no LR has it…',
       ),
       ManualLrStatus.taken => (
-        Icons.cancel_rounded,
+        Icons.cancel_outlined,
         AppColors.danger,
         e!.message ?? 'Already used',
       ),
       ManualLrStatus.unknown => (
-        Icons.info_outline_rounded,
+        Icons.info_outline,
         AppColors.warn,
         e!.message ?? '',
       ),
       _ => (
-        Icons.info_outline_rounded,
+        Icons.info_outline,
         e == null || (e.message ?? '').startsWith('Type the number')
             ? AppColors.slate
             : AppColors.danger,
@@ -44,7 +44,7 @@ class ManualLrStatusLine extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 15, color: color),
+        Icon(icon, size: 16, color: color),
         const SizedBox(width: 6),
         Expanded(
           child: Text(

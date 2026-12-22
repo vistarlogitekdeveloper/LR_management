@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/section_title.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../providers/auth_provider.dart';
+import '../../../core/theme/app_spacing.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -33,7 +34,7 @@ class ProfileScreen extends ConsumerWidget {
               AppButton(
                 label: 'Logout',
                 kind: BtnKind.ghost,
-                icon: Icons.logout_rounded,
+                icon: Icons.logout_outlined,
                 onPressed: () {
                   ref.read(authProvider.notifier).logout();
                   context.go('/login');
@@ -43,7 +44,7 @@ class ProfileScreen extends ConsumerWidget {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 14 : 28),
+              padding: AppSpacing.pageInsets(context),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -124,11 +125,11 @@ class ProfileScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const SectionTitle(
-                          icon: Icons.lock_outline_rounded,
+                          icon: Icons.lock_outline,
                           title: 'Security',
                         ),
                         _ActionRow(
-                          icon: Icons.password_rounded,
+                          icon: Icons.password_outlined,
                           label: 'Change password',
                           onTap: () => context.go('/profile/change-password'),
                         ),
@@ -198,7 +199,7 @@ class _ActionRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Row(
           children: [
-            Icon(icon, color: AppColors.plum, size: 18),
+            Icon(icon, color: AppColors.plum, size: 20),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -210,7 +211,7 @@ class _ActionRow extends StatelessWidget {
                 ),
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.slate),
+            const Icon(Icons.chevron_right_outlined, color: AppColors.slate),
           ],
         ),
       ),
@@ -241,7 +242,7 @@ class _AccessRow extends StatelessWidget {
           ),
           Icon(
             granted ? Icons.check_circle : Icons.cancel_outlined,
-            size: 18,
+            size: 20,
             color: granted ? AppColors.ok : AppColors.slate,
           ),
         ],

@@ -65,7 +65,7 @@ class _TripList extends ConsumerWidget {
       final filter = ref.watch(tripHistoryFilterProvider);
       if (filter.isUnfiltered) {
         return const TrackingEmptyState(
-          icon: Icons.history_rounded,
+          icon: Icons.history_outlined,
           title: 'No finished trips yet',
           message:
               'A trip moves here once its LR is marked Delivered or Cancelled. '
@@ -73,7 +73,7 @@ class _TripList extends ConsumerWidget {
         );
       }
       return TrackingEmptyState(
-        icon: Icons.search_off_rounded,
+        icon: Icons.search_off_outlined,
         title: 'No trips match these filters',
         message:
             'Try a different period, or clear the filters to see every '
@@ -216,7 +216,7 @@ class _TripFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Icon(Icons.event_rounded, size: 13, color: AppColors.slate),
+        const Icon(Icons.event_outlined, size: 16, color: AppColors.slate),
         const SizedBox(width: 4),
         Expanded(
           child: Text(
@@ -237,7 +237,7 @@ class _TripFooter extends StatelessWidget {
           ),
         ),
         const Icon(
-          Icons.chevron_right_rounded,
+          Icons.chevron_right_outlined,
           size: 16,
           color: AppColors.plum,
         ),

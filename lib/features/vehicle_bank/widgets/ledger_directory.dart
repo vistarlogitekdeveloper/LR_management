@@ -156,7 +156,7 @@ class _MaskedNotice extends StatelessWidget {
       child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.lock_outline_rounded, size: 13, color: AppColors.warn),
+          Icon(Icons.lock_outline, size: 16, color: AppColors.warn),
           SizedBox(width: 5),
           Text(
             'Aadhaar masked · bank details hidden',

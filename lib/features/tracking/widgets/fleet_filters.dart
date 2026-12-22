@@ -166,12 +166,12 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
         hintText: widget.compact
             ? 'Search…'
             : 'Search LR, vehicle, driver, city…',
-        prefixIcon: const Icon(Icons.search, color: AppColors.slate),
+        prefixIcon: const Icon(Icons.search_outlined, color: AppColors.slate),
         suffixIcon: query.isEmpty
             ? null
             : IconButton(
                 tooltip: 'Clear search',
-                icon: const Icon(Icons.close_rounded, size: 18),
+                icon: const Icon(Icons.close_outlined, size: 20),
                 onPressed: () {
                   _controller.clear();
                   _set('');

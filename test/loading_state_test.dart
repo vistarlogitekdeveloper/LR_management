@@ -25,7 +25,7 @@ void main() {
           const MasterPage(
             title: 'Consignors',
             subtitle: 'x',
-            icon: Icons.person,
+            icon: Icons.person_outlined,
             columns: ['Name'],
             rows: [],
             loading: true,
@@ -47,7 +47,7 @@ void main() {
           const MasterPage(
             title: 'Consignors',
             subtitle: 'x',
-            icon: Icons.person,
+            icon: Icons.person_outlined,
             columns: ['Name'],
             rows: [],
             loading: false,
@@ -67,7 +67,7 @@ void main() {
           const MasterPage(
             title: 'Consignors',
             subtitle: 'x',
-            icon: Icons.person,
+            icon: Icons.person_outlined,
             columns: ['Name'],
             rows: [
               MasterRow(id: '1', cells: ['Acme Ltd']),

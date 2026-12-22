@@ -42,7 +42,8 @@ extension FreshnessX on Freshness {
   Color get color => switch (this) {
     Freshness.live => AppColors.ok,
     Freshness.delayed => AppColors.warn,
-    Freshness.lost => AppColors.orange,
+    // Grey, not orange: orange was too close to the amber of "delayed".
+    Freshness.lost => AppColors.slate,
     Freshness.noSignal => AppColors.slate,
     Freshness.awaiting => AppColors.slate,
   };

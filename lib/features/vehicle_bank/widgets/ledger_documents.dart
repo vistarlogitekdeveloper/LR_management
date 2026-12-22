@@ -72,7 +72,7 @@ class _DocChip extends ConsumerWidget {
           Icon(
             doc.viewable
                 ? Icons.visibility_outlined
-                : Icons.check_circle_outline_rounded,
+                : Icons.check_circle_outline,
             size: 12,
             color: color,
           ),

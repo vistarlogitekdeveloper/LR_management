@@ -149,7 +149,7 @@ class _PodPickerState extends State<PodPicker> {
               ),
             AppButton(
               label: f == null ? 'Choose photo / PDF' : 'Change file',
-              icon: Icons.upload_file_rounded,
+              icon: Icons.upload_file_outlined,
               kind: BtnKind.soft,
               small: true,
               onPressed: enabled ? _choose : null,

@@ -33,8 +33,8 @@ Future<bool> showConfirmDialog({
                 alignment: Alignment.center,
                 child: Icon(
                   destructive
-                      ? Icons.warning_amber_rounded
-                      : Icons.help_outline_rounded,
+                      ? Icons.warning_amber_outlined
+                      : Icons.help_outline,
                   color: destructive ? AppColors.danger : AppColors.plum,
                 ),
               ),

@@ -131,7 +131,7 @@ class TrackingErrorBox extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
-              Icons.cloud_off_rounded,
+              Icons.cloud_off_outlined,
               size: 34,
               color: AppColors.slate,
             ),
@@ -144,7 +144,7 @@ class TrackingErrorBox extends StatelessWidget {
             const SizedBox(height: 12),
             AppButton(
               label: 'Retry',
-              icon: Icons.refresh_rounded,
+              icon: Icons.refresh_outlined,
               onPressed: onRetry,
             ),
           ],
@@ -213,7 +213,7 @@ class TrackingEmptyState extends StatelessWidget {
               const SizedBox(height: 14),
               AppButton(
                 label: actionLabel!,
-                icon: Icons.filter_alt_off_rounded,
+                icon: Icons.filter_alt_off_outlined,
                 kind: BtnKind.soft,
                 small: true,
                 onPressed: onAction,

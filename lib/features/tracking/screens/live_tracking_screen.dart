@@ -41,23 +41,53 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
   /// and can't be double-fired.
   bool _refreshing = false;
 
+  /// When the fleet list last arrived, shown as "Updated â€¦ ago" so the
+  /// manager knows how fresh the map is.
+  DateTime? _updatedAt;
+
+  /// Re-paints the "Updated â€¦ ago" text between refreshes.
+  Timer? _tick;
+
   @override
   void initState() {
     super.initState();
+    ref.listenManual<AsyncValue<List<FleetVehicle>>>(activeVehiclesProvider, (
+      _,
+      next,
+    ) {
+      if (next.hasValue && !next.isLoading) {
+        _updatedAt = DateTime.now();
+        if (mounted) setState(() {});
+      }
+    }, fireImmediately: true);
     // Light auto-refresh so the fleet map stays current without user action.
-    // History is a static record, so it is left alone.
+    // History is a static record, so it is left alone. Skipped while the app
+    // or browser tab is in the background, so a forgotten tab costs nothing.
     _auto = Timer.periodic(const Duration(seconds: 60), (_) {
       if (!mounted) return;
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state != null && state != AppLifecycleState.resumed) return;
       if (ref.read(trackingTabProvider) == TrackingTab.active) {
         ref.invalidate(activeVehiclesProvider);
       }
+    });
+    _tick = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted && _updatedAt != null) setState(() {});
     });
   }
 
   @override
   void dispose() {
     _auto?.cancel();
+    _tick?.cancel();
     super.dispose();
+  }
+
+  String _subtitle(TrackingTab tab, AsyncValue<List<FleetVehicle>> active) {
+    if (tab != TrackingTab.active) return tab.subtitle;
+    final at = _updatedAt;
+    if (at == null) return 'Loading vehiclesâ€¦';
+    return 'Updated ${relTime(at)} Â· refreshes every minute';
   }
 
   Future<void> _refresh(TrackingTab tab) async {
@@ -96,7 +126,7 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
         children: [
           AppTopbar(
             title: 'Live Tracking',
-            subtitle: tab.subtitle,
+            subtitle: _subtitle(tab, active),
             // The tab switch rides in the header row rather than a band of its
             // own, so the map keeps that vertical space. AppTopbar stacks its
             // actions under the title below 900 px, so both still fit there.
@@ -113,10 +143,12 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
               ),
               AppButton(
                 label: 'Refresh',
-                icon: Icons.refresh_rounded,
+                icon: Icons.refresh_outlined,
                 kind: BtnKind.ghost,
                 small: true,
-                loading: _refreshing,
+                loading:
+                    _refreshing ||
+                    (tab == TrackingTab.active && active.isLoading),
                 onPressed: _refreshing ? null : () => _refresh(tab),
               ),
             ],
@@ -179,7 +211,7 @@ class _ActivePanel extends ConsumerWidget {
         ref.read(fleetFilterProvider.notifier).state = const FleetFilter();
     if (filter.query.trim().isNotEmpty || filter.region != null) {
       return TrackingEmptyState(
-        icon: Icons.search_off_rounded,
+        icon: Icons.search_off_outlined,
         title: 'No matching trips',
         message: 'Nothing in "${filter.scope.label}" matches this search.',
         actionLabel: 'Clear filters',
@@ -196,7 +228,7 @@ class _ActivePanel extends ConsumerWidget {
             'are on the History tab.',
       ),
       FleetScope.halted => const TrackingEmptyState(
-        icon: Icons.check_circle_outline_rounded,
+        icon: Icons.check_circle_outline,
         title: 'No vehicle halted',
         message:
             'No running trip has stood in one place for $haltAlertHours hours '
@@ -204,7 +236,7 @@ class _ActivePanel extends ConsumerWidget {
             'destination are not counted.',
       ),
       FleetScope.late => const TrackingEmptyState(
-        icon: Icons.check_circle_outline_rounded,
+        icon: Icons.check_circle_outline,
         title: 'Nobody running late',
         message:
             'No running trip is expected more than an hour after its plan. '
@@ -218,7 +250,7 @@ class _ActivePanel extends ConsumerWidget {
             'trip closely here.',
       ),
       FleetScope.noSignal => const TrackingEmptyState(
-        icon: Icons.check_circle_outline_rounded,
+        icon: Icons.check_circle_outline,
         title: 'Nothing stale',
         message: 'Every running trip has reported in the last 24 h.',
       ),

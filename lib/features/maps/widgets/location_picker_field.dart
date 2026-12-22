@@ -492,7 +492,7 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
                       isDense: true,
                       hintText: 'Search address / place, or paste a Maps link…',
                       prefixIcon: const Icon(
-                        Icons.search,
+                        Icons.search_outlined,
                         color: AppColors.slate,
                       ),
                       suffixIcon: _phase == _SearchPhase.loading
@@ -531,8 +531,8 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Icon(
-                            Icons.info_outline_rounded,
-                            size: 13,
+                            Icons.info_outline,
+                            size: 16,
                             color: AppColors.slate,
                           ),
                           const SizedBox(width: 5),
@@ -715,7 +715,7 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
                       const SizedBox(width: 8),
                       AppButton(
                         label: 'Use this',
-                        icon: Icons.check_rounded,
+                        icon: Icons.check_outlined,
                         onPressed: () => Navigator.pop(
                           context,
                           PickedLocation(
@@ -776,18 +776,18 @@ class _SearchPanel extends StatelessWidget {
         child: switch (phase) {
           _SearchPhase.idle => const SizedBox.shrink(),
           _SearchPhase.loading => const _PanelMessage(
-            icon: Icons.search,
+            icon: Icons.search_outlined,
             title: 'Searching…',
           ),
           _SearchPhase.error => _PanelMessage(
-            icon: Icons.cloud_off_rounded,
+            icon: Icons.cloud_off_outlined,
             title: errorText,
             detail: 'You can still drop the pin on the map yourself.',
             actionLabel: 'Try again',
             onAction: onRetry,
           ),
           _SearchPhase.empty => _PanelMessage(
-            icon: Icons.search_off_rounded,
+            icon: Icons.search_off_outlined,
             title: query.isEmpty ? 'No matches' : 'No places match “$query”',
             detail: degraded
                 // The free fallback indexes places, not business listings, so
@@ -835,7 +835,7 @@ class _PanelMessage extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: AppColors.slate),
+          Icon(icon, size: 20, color: AppColors.slate),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -923,7 +923,7 @@ class _SearchResults extends StatelessWidget {
                     s.source == 'saved_place'
                         ? Icons.bookmark_outline
                         : Icons.place_outlined,
-                    size: 18,
+                    size: 20,
                     color: AppColors.plum,
                   ),
             title: Text(

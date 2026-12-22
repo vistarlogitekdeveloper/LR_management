@@ -51,7 +51,7 @@ class DeliveryPointsSection extends StatelessWidget {
                 ButtonSegment(
                   value: 2,
                   label: Text('Two-point'),
-                  icon: Icon(Icons.alt_route_rounded),
+                  icon: Icon(Icons.alt_route_outlined),
                 ),
               ],
               selected: {points},

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/router/nav_items.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_opener.dart';
 import '../../../core/utils/formatters.dart';
@@ -20,10 +21,16 @@ import '../../shell/widgets/app_topbar.dart';
 import '../providers/lr_providers.dart';
 import '../utils/lr_summary_text.dart';
 import '../widgets/balance_request.dart';
+import '../../../core/theme/app_spacing.dart';
 
 class LrDetailScreen extends ConsumerWidget {
   final String id;
-  const LrDetailScreen({super.key, required this.id});
+
+  /// The page that opened this LR (`?from=`), so Back returns there.
+  final String? from;
+  const LrDetailScreen({super.key, required this.id, this.from});
+
+  String get _back => backPath(from, '/lrs');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -76,9 +83,9 @@ class LrDetailScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 16),
                     AppButton(
-                      label: 'Back to list',
+                      label: 'Back',
                       kind: BtnKind.ghost,
-                      onPressed: () => context.go('/lrs'),
+                      onPressed: () => context.go(_back),
                     ),
                   ],
                 ),
@@ -121,7 +128,7 @@ class LrDetailScreen extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(
-                    Icons.lock_outline_rounded,
+                    Icons.lock_outline,
                     size: 48,
                     color: AppColors.slate,
                   ),
@@ -132,9 +139,9 @@ class LrDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   AppButton(
-                    label: 'Back to list',
+                    label: 'Back',
                     kind: BtnKind.ghost,
-                    onPressed: () => context.go('/lrs'),
+                    onPressed: () => context.go(_back),
                   ),
                 ],
               ),
@@ -167,13 +174,13 @@ class LrDetailScreen extends ConsumerWidget {
               AppButton(
                 label: 'Back',
                 kind: BtnKind.ghost,
-                icon: Icons.arrow_back_rounded,
-                onPressed: () => context.go('/lrs'),
+                icon: Icons.arrow_back_outlined,
+                onPressed: () => context.go(_back),
               ),
               AppButton(
                 label: 'Track',
                 kind: BtnKind.soft,
-                icon: Icons.my_location_rounded,
+                icon: Icons.my_location_outlined,
                 onPressed: () => context.go('/tracking/lr/${lr.id}'),
               ),
               AppButton(
@@ -262,7 +269,7 @@ class LrDetailScreen extends ConsumerWidget {
                 // the consignee block in one drag is the common case.
                 return SelectionArea(
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.all(mobile ? 14 : 28),
+                    padding: AppSpacing.pageInsets(context),
                     child: wide
                         ? Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,7 +500,7 @@ class _LeftColumn extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _SectionHeader(
-                icon: Icons.swap_horiz_rounded,
+                icon: Icons.swap_horiz_outlined,
                 title: 'Parties',
                 mobile: mobile,
               ),
@@ -553,7 +560,7 @@ class _LeftColumn extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _SectionHeader(
-                  icon: Icons.attach_file_rounded,
+                  icon: Icons.attach_file_outlined,
                   // Not invoices only any more: the balance request's POD is
                   // an attachment too (labelled on its tile).
                   title: 'Attachments (${lr.attachments.length})',
@@ -632,7 +639,7 @@ class _RightColumn extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: color),
+          Icon(icon, size: 16, color: color),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -905,7 +912,7 @@ class _SectionHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, size: 15, color: AppColors.plum),
+            child: Icon(icon, size: 16, color: AppColors.plum),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -1139,7 +1146,7 @@ class _AttachmentTileState extends ConsumerState<_AttachmentTile> {
         children: [
           const Icon(
             Icons.insert_drive_file_outlined,
-            size: 18,
+            size: 20,
             color: AppColors.plum,
           ),
           const SizedBox(width: 10),
