@@ -122,46 +122,51 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
         ? ref.watch(tripHistoryProvider).valueOrNull?.length
         : null;
 
+    final tabs = TrackingTabs(
+      selected: tab,
+      onChanged: _selectTab,
+      // Live trips only — a month-old trip nobody closed is not "active".
+      activeCount: active.whenOrNull(
+        data: (v) => fleetScopeCounts(v, null)[FleetScope.live],
+      ),
+      historyCount: historyCount,
+    );
+
     return Scaffold(
       backgroundColor: AppColors.mist,
       body: Column(
         children: [
           AppTopbar(
             title: 'Live Tracking',
-            subtitle: _subtitle(tab, active),
+            subtitle: narrow && tab == TrackingTab.active
+                ? null
+                : _subtitle(tab, active),
             // The tab switch rides in the header row rather than a band of its
             // own, so the map keeps that vertical space. AppTopbar stacks its
             // actions under the title below 900 px, so both still fit there.
             actions: [
-              TrackingTabs(
-                selected: tab,
-                onChanged: _selectTab,
-                // Live trips only — a month-old trip nobody closed is not
-                // "active".
-                activeCount: active.whenOrNull(
-                  data: (v) => fleetScopeCounts(v, null)[FleetScope.live],
-                ),
-                historyCount: historyCount,
-              ),
-              // Phones: an icon button, so it fits beside the tabs.
               if (narrow)
-                IconButton(
-                  tooltip: 'Refresh',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: busy ? null : () => _refresh(tab),
-                  icon: busy
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(
-                          Icons.refresh_outlined,
-                          size: 20,
-                          color: AppColors.plum,
-                        ),
+                // Phones: the tabs on the left and, in the space beside them,
+                // when the list last arrived; tapping it refreshes. That line
+                // no longer needs a row of its own under the title.
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Loose: the tabs keep their own width, and scroll only
+                    // if the pill leaves them too little.
+                    Flexible(child: tabs),
+                    const SizedBox(width: 8),
+                    _RefreshPill(
+                      label: tab == TrackingTab.active && _updatedAt != null
+                          ? relTime(_updatedAt!)
+                          : 'Refresh',
+                      busy: busy,
+                      onPressed: () => _refresh(tab),
+                    ),
+                  ],
                 )
-              else
+              else ...[
+                tabs,
                 AppButton(
                   label: 'Refresh',
                   icon: Icons.refresh_outlined,
@@ -170,6 +175,7 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
                   loading: busy,
                   onPressed: _refreshing ? null : () => _refresh(tab),
                 ),
+              ],
             ],
           ),
           Expanded(
@@ -286,5 +292,44 @@ class _ActivePanel extends ConsumerWidget {
             'consent is approved. Finished trips are on the History tab.',
       ),
     };
+  }
+}
+
+/// "⟳ 2 min ago": when the fleet last arrived, and a tap refreshes it.
+class _RefreshPill extends StatelessWidget {
+  final String label;
+  final bool busy;
+  final VoidCallback onPressed;
+  const _RefreshPill({
+    required this.label,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Refresh',
+      child: TextButton.icon(
+        onPressed: busy ? null : onPressed,
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.plum,
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          shape: const StadiumBorder(side: BorderSide(color: AppColors.line)),
+        ),
+        icon: busy
+            ? const SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.refresh_outlined, size: 16),
+        label: Text(
+          label,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
   }
 }
