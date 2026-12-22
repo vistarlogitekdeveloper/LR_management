@@ -79,8 +79,60 @@ class _FleetMap extends StatefulWidget {
   State<_FleetMap> createState() => _FleetMapState();
 }
 
-class _FleetMapState extends State<_FleetMap> {
+class _FleetMapState extends State<_FleetMap>
+    with SingleTickerProviderStateMixin {
   final _map = MapController();
+
+  /// Where each truck was drawn before the latest refresh; pins glide from
+  /// there to the new fix over a second instead of jumping.
+  final Map<String, LatLng> _from = {};
+  late final AnimationController _glide = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 1),
+    value: 1,
+  );
+
+  static LatLng _at(FleetVehicle v) => LatLng(v.location!.lat, v.location!.lng);
+
+  @override
+  void didUpdateWidget(covariant _FleetMap old) {
+    super.didUpdateWidget(old);
+    if (identical(old.vehicles, widget.vehicles)) return;
+    // Start from where each pin is on screen now (mid-glide included).
+    final t = Curves.easeInOut.transform(_glide.value);
+    final drawn = <String, LatLng>{
+      for (final v in old.vehicles) v.lrId: _drawnAt(v, t),
+    };
+    _from
+      ..clear()
+      ..addAll(drawn);
+    final moved = widget.vehicles.any((v) {
+      final p = _from[v.lrId];
+      return p != null && p != _at(v);
+    });
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (moved && !reduce) {
+      _glide.forward(from: 0);
+    } else {
+      _glide.value = 1;
+    }
+  }
+
+  LatLng _drawnAt(FleetVehicle v, double t) {
+    final to = _at(v);
+    final from = _from[v.lrId];
+    if (from == null || t >= 1) return to;
+    return LatLng(
+      from.latitude + (to.latitude - from.latitude) * t,
+      from.longitude + (to.longitude - from.longitude) * t,
+    );
+  }
+
+  @override
+  void dispose() {
+    _glide.dispose();
+    super.dispose();
+  }
 
   /// Zoom the pins were grouped at; regrouped only when it moves a notch, not
   /// on every pan.
@@ -152,29 +204,38 @@ class _FleetMapState extends State<_FleetMap> {
               // listener left, and its error reached telemetry as an app crash.
               tileProvider: NetworkTileProvider(silenceExceptions: true),
             ),
-            MarkerLayer(
-              markers: [
-                for (final c in clusters)
-                  if (c.members.length > 1)
-                    Marker(
-                      point: c.center,
-                      width: 48,
-                      height: 48,
-                      child: GestureDetector(
-                        onTap: () => _zoomInto(c),
-                        child: Tooltip(
-                          message:
-                              '${c.members.length} trucks here · tap to zoom in',
-                          child: _ClusterPin(
-                            count: c.members.length,
-                            color: pinFill(c.worst),
+            AnimatedBuilder(
+              animation: _glide,
+              builder: (context, _) => MarkerLayer(
+                markers: [
+                  for (final c in clusters)
+                    if (c.members.length > 1)
+                      Marker(
+                        point: c.center,
+                        width: 48,
+                        height: 48,
+                        child: GestureDetector(
+                          onTap: () => _zoomInto(c),
+                          child: Tooltip(
+                            message:
+                                '${c.members.length} trucks here · tap to zoom in',
+                            child: _ClusterPin(
+                              count: c.members.length,
+                              color: pinFill(c.worst),
+                            ),
                           ),
                         ),
+                      )
+                    else
+                      _truckMarker(
+                        c.members.single,
+                        _drawnAt(
+                          c.members.single,
+                          Curves.easeInOut.transform(_glide.value),
+                        ),
                       ),
-                    )
-                  else
-                    _truckMarker(c.members.single),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -253,8 +314,8 @@ class _FleetMapState extends State<_FleetMap> {
     );
   }
 
-  Marker _truckMarker(FleetVehicle v) => Marker(
-    point: LatLng(v.location!.lat, v.location!.lng),
+  Marker _truckMarker(FleetVehicle v, LatLng at) => Marker(
+    point: at,
     width: 44,
     height: 44,
     child: GestureDetector(
