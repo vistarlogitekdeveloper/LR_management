@@ -116,6 +116,8 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
   Widget build(BuildContext context) {
     final tab = ref.watch(trackingTabProvider);
     final active = ref.watch(activeVehiclesProvider);
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final busy = _refreshing || (tab == TrackingTab.active && active.isLoading);
     final historyCount = _historyMounted
         ? ref.watch(tripHistoryProvider).valueOrNull?.length
         : null;
@@ -141,16 +143,33 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
                 ),
                 historyCount: historyCount,
               ),
-              AppButton(
-                label: 'Refresh',
-                icon: Icons.refresh_outlined,
-                kind: BtnKind.ghost,
-                small: true,
-                loading:
-                    _refreshing ||
-                    (tab == TrackingTab.active && active.isLoading),
-                onPressed: _refreshing ? null : () => _refresh(tab),
-              ),
+              // Phones: an icon button, so it fits beside the tabs.
+              if (narrow)
+                IconButton(
+                  tooltip: 'Refresh',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: busy ? null : () => _refresh(tab),
+                  icon: busy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(
+                          Icons.refresh_outlined,
+                          size: 20,
+                          color: AppColors.plum,
+                        ),
+                )
+              else
+                AppButton(
+                  label: 'Refresh',
+                  icon: Icons.refresh_outlined,
+                  kind: BtnKind.ghost,
+                  small: true,
+                  loading: busy,
+                  onPressed: _refreshing ? null : () => _refresh(tab),
+                ),
             ],
           ),
           Expanded(
