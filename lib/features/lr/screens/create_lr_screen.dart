@@ -14,6 +14,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_opener.dart';
 import '../../../core/utils/formatters.dart';
 import '../data/lr_draft_store.dart';
+import '../widgets/form_steps_bar.dart';
 import '../../../core/utils/mime_types.dart';
 import '../../../shared/models/attachment.dart';
 import '../../../shared/models/driver.dart';
@@ -202,6 +203,103 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 
   LrTemplate? _appliedTemplate;
 
+  // ---- Steps bar -----------------------------------------------------------
+
+  final _formScroll = ScrollController();
+  final _stepKeys = List.generate(7, (_) => GlobalKey());
+  int _currentStep = 0;
+
+  /// An invisible mark at the top of section [i], for the steps bar.
+  Widget _stepMarker(int i) => SizedBox(key: _stepKeys[i], height: 0);
+
+  bool _anyError(List<String> keys) => keys.any(_fieldErrors.containsKey);
+
+  List<FormStep> _steps() => [
+    FormStep(
+      'Customer',
+      done: _customerCtrl.text.trim().isNotEmpty,
+      hasError: _anyError(['customer', 'shippingNo']),
+    ),
+    FormStep(
+      'Parties',
+      done:
+          _consignor != null &&
+          _consignee != null &&
+          (_deliveryPoints != 2 || _secondConsignee != null),
+      hasError: _anyError(['consignor', 'consignee', 'secondConsignee']),
+    ),
+    FormStep(
+      'Vehicle & Route',
+      done:
+          _vehicle != null &&
+          _driver != null &&
+          _transporter != null &&
+          _route != null,
+      hasError: _anyError([
+        'vehicle',
+        'driver',
+        'transporter',
+        'route',
+        'deliveryType',
+      ]),
+    ),
+    FormStep(
+      'Invoice & Goods',
+      done: _invoices.any((i) => i.invoiceNo.text.trim().isNotEmpty),
+    ),
+    FormStep(
+      'E-Way Bill',
+      optional: true,
+      done: _ewbCtrl.text.trim().isNotEmpty,
+    ),
+    FormStep(
+      'Attachments',
+      optional: true,
+      done: _newFiles.isNotEmpty || _existingAttachments.isNotEmpty,
+    ),
+    FormStep(
+      'Freight & Payment',
+      done: _freightCtrl.text.trim().isNotEmpty && _payType != null,
+      hasError: _anyError([
+        'freight',
+        'payType',
+        'expressDriver',
+        'extraPointDriver',
+      ]),
+    ),
+  ];
+
+  void _goToStep(int i) {
+    final ctx = _stepKeys[i].currentContext;
+    if (ctx == null) return;
+    setState(() => _currentStep = i);
+    Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  /// The section at the top of the form now: the last one whose mark has
+  /// scrolled past a line a little below the top. Also refreshes the ticks,
+  /// since the user is filling the form as they scroll.
+  void _onFormScroll() {
+    final viewport = _formScroll.position.context.storageContext
+        .findRenderObject();
+    if (viewport is! RenderBox) return;
+    final top = viewport.localToGlobal(Offset.zero).dy + 120;
+    var current = 0;
+    for (var i = 0; i < _stepKeys.length; i++) {
+      final box = _stepKeys[i].currentContext?.findRenderObject();
+      if (box is RenderBox && box.localToGlobal(Offset.zero).dy <= top) {
+        current = i;
+      }
+    }
+    // At the very bottom the last short section can never reach the line.
+    if (_formScroll.position.extentAfter < 4) current = _stepKeys.length - 1;
+    if (current != _currentStep) setState(() => _currentStep = current);
+  }
+
   // ---- Draft kept on this device (new LRs only) ---------------------------
 
   LrDraftStore? _draftStore;
@@ -275,6 +373,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   void initState() {
     super.initState();
     _isEdit = widget.editId != null;
+    _formScroll.addListener(_onFormScroll);
     _leaveGuard = ref.read(leaveGuardProvider.notifier);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _leaveGuard.state = _confirmLeave;
@@ -518,6 +617,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 
   @override
   void dispose() {
+    _formScroll.dispose();
     _draftTimer?.cancel();
     // Catch the last few seconds of typing before the screen goes.
     if (!_leaving) {
@@ -2009,8 +2109,25 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
             if (_loading)
               const Expanded(child: PageSkeleton(cards: 5, height: 140))
             else
+              // Rebuilt as the typed-in fields change, so the ticks keep up
+              // (picked fields already rebuild the whole form).
+              ListenableBuilder(
+                listenable: Listenable.merge([
+                  _customerCtrl,
+                  _ewbCtrl,
+                  _freightCtrl,
+                  for (final inv in _invoices) inv.invoiceNo,
+                ]),
+                builder: (context, _) => FormStepsBar(
+                  steps: _steps(),
+                  current: _currentStep,
+                  onTap: _goToStep,
+                ),
+              ),
+            if (!_loading)
               Expanded(
                 child: SingleChildScrollView(
+                  controller: _formScroll,
                   // Tighter padding on phones to reclaim horizontal space.
                   padding: AppSpacing.pageInsets(context),
                   child: Column(
@@ -2042,8 +2159,10 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                       const SizedBox(height: 16),
                       _templateBar(),
                       const SizedBox(height: 20),
+                      _stepMarker(0),
                       _customerCard(),
                       const SizedBox(height: 20),
+                      _stepMarker(1),
                       AppCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2132,6 +2251,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
+                      _stepMarker(2),
                       AppCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2287,8 +2407,10 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
+                      _stepMarker(3),
                       _invoiceGoodsCard(packageTypes),
                       const SizedBox(height: 20),
+                      _stepMarker(4),
                       AppCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2325,8 +2447,10 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
+                      _stepMarker(5),
                       _attachmentsCard(),
                       const SizedBox(height: 20),
+                      _stepMarker(6),
                       AppCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

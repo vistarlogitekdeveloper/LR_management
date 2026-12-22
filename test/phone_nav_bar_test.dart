@@ -60,7 +60,7 @@ void main() {
   }
 
   int selected(WidgetTester tester) =>
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex!;
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
 
   testWidgets('highlights the open page and goes where tapped', (tester) async {
     await pump(tester, '/lrs/new');
