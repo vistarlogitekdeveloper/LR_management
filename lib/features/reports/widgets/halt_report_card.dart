@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -53,7 +54,7 @@ class _HaltReportCardState extends ConsumerState<HaltReportCard> {
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not generate the halt report: $e')),
+        errorSnackBar('Could not generate the halt report: $e'),
       );
     } finally {
       if (mounted) setState(() => _busy = false);

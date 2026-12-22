@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../shared/widgets/app_message.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
@@ -92,6 +94,27 @@ class AppTheme {
       ),
       // Compact tables everywhere: a 44 px header and 40-48 px rows show
       // about half again as many rows as the 56 px defaults.
+      snackBarTheme: appSnackBarTheme,
+      // One look for every dialog: white, 20 px corners, a bold title and
+      // the buttons bottom-right with the same padding.
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 6,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        titleTextStyle: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          color: AppColors.ink,
+          letterSpacing: -0.2,
+        ),
+        contentTextStyle: const TextStyle(
+          fontSize: 14,
+          height: 1.45,
+          color: AppColors.ink,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      ),
       dataTableTheme: const DataTableThemeData(
         headingRowHeight: 44,
         dataRowMinHeight: 40,

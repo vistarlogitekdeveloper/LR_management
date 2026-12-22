@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_message.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -88,11 +89,7 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
       messenger.showSnackBar(SnackBar(content: Text(consentLabel(r.status))));
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not recheck consent: ${friendlyErrorMessage(e)}',
-          ),
-        ),
+        errorSnackBar('Could not recheck consent: ${friendlyErrorMessage(e)}'),
       );
     } finally {
       if (mounted) setState(() => _rechecking = false);
@@ -152,7 +149,7 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
         await _showCannotTrackDialog(api);
         return;
       }
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
     }
   }
 
@@ -360,9 +357,7 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text('Could not stop tracking: ${friendlyErrorMessage(e)}'),
-        ),
+        errorSnackBar('Could not stop tracking: ${friendlyErrorMessage(e)}'),
       );
     } finally {
       if (mounted) setState(() => _stopping = false);
@@ -388,10 +383,8 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
       await _showShareDialog(link);
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not create the share link: ${friendlyErrorMessage(e)}',
-          ),
+        errorSnackBar(
+          'Could not create the share link: ${friendlyErrorMessage(e)}',
         ),
       );
     } finally {

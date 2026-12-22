@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -43,7 +44,7 @@ class QuotationsScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
     }
   }
 
@@ -57,7 +58,7 @@ class QuotationsScreen extends ConsumerWidget {
         'Quotation_${full.number.replaceAll('/', '-')}.pdf',
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
     }
   }
 
@@ -90,7 +91,7 @@ class QuotationsScreen extends ConsumerWidget {
         'Quotations_${ExportService.stamp()}.xlsx',
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
     } finally {
       busy.state = false;
     }

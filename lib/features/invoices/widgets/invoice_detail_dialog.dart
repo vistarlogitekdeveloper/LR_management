@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -63,7 +64,7 @@ class _InvoiceDetailDialogState extends ConsumerState<InvoiceDetailDialog> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _downloading = false);
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
     }
   }
 
@@ -95,7 +96,7 @@ class _InvoiceDetailDialogState extends ConsumerState<InvoiceDetailDialog> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _cancelling = false);
-      messenger.showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
+      messenger.showSnackBar(errorSnackBar(friendlyErrorMessage(e)));
     }
   }
 

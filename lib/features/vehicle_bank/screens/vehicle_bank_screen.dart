@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -78,7 +79,7 @@ class _VehicleBankScreenState extends ConsumerState<VehicleBankScreen> {
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not export: ${friendlyErrorMessage(e)}')),
+        errorSnackBar('Could not export: ${friendlyErrorMessage(e)}'),
       );
     } finally {
       if (mounted) setState(() => _exporting = false);

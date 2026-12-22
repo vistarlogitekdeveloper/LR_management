@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -149,10 +150,8 @@ class BulkPaymentBar extends ConsumerWidget {
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not download the billing sheet: ${friendlyErrorMessage(e)}',
-          ),
+        errorSnackBar(
+          'Could not download the billing sheet: ${friendlyErrorMessage(e)}',
         ),
       );
     }
