@@ -8,6 +8,7 @@ import '../../../shared/models/lr_models.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/load_error.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../../../shared/widgets/pills.dart';
@@ -142,6 +143,15 @@ class LrListScreen extends ConsumerWidget {
                       loading: loading,
                       error: loadError,
                       onRetry: retry,
+                      filtered: filter.isActive,
+                      onClearFilters: () {
+                        _FilterBar.searchController.clear();
+                        ref.read(lrFilterProvider.notifier).state =
+                            const LrFilter();
+                      },
+                      onCreate: (user?.canCreateLr ?? false)
+                          ? () => context.go('/lrs/new')
+                          : null,
                       canViewTransporterRate: canViewTransporterRate,
                       onDelete: canDelete
                           ? (lr) => _confirmDeleteLr(context, ref, lr)
@@ -170,6 +180,9 @@ class _FilterBar extends ConsumerWidget {
   /// One search box per screen, so one shared timer is enough.
   static final _searchDebounce = Debouncer();
 
+  /// Kept here so "Clear filters" can empty the box as well.
+  static final searchController = TextEditingController();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return LayoutBuilder(
@@ -181,6 +194,7 @@ class _FilterBar extends ConsumerWidget {
         );
 
         final search = TextField(
+          controller: searchController,
           style: fieldStyle,
           decoration: InputDecoration(
             isDense: mobile,
@@ -434,6 +448,12 @@ class _LrTable extends StatefulWidget {
   /// The last load's failure; with no rows it replaces "No LRs found".
   final Object? error;
   final VoidCallback? onRetry;
+
+  /// A filter or search is narrowing the list; an empty result then offers
+  /// [onClearFilters] instead of [onCreate].
+  final bool filtered;
+  final VoidCallback? onClearFilters;
+  final VoidCallback? onCreate;
   final bool canViewTransporterRate;
   final void Function(LorryReceipt lr)? onDelete;
   final void Function(LorryReceipt lr)? onSendForPayment;
@@ -443,6 +463,9 @@ class _LrTable extends StatefulWidget {
     required this.loading,
     this.error,
     this.onRetry,
+    this.filtered = false,
+    this.onClearFilters,
+    this.onCreate,
     required this.canViewTransporterRate,
     this.onDelete,
     this.onSendForPayment,
@@ -592,13 +615,34 @@ class _LrTableState extends State<_LrTable> {
           onRetry: widget.onRetry!,
         );
       }
-      return Container(
-        padding: const EdgeInsets.all(40),
-        alignment: Alignment.center,
-        child: const Text(
-          'No LRs found',
-          style: TextStyle(color: AppColors.slate),
-        ),
+      if (widget.filtered) {
+        return EmptyState(
+          icon: Icons.filter_alt_off_outlined,
+          title: 'No LRs match these filters',
+          message:
+              'Try another status, route or date range, or clear the '
+              'filters to see every LR.',
+          action: widget.onClearFilters == null
+              ? null
+              : AppButton(
+                  label: 'Clear filters',
+                  icon: Icons.filter_alt_off_outlined,
+                  kind: BtnKind.ghost,
+                  onPressed: widget.onClearFilters,
+                ),
+        );
+      }
+      return EmptyState(
+        icon: Icons.description_outlined,
+        title: 'No LRs yet',
+        message: 'Lorry receipts you create appear here, newest first.',
+        action: widget.onCreate == null
+            ? null
+            : AppButton(
+                label: 'Create LR',
+                icon: Icons.add_outlined,
+                onPressed: widget.onCreate,
+              ),
       );
     }
     // Only the current window is built; more rows append as the page scrolls.

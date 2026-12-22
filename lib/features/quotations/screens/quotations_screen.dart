@@ -6,6 +6,8 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/load_error.dart';
 import '../../masters/widgets/master_actions.dart';
 import '../../reports/services/export_service.dart';
 import '../../shell/widgets/app_topbar.dart';
@@ -193,14 +195,33 @@ class QuotationsScreen extends ConsumerWidget {
           Expanded(
             child: async.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text(friendlyErrorMessage(e))),
+              error: (e, _) => LoadErrorCard(
+                what: 'quotations',
+                error: e,
+                onRetry: () => ref.invalidate(quotationListProvider),
+              ),
               data: (rows) => rows.isEmpty
-                  ? Center(
-                      child: Text(
-                        'No quotations yet. Click New Quotation to make one.',
-                        style: TextStyle(color: AppColors.slate),
-                      ),
-                    )
+                  ? (status != null ||
+                            ref.watch(quotationSearchProvider).isNotEmpty)
+                        ? const EmptyState(
+                            icon: Icons.filter_alt_off_outlined,
+                            title: 'No quotations match',
+                            message:
+                                'Try another status or search, or pick All '
+                                'to see every quotation.',
+                          )
+                        : EmptyState(
+                            icon: Icons.request_quote_outlined,
+                            title: 'No quotations yet',
+                            message:
+                                'Make one for a customer; it is kept here with '
+                                'its PDF and, later, whether it was won.',
+                            action: AppButton(
+                              label: 'New Quotation',
+                              icon: Icons.add_outlined,
+                              onPressed: () => context.go('/quotations/new'),
+                            ),
+                          )
                   : ListView.separated(
                       padding: EdgeInsets.all(pad),
                       itemCount: rows.length,

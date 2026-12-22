@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../../../core/utils/debouncer.dart';
@@ -176,15 +177,32 @@ class _MasterPageState extends State<MasterPage> {
                           );
                         }
                         if (filtered.isEmpty) {
-                          return const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 28),
-                            child: Center(
-                              child: Text(
-                                'No records',
-                                style: TextStyle(color: AppColors.slate),
-                              ),
-                            ),
-                          );
+                          final noun = widget.title.toLowerCase();
+                          return _query.isNotEmpty
+                              ? EmptyState(
+                                  compact: true,
+                                  icon: Icons.search_off_outlined,
+                                  title: 'No $noun match “$_query”',
+                                  message:
+                                      'Check the spelling, or search by '
+                                      'another column.',
+                                )
+                              : EmptyState(
+                                  compact: true,
+                                  icon: widget.icon,
+                                  title: 'No $noun yet',
+                                  message: widget.onAdd == null
+                                      ? null
+                                      : 'Add the first one, and it will be '
+                                            'offered when you create an LR.',
+                                  action: widget.onAdd == null
+                                      ? null
+                                      : AppButton(
+                                          label: 'Add',
+                                          icon: Icons.add_outlined,
+                                          onPressed: widget.onAdd,
+                                        ),
+                                );
                         }
                         // Phones: stacked cards. Wider: the data table.
                         return c.maxWidth < 640

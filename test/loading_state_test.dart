@@ -17,29 +17,30 @@ Widget _wrap(Widget child) => MaterialApp(home: child);
 
 void main() {
   group('MasterPage loading', () {
-    testWidgets('shows a shimmer, not "No records", while loading and empty', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _wrap(
-          const MasterPage(
-            title: 'Consignors',
-            subtitle: 'x',
-            icon: Icons.person_outlined,
-            columns: ['Name'],
-            rows: [],
-            loading: true,
+    testWidgets(
+      'shows a shimmer, not the empty state, while loading and empty',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const MasterPage(
+              title: 'Consignors',
+              subtitle: 'x',
+              icon: Icons.person_outlined,
+              columns: ['Name'],
+              rows: [],
+              loading: true,
+            ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
+        );
+        await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.byType(ShimmerRows), findsOneWidget);
-      expect(find.text('No records'), findsNothing);
-      expect(find.text('Loading…'), findsOneWidget);
-    });
+        expect(find.byType(ShimmerRows), findsOneWidget);
+        expect(find.text('No consignors yet'), findsNothing);
+        expect(find.text('Loading…'), findsOneWidget);
+      },
+    );
 
-    testWidgets('shows "No records" once loading finishes with no rows', (
+    testWidgets('shows the empty state once loading finishes with no rows', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -57,7 +58,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(ShimmerRows), findsNothing);
-      expect(find.text('No records'), findsOneWidget);
+      expect(find.text('No consignors yet'), findsOneWidget);
     });
 
     testWidgets('shows the data (no shimmer) once rows arrive, even if a later '
