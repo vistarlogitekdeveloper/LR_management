@@ -15,6 +15,30 @@ class MasterRow {
   const MasterRow({required this.id, required this.cells});
 }
 
+/// [rows] ordered by column [col]: numbers as numbers, text ignoring case;
+/// ties keep the original order.
+List<MasterRow> sortMasterRows(List<MasterRow> rows, int col, bool ascending) {
+  String at(MasterRow r) => col < r.cells.length ? r.cells[col].trim() : '';
+  num? asNum(String v) => num.tryParse(v.replaceAll(',', ''));
+  int compare(MasterRow a, MasterRow b) {
+    final x = at(a), y = at(b);
+    final nx = asNum(x), ny = asNum(y);
+    if (nx != null && ny != null) return nx.compareTo(ny);
+    // Blanks last, whichever way.
+    if (x.isEmpty != y.isEmpty) return x.isEmpty ? 1 : -1;
+    return x.toLowerCase().compareTo(y.toLowerCase());
+  }
+
+  final indexed = [for (var i = 0; i < rows.length; i++) (i, rows[i])];
+  indexed.sort((p, q) {
+    var c = compare(p.$2, q.$2);
+    final blank = at(p.$2).isEmpty || at(q.$2).isEmpty;
+    if (!ascending && !blank) c = -c;
+    return c != 0 ? c : p.$1.compareTo(q.$1);
+  });
+  return [for (final e in indexed) e.$2];
+}
+
 class MasterPage extends StatefulWidget {
   final String title;
   final String subtitle;
@@ -53,6 +77,10 @@ class _MasterPageState extends State<MasterPage> {
   String _query = '';
   final _searchDebounce = Debouncer();
 
+  /// Header sort; null keeps the server's order.
+  int? _sortCol;
+  bool _ascending = true;
+
   @override
   void dispose() {
     _searchDebounce.cancel();
@@ -67,6 +95,10 @@ class _MasterPageState extends State<MasterPage> {
             final hay = r.cells.join(' ').toLowerCase();
             return hay.contains(_query.toLowerCase());
           }).toList();
+    final sortCol = _sortCol;
+    final ordered = sortCol == null
+        ? filtered
+        : sortMasterRows(filtered, sortCol, _ascending);
 
     final isMobile = MediaQuery.sizeOf(context).width < 600;
     final pad = AppSpacing.page(context);
@@ -158,10 +190,10 @@ class _MasterPageState extends State<MasterPage> {
                         return c.maxWidth < 640
                             ? Column(
                                 children: [
-                                  for (final row in filtered) _mobileCard(row),
+                                  for (final row in ordered) _mobileCard(row),
                                 ],
                               )
-                            : TableScroll(child: _dataTable(filtered));
+                            : TableScroll(child: _dataTable(ordered));
                       },
                     ),
                   ],
@@ -282,6 +314,8 @@ class _MasterPageState extends State<MasterPage> {
 
   Widget _dataTable(List<MasterRow> filtered) {
     return DataTable(
+      sortColumnIndex: _sortCol,
+      sortAscending: _ascending,
       headingRowColor: WidgetStatePropertyAll(
         AppColors.plum.withValues(alpha: 0.05),
       ),
@@ -290,9 +324,13 @@ class _MasterPageState extends State<MasterPage> {
       dataRowMinHeight: 40,
       dataRowMaxHeight: 48,
       columns: [
-        for (final col in widget.columns)
+        for (final (i, col) in widget.columns.indexed)
           DataColumn(
             columnWidth: flexColumn,
+            onSort: (_, ascending) => setState(() {
+              _sortCol = i;
+              _ascending = ascending;
+            }),
             label: Text(
               col,
               style: const TextStyle(

@@ -453,8 +453,67 @@ class _LrTable extends StatefulWidget {
   State<_LrTable> createState() => _LrTableState();
 }
 
+/// Columns the table can be sorted by (a tap on the header).
+enum LrSort {
+  number,
+  date,
+  consignor,
+  consignee,
+  vehicle,
+  route,
+  freight,
+  status,
+}
+
+/// [lrs] ordered by [by]; the original (newest-first) order breaks ties.
+List<LorryReceipt> sortLrs(List<LorryReceipt> lrs, LrSort by, bool ascending) {
+  int cmpText(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
+  int compare(LorryReceipt a, LorryReceipt b) => switch (by) {
+    LrSort.number => cmpText(a.number, b.number),
+    LrSort.date => a.date.compareTo(b.date),
+    LrSort.consignor => cmpText(a.consignor.name, b.consignor.name),
+    LrSort.consignee => cmpText(a.consignee.name, b.consignee.name),
+    LrSort.vehicle => cmpText(a.vehicle.number, b.vehicle.number),
+    LrSort.route => cmpText(a.route, b.route),
+    LrSort.freight => a.freight.total.compareTo(b.freight.total),
+    LrSort.status => a.status.index.compareTo(b.status.index),
+  };
+  final indexed = [for (var i = 0; i < lrs.length; i++) (i, lrs[i])];
+  indexed.sort((x, y) {
+    final c = compare(x.$2, y.$2);
+    if (c != 0) return ascending ? c : -c;
+    return x.$1.compareTo(y.$1);
+  });
+  return [for (final e in indexed) e.$2];
+}
+
 class _LrTableState extends State<_LrTable> {
   final ScrollController _hController = ScrollController();
+
+  /// Header sort; null keeps the server's newest-first order.
+  LrSort? _sortBy;
+  bool _ascending = true;
+  List<LorryReceipt>? _sortedFrom;
+  List<LorryReceipt> _sorted = const [];
+
+  /// All loaded LRs in the chosen order, re-sorted only when the list or the
+  /// order changes (not on every scroll that widens the window).
+  List<LorryReceipt> get _ordered {
+    final by = _sortBy;
+    if (by == null) return widget.lrs;
+    if (!identical(_sortedFrom, widget.lrs)) {
+      _sortedFrom = widget.lrs;
+      _sorted = sortLrs(widget.lrs, by, _ascending);
+    }
+    return _sorted;
+  }
+
+  void _sort(LrSort by, bool ascending) => setState(() {
+    _sortBy = by;
+    _ascending = ascending;
+    _sortedFrom = null;
+    _visible = _pageSize;
+  });
 
   // LRs are fetched in full and filtered client-side, so rendering every row
   // would build — and, for DataTable, *measure* — hundreds of rows in a single
@@ -543,9 +602,24 @@ class _LrTableState extends State<_LrTable> {
       );
     }
     // Only the current window is built; more rows append as the page scrolls.
-    final lrs = _visible >= widget.lrs.length
-        ? widget.lrs
-        : widget.lrs.take(_visible).toList();
+    final ordered = _ordered;
+    final lrs = _visible >= ordered.length
+        ? ordered
+        : ordered.take(_visible).toList();
+    // Sortable columns in on-screen order; the action column comes first.
+    final sortable = <LrSort>[
+      LrSort.number,
+      LrSort.date,
+      LrSort.consignor,
+      LrSort.consignee,
+      LrSort.vehicle,
+      LrSort.route,
+      if (widget.canViewTransporterRate) LrSort.freight,
+      LrSort.status,
+    ];
+    DataColumnSortCallback onSort(LrSort by) =>
+        (_, ascending) => _sort(by, ascending);
+    final sortIndex = _sortBy == null ? null : sortable.indexOf(_sortBy!) + 1;
 
     return LayoutBuilder(
       builder: (context, c) {
@@ -575,6 +649,8 @@ class _LrTableState extends State<_LrTable> {
             controller: _hController,
             padding: const EdgeInsets.only(bottom: 12),
             child: DataTable(
+              sortColumnIndex: sortIndex,
+              sortAscending: _ascending,
               headingRowColor: WidgetStatePropertyAll(
                 AppColors.plum.withValues(alpha: 0.05),
               ),
@@ -584,21 +660,43 @@ class _LrTableState extends State<_LrTable> {
               dataRowMaxHeight: 48,
               columns: [
                 const DataColumn(label: Text('')),
-                const DataColumn(label: Text('LR Number')),
-                const DataColumn(label: Text('Date')),
-                const DataColumn(
-                  label: Text('Consignor'),
-                  columnWidth: flexColumn,
+                DataColumn(
+                  label: const Text('LR Number'),
+                  onSort: onSort(LrSort.number),
                 ),
-                const DataColumn(
-                  label: Text('Consignee'),
-                  columnWidth: flexColumn,
+                DataColumn(
+                  label: const Text('Date'),
+                  onSort: onSort(LrSort.date),
                 ),
-                const DataColumn(label: Text('Vehicle')),
-                const DataColumn(label: Text('Route'), columnWidth: flexColumn),
+                DataColumn(
+                  label: const Text('Consignor'),
+                  columnWidth: flexColumn,
+                  onSort: onSort(LrSort.consignor),
+                ),
+                DataColumn(
+                  label: const Text('Consignee'),
+                  columnWidth: flexColumn,
+                  onSort: onSort(LrSort.consignee),
+                ),
+                DataColumn(
+                  label: const Text('Vehicle'),
+                  onSort: onSort(LrSort.vehicle),
+                ),
+                DataColumn(
+                  label: const Text('Route'),
+                  columnWidth: flexColumn,
+                  onSort: onSort(LrSort.route),
+                ),
                 if (widget.canViewTransporterRate)
-                  const DataColumn(label: Text('Freight')),
-                const DataColumn(label: Text('Status')),
+                  DataColumn(
+                    label: const Text('Freight'),
+                    numeric: true,
+                    onSort: onSort(LrSort.freight),
+                  ),
+                DataColumn(
+                  label: const Text('Status'),
+                  onSort: onSort(LrSort.status),
+                ),
                 const DataColumn(label: Text('Pay')),
               ],
               rows: [
