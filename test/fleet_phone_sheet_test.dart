@@ -37,9 +37,21 @@ void main() {
   ) async {
     await pumpAt(tester, 390);
     expect(find.byType(DraggableScrollableSheet), findsOneWidget);
-    expect(find.text('2 trucks · drag up for the list'), findsOneWidget);
+    expect(find.text('2 trucks · drag up or tap for the list'), findsOneWidget);
     expect(find.text('LR/1'), findsOneWidget);
     expect(find.text('Pin colours'), findsOneWidget);
+
+    // Tapping the handle opens the list to nearly full height, and back.
+    double top() => tester
+        .getTopLeft(find.text('2 trucks · drag up or tap for the list'))
+        .dy;
+    final half = top();
+    await tester.tap(find.text('2 trucks · drag up or tap for the list'));
+    await tester.pumpAndSettle();
+    expect(top(), lessThan(half - 200));
+    await tester.tap(find.text('2 trucks · drag up or tap for the list'));
+    await tester.pumpAndSettle();
+    expect(top(), closeTo(half, 1));
   });
 
   testWidgets('wider screens keep map and list side by side', (tester) async {

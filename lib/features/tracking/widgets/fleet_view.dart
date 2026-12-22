@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -536,23 +537,51 @@ class _TruckPin extends StatelessWidget {
 /// Phone layout: full-size map, truck list in a drag-up panel. It starts
 /// low enough to show the map and the first truck, and pulls up to fill the
 /// screen.
-class _MapWithSheet extends StatelessWidget {
+class _MapWithSheet extends StatefulWidget {
   final Widget map;
   final List<FleetVehicle> vehicles;
   final Widget? empty;
   const _MapWithSheet({required this.map, required this.vehicles, this.empty});
 
   @override
+  State<_MapWithSheet> createState() => _MapWithSheetState();
+}
+
+class _MapWithSheetState extends State<_MapWithSheet> {
+  static const _half = 0.38, _full = 0.92;
+  final _sheet = DraggableScrollableController();
+
+  @override
+  void dispose() {
+    _sheet.dispose();
+    super.dispose();
+  }
+
+  /// Tapping the handle opens the list, or brings it back to half.
+  void _toggle() {
+    if (!_sheet.isAttached) return;
+    final open = _sheet.size > (_half + _full) / 2;
+    _sheet.animateTo(
+      open ? _half : _full,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final vehicles = widget.vehicles;
+    final empty = widget.empty;
     return Stack(
       children: [
-        Positioned.fill(child: map),
+        Positioned.fill(child: widget.map),
         DraggableScrollableSheet(
-          initialChildSize: 0.38,
+          controller: _sheet,
+          initialChildSize: _half,
           minChildSize: 0.14,
-          maxChildSize: 0.92,
+          maxChildSize: _full,
           snap: true,
-          snapSizes: const [0.38],
+          snapSizes: const [_half],
           builder: (context, controller) => DecoratedBox(
             decoration: const BoxDecoration(
               color: AppColors.mist,
@@ -567,42 +596,53 @@ class _MapWithSheet extends StatelessWidget {
             ),
             // One list holds the grab handle and the trucks, so dragging
             // either moves the panel and then scrolls.
-            child: ListView(
-              controller: controller,
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.line,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+            // A mouse can drag it too (web lists ignore mouse drags by
+            // default), for a narrow browser window on a computer.
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(
+                context,
+              ).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+              child: ListView(
+                controller: controller,
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                children: [
+                  InkWell(
+                    onTap: _toggle,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: AppColors.line,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${vehicles.length} '
+                            '${vehicles.length == 1 ? 'truck' : 'trucks'} · drag up or tap for the list',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.slate,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${vehicles.length} '
-                        '${vehicles.length == 1 ? 'truck' : 'trucks'} · drag up for the list',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.slate,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-                if (vehicles.isEmpty)
-                  empty ?? const _NoVehicles()
-                else
-                  for (final v in locatedFirst(vehicles)) ...[
-                    _VehicleTile(v: v),
-                    const SizedBox(height: 6),
-                  ],
-              ],
+                  if (vehicles.isEmpty)
+                    empty ?? const _NoVehicles()
+                  else
+                    for (final v in locatedFirst(vehicles)) ...[
+                      _VehicleTile(v: v),
+                      const SizedBox(height: 6),
+                    ],
+                ],
+              ),
             ),
           ),
         ),
