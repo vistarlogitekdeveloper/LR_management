@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
@@ -6,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/pills.dart';
+import '../data/fleet_clusters.dart';
 import '../data/tracking_repository.dart';
 import '../data/signal_freshness.dart';
 import '../data/trip_eta.dart';
@@ -58,7 +60,7 @@ class FleetView extends StatelessWidget {
   }
 }
 
-class _FleetMap extends StatelessWidget {
+class _FleetMap extends StatefulWidget {
   final List<FleetVehicle> vehicles; // only ones with a location
   final List<LatLng> points;
   final LatLng india;
@@ -69,10 +71,55 @@ class _FleetMap extends StatelessWidget {
   });
 
   @override
+  State<_FleetMap> createState() => _FleetMapState();
+}
+
+class _FleetMapState extends State<_FleetMap> {
+  final _map = MapController();
+
+  /// Zoom the pins were grouped at; regrouped only when it moves a notch, not
+  /// on every pan.
+  double? _zoom;
+
+  /// The truck whose card is open.
+  String? _selectedId;
+
+  void _onPosition(MapCamera camera, bool _) {
+    final z = camera.zoom;
+    if (_zoom == null || (z - _zoom!).abs() >= 0.25) {
+      setState(() => _zoom = z);
+    }
+  }
+
+  void _zoomInto(FleetCluster c) {
+    final pts = [
+      for (final v in c.members) LatLng(v.location!.lat, v.location!.lng),
+    ];
+    final bounds = LatLngBounds.fromPoints(pts);
+    final camera = _map.camera;
+    // All at (nearly) one spot: step in, rather than fit a zero-size box.
+    if ((bounds.north - bounds.south).abs() < 1e-4 &&
+        (bounds.east - bounds.west).abs() < 1e-4) {
+      _map.move(c.center, (camera.zoom + 3).clamp(3, 18));
+      return;
+    }
+    _map.fitCamera(
+      CameraFit.bounds(bounds: bounds, padding: const EdgeInsets.all(64)),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final points = widget.points;
+    final india = widget.india;
+    final clusters = clusterFleet(widget.vehicles, _zoom ?? 5);
+    final selected = widget.vehicles
+        .where((v) => v.lrId == _selectedId)
+        .firstOrNull;
     return Stack(
       children: [
         FlutterMap(
+          mapController: _map,
           options: MapOptions(
             initialCenter: points.isNotEmpty ? points.first : india,
             initialZoom: points.isEmpty ? 5 : 7,
@@ -82,6 +129,11 @@ class _FleetMap extends StatelessWidget {
                     padding: const EdgeInsets.all(48),
                   )
                 : null,
+            onMapReady: () => _onPosition(_map.camera, false),
+            onPositionChanged: _onPosition,
+            onTap: (_, _) {
+              if (_selectedId != null) setState(() => _selectedId = null);
+            },
           ),
           children: [
             TileLayer(
@@ -94,35 +146,46 @@ class _FleetMap extends StatelessWidget {
             ),
             MarkerLayer(
               markers: [
-                for (final v in vehicles)
-                  Marker(
-                    point: LatLng(v.location!.lat, v.location!.lng),
-                    width: 44,
-                    height: 44,
-                    child: GestureDetector(
-                      onTap: () => context.go('/tracking/lr/${v.lrId}'),
-                      child: Tooltip(
-                        message: [
-                          '${v.isSpecial ? '★ SPECIAL · ' : ''}${v.lrNumber}${v.truckNumber != null ? ' · ${v.truckNumber}' : ''}',
-                          if (v.location?.city != null) v.location!.city!,
-                          if (v.location?.at != null)
-                            'Last fix ${relTime(v.location!.at)}',
-                          if (v.halt != null && v.halt!.ongoing)
-                            haltSummary(v.halt!),
-                        ].join('\n'),
-                        child: _TruckPin(
-                          consent: v.consentStatus,
-                          freshness: freshnessOf(v.location?.at),
-                          halted: v.haltAlert,
-                          special: v.isSpecial,
+                for (final c in clusters)
+                  if (c.members.length > 1)
+                    Marker(
+                      point: c.center,
+                      width: 48,
+                      height: 48,
+                      child: GestureDetector(
+                        onTap: () => _zoomInto(c),
+                        child: Tooltip(
+                          message:
+                              '${c.members.length} trucks here · tap to zoom in',
+                          child: _ClusterPin(
+                            count: c.members.length,
+                            color: pinFill(c.worst),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    )
+                  else
+                    _truckMarker(c.members.single),
               ],
             ),
           ],
         ),
+        if (selected != null)
+          Positioned(
+            top: 8,
+            left: 8,
+            right: 8,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: _TruckCard(
+                  v: selected,
+                  onClose: () => setState(() => _selectedId = null),
+                ),
+              ),
+            ),
+          ),
         const Positioned(
           bottom: 2,
           right: 2,
@@ -158,6 +221,148 @@ class _FleetMap extends StatelessWidget {
             child: Center(child: TrackingPill('No location fixes yet')),
           ),
       ],
+    );
+  }
+
+  Marker _truckMarker(FleetVehicle v) => Marker(
+    point: LatLng(v.location!.lat, v.location!.lng),
+    width: 44,
+    height: 44,
+    child: GestureDetector(
+      // A small card first (who, where, ETA); the card opens the trip.
+      onTap: () => setState(() => _selectedId = v.lrId),
+      child: Tooltip(
+        message: [
+          '${v.isSpecial ? '★ SPECIAL · ' : ''}${v.lrNumber}${v.truckNumber != null ? ' · ${v.truckNumber}' : ''}',
+          if (v.location?.city != null) v.location!.city!,
+          if (v.location?.at != null) 'Last fix ${relTime(v.location!.at)}',
+          if (v.halt != null && v.halt!.ongoing) haltSummary(v.halt!),
+        ].join('\n'),
+        child: _TruckPin(
+          consent: v.consentStatus,
+          freshness: freshnessOf(v.location?.at),
+          halted: v.haltAlert,
+          special: v.isSpecial,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Pin fill: red when halted too long, plum while awaiting a first fix,
+/// else how fresh the last fix is ([MapLegend] explains them).
+Color pinFill(FleetVehicle v) {
+  if (v.haltAlert) return AppColors.danger;
+  final f = freshnessOf(v.location?.at);
+  return f == Freshness.awaiting ? AppColors.plum : f.color;
+}
+
+/// Several trucks close together: a numbered circle in the colour of the
+/// one that most needs a look.
+class _ClusterPin extends StatelessWidget {
+  final int count;
+  final Color color;
+  const _ClusterPin({required this.count, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 44,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: AppColors.white, width: 3),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x40000000),
+            blurRadius: 5,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Text(
+        '$count',
+        style: const TextStyle(
+          color: AppColors.white,
+          fontWeight: FontWeight.w800,
+          fontSize: 15,
+        ),
+      ),
+    );
+  }
+}
+
+/// Tapped truck: the same facts as its list row, plus the driver's number
+/// to copy and a button into the trip.
+class _TruckCard extends StatelessWidget {
+  final FleetVehicle v;
+  final VoidCallback onClose;
+  const _TruckCard({required this.v, required this.onClose});
+
+  @override
+  Widget build(BuildContext context) {
+    final mobile = (v.driverMobile ?? '').trim();
+    return Material(
+      color: AppColors.white,
+      elevation: 6,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Stack(
+              children: [
+                _VehicleTile(v: v),
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: IconButton(
+                    tooltip: 'Close',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onClose,
+                    icon: const Icon(Icons.close, size: 20),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.plum,
+                    ),
+                    onPressed: () => context.go('/tracking/lr/${v.lrId}'),
+                    icon: const Icon(Icons.route_outlined, size: 18),
+                    label: const Text('Open trip'),
+                  ),
+                  if (mobile.isNotEmpty)
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: mobile));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Copied driver number $mobile'),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.phone_outlined, size: 18),
+                      label: Text(mobile),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
