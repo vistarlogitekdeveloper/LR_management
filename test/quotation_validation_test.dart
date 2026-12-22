@@ -158,8 +158,24 @@ void main() {
     expect(at(qs, 1, 'Quotation Date', quotationSheetHeaders), '21-12-2026');
     expect(at(qs, 1, 'Status', quotationSheetHeaders), 'Sent');
     expect(at(qs, 1, 'Contact Mobile', quotationSheetHeaders), '98765 43210');
-    expect(at(qs, 1, 'Rate Rows', quotationSheetHeaders), '2');
-    expect(at(qs, 1, 'Created By', quotationSheetHeaders), 'Shailesh Singh');
+    // Two rate rows: one line each, in the quotation's order.
+    expect(at(qs, 1, 'Rate (Rs)', quotationSheetHeaders), '38,500\n1,04,000');
+    expect(at(qs, 1, 'Halting / day (Rs)', quotationSheetHeaders), '1,500\n-');
+    expect(
+      at(qs, 1, 'Route', quotationSheetHeaders),
+      'Chakan → Hosur\nChakan → Pantnagar',
+    );
+    // Columns taken off on 22 Dec 2026.
+    for (final gone in [
+      'Subject',
+      'Rate Rows',
+      'Designation',
+      'Created By',
+      'Sent To',
+      'Reminders',
+    ]) {
+      expect(quotationSheetHeaders, isNot(contains(gone)));
+    }
 
     final rs = book.tables['Rates']!;
     expect(rs.maxRows, 3);
@@ -168,5 +184,31 @@ void main() {
     expect(at(rs, 1, 'Halting / day (Rs)', rateSheetHeaders), '1500');
     expect(at(rs, 2, 'Sr.no.', rateSheetHeaders), '2');
     expect(at(rs, 2, 'Halting / day (Rs)', rateSheetHeaders), '');
+  });
+
+  test('Excel: one rate row gives plain numbers', () {
+    final one = Quotation.fromJson({
+      'id': 'q2',
+      'number': 'VLP/TRAN/2026-27/011',
+      'quotation_date': '2026-12-22',
+      'customer_name': 'EIRICH INDIA PVT. LTD',
+      'status': 'SENT',
+      'lines': [
+        {
+          'from_city': 'CHAKAN',
+          'to_city': 'SALEM',
+          'vehicle_type': '32FT JCB ODC 10MT',
+          'rate': '77000',
+          'halting_charge': '2500',
+        },
+      ],
+    });
+    final row = quotationSheetRow(1, one);
+    Object col(String h) => row[quotationSheetHeaders.indexOf(h)];
+    expect(row.length, quotationSheetHeaders.length);
+    expect(col('Route'), 'CHAKAN → SALEM');
+    expect(col('Vehicle Type'), '32FT JCB ODC 10MT');
+    expect(col('Rate (Rs)'), 77000.0);
+    expect(col('Halting / day (Rs)'), 2500.0);
   });
 }

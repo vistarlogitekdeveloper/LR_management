@@ -5,6 +5,9 @@ import 'quotation_models.dart';
 
 /// "Download Excel" on the Quotations list (21 Dec 2026): two sheets,
 /// Quotations (one row per quotation) and Rates (one row per rate line).
+/// 22 Dec 2026: the Quotations sheet shows each quotation's routes, vehicles
+/// and rates; Subject, Rate Rows, Designation, Created By, Sent To and
+/// Reminders were taken off it.
 
 const quotationSheetHeaders = [
   'Sr.no.',
@@ -20,15 +23,13 @@ const quotationSheetHeaders = [
   'Contact Person',
   'Contact Mobile',
   'Customer Email',
-  'Subject',
+  'Route',
+  'Vehicle Type',
+  'Rate (Rs)',
+  'Halting / day (Rs)',
   'Payment Credit (days)',
-  'Rate Rows',
   'Signatory',
-  'Designation',
-  'Created By',
   'Sent On',
-  'Sent To',
-  'Reminders',
   'Last Reminder',
 ];
 
@@ -63,15 +64,13 @@ const _quotationWidths = <double>[
   26,
   18,
   32,
-  34,
+  26,
+  24,
+  14,
+  15,
   12,
-  10,
   20,
-  22,
   18,
-  18,
-  32,
-  10,
   18,
 ];
 const _rateWidths = <double>[
@@ -112,17 +111,37 @@ List<Object> quotationSheetRow(int serial, Quotation q) => [
   q.contactPerson,
   q.contactMobile,
   q.customerEmail,
-  q.subject,
+  ..._rateColumns(q),
   q.paymentDays,
-  q.lines.isNotEmpty ? q.lines.length : q.lineCount,
   q.signatoryName,
-  q.signatoryDesignation,
-  q.createdByName,
   _dt(q.sentAt),
-  q.sentTo,
-  q.reminderCount,
   _dt(q.lastReminderAt),
 ];
+
+final _rupees = NumberFormat.decimalPattern('en_IN');
+
+/// Route, Vehicle Type, Rate and Halting for the Quotations sheet. One rate
+/// row gives plain numbers (they add up in Excel); several give one line
+/// each, in the order of the quotation, so the cell reads like the PDF.
+List<Object> _rateColumns(Quotation q) {
+  final lines = q.lines;
+  if (lines.isEmpty) return ['', '', '', ''];
+  String route(QuotationLine l) =>
+      [l.fromCity, l.toCity].where((c) => c.trim().isNotEmpty).join(' → ');
+  if (lines.length == 1) {
+    final l = lines.single;
+    return [route(l), l.vehicleType, l.rate, l.haltingCharge ?? ''];
+  }
+  String each(String Function(QuotationLine) f) => lines.map(f).join('\n');
+  return [
+    each(route),
+    each((l) => l.vehicleType),
+    each((l) => _rupees.format(l.rate)),
+    each(
+      (l) => l.haltingCharge == null ? '-' : _rupees.format(l.haltingCharge),
+    ),
+  ];
+}
 
 /// Rates-sheet rows for one quotation, in [rateSheetHeaders] order; the
 /// serial continues from [firstSerial].
