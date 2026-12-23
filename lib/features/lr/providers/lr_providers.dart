@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/api_providers.dart';
+import '../../../core/utils/debouncer.dart';
 import '../../../shared/models/lr_models.dart';
 import '../../../shared/models/user.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -67,12 +70,63 @@ final lrRepositoryProvider = Provider<LrRepository>((ref) {
   return LrRepository(ref.watch(apiClientProvider), lookups);
 });
 
+/// One LR written by this app: [saved] is its new state, null when deleted.
+class LrChange {
+  const LrChange.saved(LorryReceipt lr, {this.isNew = false})
+    : saved = lr,
+      _id = null;
+  const LrChange.removed(String id) : saved = null, isNew = false, _id = id;
+
+  final LorryReceipt? saved;
+  final bool isNew;
+  final String? _id;
+  String get id => saved?.id ?? _id!;
+}
+
+/// Every LR write, so lists that hold their own rows can follow it.
+final lrChangesProvider = Provider<StreamController<LrChange>>((ref) {
+  final changes = StreamController<LrChange>.broadcast();
+  ref.onDispose(changes.close);
+  return changes;
+});
+
+/// Reads this provider again after an LR write; a burst counts once.
+void invalidateOnLrChange(Ref<Object?> ref) {
+  final soon = Debouncer(delay: const Duration(seconds: 1));
+  final sub = ref
+      .watch(lrChangesProvider)
+      .stream
+      .listen((_) => soon(ref.invalidateSelf));
+  ref.onDispose(() {
+    soon.cancel();
+    sub.cancel();
+  });
+}
+
+/// EVERY LR the user may see, plus all LR writes.
+///
+/// Loading it downloads thousands of rows, so nothing is fetched until a screen
+/// calls [refresh]. Only Accounts, Reports and Warehouse should. For anything
+/// else use lrPagesProvider, which asks the server for one page; writes work
+/// whether or not the full list is loaded.
 class LrNotifier extends StateNotifier<List<LorryReceipt>> {
-  LrNotifier(this._repo, this._user) : super(const []) {
-    refresh();
-  }
+  LrNotifier(this._repo, this._user, {this.onChange, this.onRequested})
+    : super(const []);
   final LrRepository _repo;
   final AppUser? _user;
+
+  /// Told about each write.
+  final void Function(LrChange change)? onChange;
+
+  /// Told when the full list is asked for.
+  final void Function()? onRequested;
+
+  void _saved(LorryReceipt lr) {
+    if (mounted) {
+      state = [for (final l in state) l.id == lr.id ? lr : l];
+    }
+    onChange?.call(LrChange.saved(lr));
+  }
 
   /// Bumped on each refresh so a superseded load (e.g. the constructor's initial
   /// fetch and RefreshGate's on-entry fetch racing on first mount, or a fast
@@ -129,6 +183,7 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
   /// Callers that need bypass (pull-to-refresh, after a mutation elsewhere)
   /// pass `force: true`.
   Future<void> refresh({bool force = false}) {
+    onRequested?.call();
     if (!force &&
         state.isNotEmpty &&
         _lastOk != null &&
@@ -137,6 +192,10 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
     }
     return _pending ??= _doRefresh().whenComplete(() => _pending = null);
   }
+
+  /// [refresh], but only if a screen has already loaded the full list.
+  Future<void> refreshIfLoaded() =>
+      _lastOk == null ? Future.value() : refresh(force: true);
 
   Future<void> _doRefresh() async {
     try {
@@ -186,7 +245,11 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
       ewb: ewb,
       idempotencyKey: idempotencyKey,
     );
-    state = [created, ...state];
+    // Not into a list that was never loaded: one row would read as the lot.
+    if (mounted && (state.isNotEmpty || _lastOk != null)) {
+      state = [created, ...state];
+    }
+    onChange?.call(LrChange.saved(created, isNew: true));
     return created;
   }
 
@@ -219,21 +282,21 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
       // it conflicted again.
       final api = asApiException(e);
       if (api != null && api.isVersionConflict) {
-        await _refetchOne(id);
+        await reloadOne(id);
       }
       rethrow;
     }
   }
 
-  /// Reload a single LR from the server and replace it in local state — used
-  /// after a version conflict so the next click carries the current version.
+  /// Reload a single LR from the server and replace it wherever it is listed —
+  /// used after a version conflict so the next click carries the current
+  /// version, and when something else changed the LR.
   /// Best-effort: if the refetch itself fails (network drop, 5xx), we keep
   /// the stale row and let the caller surface the original conflict.
-  Future<void> _refetchOne(String id) async {
+  Future<void> reloadOne(String id) async {
     try {
       final fresh = await _repo.getById(id);
-      if (!mounted) return;
-      state = [for (final lr in state) lr.id == id ? fresh : lr];
+      _saved(fresh);
     } catch (_) {}
   }
 
@@ -253,7 +316,7 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
       existingEwbId: existingEwbId,
       existingEwbVersion: existingEwbVersion,
     );
-    state = [for (final lr in state) lr.id == updated.id ? updated : lr];
+    _saved(updated);
     return updated;
   });
 
@@ -262,7 +325,7 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
   Future<LorryReceipt> markAdvancePaid(String id, int version) =>
       _versionSafeWrite(id, () async {
         final updated = await _repo.markAdvancePaid(id, version);
-        state = [for (final lr in state) lr.id == updated.id ? updated : lr];
+        _saved(updated);
         return updated;
       });
 
@@ -271,7 +334,7 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
   Future<LorryReceipt> completePayment(String id, int version) =>
       _versionSafeWrite(id, () async {
         final updated = await _repo.completePayment(id, version);
-        state = [for (final lr in state) lr.id == updated.id ? updated : lr];
+        _saved(updated);
         return updated;
       });
 
@@ -280,7 +343,7 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
   Future<LorryReceipt> sendForPayment(String id, int version) =>
       _versionSafeWrite(id, () async {
         final updated = await _repo.sendForPayment(id, version);
-        state = [for (final lr in state) lr.id == updated.id ? updated : lr];
+        _saved(updated);
         return updated;
       });
 
@@ -311,19 +374,20 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
     } catch (_) {
       fresh = updated;
     }
-    state = [for (final lr in state) lr.id == fresh.id ? fresh : lr];
+    _saved(fresh);
     return fresh;
   });
 
   Future<void> changeStatus(String id, LrStatus to, {String? reason}) async {
     await _repo.changeStatus(id, to.code, reason: reason);
     final fresh = await _repo.getById(id);
-    state = [for (final lr in state) lr.id == id ? fresh : lr];
+    _saved(fresh);
   }
 
   Future<void> remove(String id) async {
     await _repo.remove(id);
-    state = state.where((lr) => lr.id != id).toList();
+    if (mounted) state = state.where((lr) => lr.id != id).toList();
+    onChange?.call(LrChange.removed(id));
   }
 
   LorryReceipt? findById(String id) {
@@ -334,82 +398,40 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
   }
 }
 
+/// Whether this user has asked for the full LR list. Kept outside the notifier,
+/// which is rebuilt when the lookups arrive and must then load again.
+class _FullListUse {
+  bool requested = false;
+}
+
+final _fullListUseProvider = Provider<_FullListUse>((ref) {
+  ref.watch(currentUserProvider.select((u) => u?.id));
+  return _FullListUse();
+});
+
 final lrListProvider = StateNotifierProvider<LrNotifier, List<LorryReceipt>>((
   ref,
 ) {
-  return LrNotifier(
+  final use = ref.watch(_fullListUseProvider);
+  final changes = ref.watch(lrChangesProvider);
+  final notifier = LrNotifier(
     ref.watch(lrRepositoryProvider),
     ref.watch(currentUserProvider),
+    onChange: (c) {
+      if (!changes.isClosed) changes.add(c);
+    },
+    onRequested: () => use.requested = true,
   );
+  if (use.requested) notifier.refresh();
+  return notifier;
 });
 
-/// First-load flag for the LR list: `true` until the initial GET /lrs settles
-/// (cleared by the route's RefreshGate). The list screen shows a shimmer while
-/// this is true AND the list is still empty, so a pending fetch no longer looks
-/// like an empty result.
+/// First-load flag for the full LR list: `true` until its first load settles
+/// (cleared by the route's RefreshGate), so a pending fetch does not look like
+/// an empty result.
 final lrListLoadingProvider = StateProvider<bool>((ref) => true);
 
-/// Why the last LR list load failed, or null after a good load. The list
-/// screen shows it with a Retry button, so a failed load never looks like
-/// "No LRs found".
-final lrListErrorProvider = StateProvider<Object?>((ref) => null);
-
-/// Loads the LR list and records the outcome on [lrListErrorProvider].
-/// [force] skips the 30-second cache (the Retry button).
-Future<void> loadLrList(WidgetRef ref, {bool force = false}) async {
-  final notifier = ref.read(lrListProvider.notifier);
-  await notifier.refresh(force: force);
-  ref.read(lrListErrorProvider.notifier).state = notifier.lastError;
-}
-
 final lrFilterProvider = StateProvider<LrFilter>((ref) => const LrFilter());
-
-final filteredLrsProvider = Provider<List<LorryReceipt>>((ref) {
-  final list = ref.watch(lrListProvider);
-  final filter = ref.watch(lrFilterProvider);
-  return list.where((lr) {
-    if (filter.status != null && lr.status != filter.status) return false;
-    if (filter.route != null && lr.route != filter.route) return false;
-    if (filter.region != null && lr.regionId != filter.region) return false;
-    if (filter.specialOnly && !lr.isSpecialVehicle) return false;
-    if (filter.fromDate != null || filter.toDate != null) {
-      // Compare by calendar day so both endpoints are inclusive regardless of
-      // any time component on lr.date / the picked bounds.
-      final d = DateTime(lr.date.year, lr.date.month, lr.date.day);
-      final from = filter.fromDate;
-      final to = filter.toDate;
-      if (from != null &&
-          d.isBefore(DateTime(from.year, from.month, from.day))) {
-        return false;
-      }
-      if (to != null && d.isAfter(DateTime(to.year, to.month, to.day))) {
-        return false;
-      }
-    }
-    if (filter.query.isNotEmpty) {
-      final q = filter.query.toLowerCase();
-      final hay = [
-        lr.number,
-        lr.consignor.name,
-        lr.consignee.name,
-        lr.vehicle.number,
-        lr.route,
-        lr.ewb?.number ?? '',
-      ].join(' ').toLowerCase();
-      if (!hay.contains(q)) return false;
-    }
-    return true;
-  }).toList();
-});
-
-/// Quick summary lookup from the already-loaded list.
-final lrByIdProvider = Provider.family<LorryReceipt?, String>((ref, id) {
-  final list = ref.watch(lrListProvider);
-  for (final lr in list) {
-    if (lr.id == id) return lr;
-  }
-  return null;
-});
 
 /// Full LR detail (invoice items, attachments, freight, EWB) fetched on demand.
 final lrDetailProvider = FutureProvider.autoDispose

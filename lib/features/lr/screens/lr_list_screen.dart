@@ -17,8 +17,8 @@ import '../../auth/providers/auth_provider.dart';
 import '../../masters/providers/master_providers.dart';
 import '../../masters/widgets/master_actions.dart';
 import '../../shell/widgets/app_topbar.dart';
+import '../providers/lr_pages_provider.dart';
 import '../providers/lr_providers.dart';
-import '../utils/manual_lr_number.dart';
 import '../widgets/balance_request.dart';
 import '../../../core/utils/debouncer.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -86,16 +86,13 @@ class LrListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final lrs = ref.watch(filteredLrsProvider);
-    final loading = ref.watch(lrListLoadingProvider);
-    final loadError = ref.watch(lrListErrorProvider);
+    final pages = ref.watch(lrPagesProvider);
+    final lrs = pages.rows;
+    final loading = pages.loading;
+    final loadError = pages.error;
     Future<void> retry() async {
-      ref.read(lrListLoadingProvider.notifier).state = true;
-      try {
-        await loadLrList(ref, force: true);
-      } finally {
-        ref.read(lrListLoadingProvider.notifier).state = false;
-      }
+      ref.invalidate(lrRegionsProvider);
+      await ref.read(lrPagesProvider.notifier).refresh(force: true);
     }
 
     final filter = ref.watch(lrFilterProvider);
@@ -118,7 +115,7 @@ class LrListScreen extends ConsumerWidget {
             title: 'Lorry Receipts',
             subtitle: loading && lrs.isEmpty
                 ? 'Loading…'
-                : '${lrs.length} ${lrs.length == 1 ? 'record' : 'records'}',
+                : '${pages.total} ${pages.total == 1 ? 'record' : 'records'}',
             actions: [
               AppButton(
                 label: 'Create LR',
@@ -143,10 +140,25 @@ class LrListScreen extends ConsumerWidget {
                       const SizedBox(height: 14),
                       if (loadError != null && lrs.isNotEmpty)
                         StaleDataBanner(onRetry: retry, retrying: loading),
+                      // A search or filter being answered: the old rows stay
+                      // until the new ones arrive.
+                      SizedBox(
+                        height: 2,
+                        child: loading && lrs.isNotEmpty
+                            ? const LinearProgressIndicator(minHeight: 2)
+                            : null,
+                      ),
                       _LrTable(
-                        lrs: lrs,
-                        loading: loading,
-                        error: loadError,
+                        pages: pages,
+                        sort: ref.watch(lrSortProvider),
+                        onSort: (by, ascending) =>
+                            ref.read(lrSortProvider.notifier).state = (
+                              by: by,
+                              ascending: ascending,
+                            ),
+                        onMore: ({bool retry = false}) => ref
+                            .read(lrPagesProvider.notifier)
+                            .loadMore(retry: retry),
                         onRetry: retry,
                         filtered: filter.isActive,
                         onClearFilters: () {
@@ -250,22 +262,12 @@ class _FilterBar extends ConsumerWidget {
               ),
         );
 
-        // Region options derived from the loaded LRs. Label = the DB region
-        // name (region_name, joined server-side), falling back to the short
-        // code embedded in the LR number ({prefix}/{REGION}/{FY}/{seq}) for
-        // older responses. Shown whenever at least one region is present.
-        final regionLabels = <String, String>{};
-        for (final lr in ref.watch(lrListProvider)) {
-          final rid = lr.regionId;
-          if (rid == null || rid.isEmpty) continue;
-          final name = lr.regionName;
-          if (name != null && name.isNotEmpty) {
-            regionLabels[rid] = name;
-          } else {
-            final code = regionCodeFromLrNumber(lr.number);
-            if (code != null) regionLabels.putIfAbsent(rid, () => code);
-          }
-        }
+        // Regions the user has LRs in, from the server.
+        final regions = ref.watch(lrRegionsProvider).valueOrNull;
+        final regionLabels = <String, String>{
+          for (final r in regions ?? const <({String id, String name})>[])
+            r.id: r.name,
+        };
         final regionIds = regionLabels.keys.toList()
           ..sort((a, b) => regionLabels[a]!.compareTo(regionLabels[b]!));
         final hasRegions = regionIds.isNotEmpty;
@@ -448,11 +450,12 @@ class _DateRangeField extends StatelessWidget {
 }
 
 class _LrTable extends StatefulWidget {
-  final List<LorryReceipt> lrs;
-  final bool loading;
+  final LrPages pages;
+  final ({LrSort by, bool ascending})? sort;
+  final void Function(LrSort by, bool ascending) onSort;
 
-  /// The last load's failure; with no rows it replaces "No LRs found".
-  final Object? error;
+  /// Adds the next page; [retry] after one failed.
+  final void Function({bool retry}) onMore;
   final VoidCallback? onRetry;
 
   /// A filter or search is narrowing the list; an empty result then offers
@@ -465,9 +468,10 @@ class _LrTable extends StatefulWidget {
   final void Function(LorryReceipt lr)? onSendForPayment;
   final bool canRequestBalance;
   const _LrTable({
-    required this.lrs,
-    required this.loading,
-    this.error,
+    required this.pages,
+    required this.sort,
+    required this.onSort,
+    required this.onMore,
     this.onRetry,
     this.filtered = false,
     this.onClearFilters,
@@ -482,75 +486,9 @@ class _LrTable extends StatefulWidget {
   State<_LrTable> createState() => _LrTableState();
 }
 
-/// Columns the table can be sorted by (a tap on the header).
-enum LrSort {
-  number,
-  date,
-  consignor,
-  consignee,
-  vehicle,
-  route,
-  freight,
-  status,
-}
-
-/// [lrs] ordered by [by]; the original (newest-first) order breaks ties.
-List<LorryReceipt> sortLrs(List<LorryReceipt> lrs, LrSort by, bool ascending) {
-  int cmpText(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
-  int compare(LorryReceipt a, LorryReceipt b) => switch (by) {
-    LrSort.number => cmpText(a.number, b.number),
-    LrSort.date => a.date.compareTo(b.date),
-    LrSort.consignor => cmpText(a.consignor.name, b.consignor.name),
-    LrSort.consignee => cmpText(a.consignee.name, b.consignee.name),
-    LrSort.vehicle => cmpText(a.vehicle.number, b.vehicle.number),
-    LrSort.route => cmpText(a.route, b.route),
-    LrSort.freight => a.freight.total.compareTo(b.freight.total),
-    LrSort.status => a.status.index.compareTo(b.status.index),
-  };
-  final indexed = [for (var i = 0; i < lrs.length; i++) (i, lrs[i])];
-  indexed.sort((x, y) {
-    final c = compare(x.$2, y.$2);
-    if (c != 0) return ascending ? c : -c;
-    return x.$1.compareTo(y.$1);
-  });
-  return [for (final e in indexed) e.$2];
-}
-
 class _LrTableState extends State<_LrTable> {
   final ScrollController _hController = ScrollController();
 
-  /// Header sort; null keeps the server's newest-first order.
-  LrSort? _sortBy;
-  bool _ascending = true;
-  List<LorryReceipt>? _sortedFrom;
-  List<LorryReceipt> _sorted = const [];
-
-  /// All loaded LRs in the chosen order, re-sorted only when the list or the
-  /// order changes (not on every scroll that widens the window).
-  List<LorryReceipt> get _ordered {
-    final by = _sortBy;
-    if (by == null) return widget.lrs;
-    if (!identical(_sortedFrom, widget.lrs)) {
-      _sortedFrom = widget.lrs;
-      _sorted = sortLrs(widget.lrs, by, _ascending);
-    }
-    return _sorted;
-  }
-
-  void _sort(LrSort by, bool ascending) => setState(() {
-    _sortBy = by;
-    _ascending = ascending;
-    _sortedFrom = null;
-    _visible = _pageSize;
-  });
-
-  // LRs are fetched in full and filtered client-side, so rendering every row
-  // would build — and, for DataTable, *measure* — hundreds of rows in a single
-  // frame: slow to open, and janky on every filter keystroke. Render a window
-  // instead and extend it as the user scrolls the enclosing page, so rows
-  // append seamlessly while only what's needed is ever built.
-  static const _pageSize = 50;
-  int _visible = _pageSize;
   ScrollPosition? _outerPos;
 
   @override
@@ -565,34 +503,11 @@ class _LrTableState extends State<_LrTable> {
     }
   }
 
-  @override
-  void didUpdateWidget(covariant _LrTable oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Restart the window on a genuinely different result set (search/filter, or
-    // a new query) so a fresh query never renders a huge page. But do NOT reset
-    // it when the list merely GROWS with the same head — that's progressive
-    // streaming appending pages, and resetting mid-scroll would snap the user's
-    // position back to the top.
-    final old = oldWidget.lrs;
-    final now = widget.lrs;
-    final headChanged =
-        old.isEmpty != now.isEmpty ||
-        (old.isNotEmpty && now.isNotEmpty && old.first.id != now.first.id);
-    if (headChanged || now.length < old.length) {
-      _visible = _pageSize;
-    }
-  }
-
+  /// Near the end of the loaded rows: ask for the next page.
   void _onOuterScroll() {
     final pos = _outerPos;
     if (pos == null || !pos.hasContentDimensions) return;
-    if (_visible >= widget.lrs.length) return;
-    if (pos.pixels >= pos.maxScrollExtent - 600) {
-      setState(() {
-        final next = _visible + _pageSize;
-        _visible = next > widget.lrs.length ? widget.lrs.length : next;
-      });
-    }
+    if (pos.pixels >= pos.maxScrollExtent - 600) widget.onMore();
   }
 
   @override
@@ -604,16 +519,17 @@ class _LrTableState extends State<_LrTable> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.lrs.isEmpty) {
+    final lrs = widget.pages.rows;
+    if (lrs.isEmpty) {
       // First fetch still in flight → shimmer, not "No LRs found" (which would
       // wrongly read as an empty result while the API is pending).
-      if (widget.loading) {
+      if (widget.pages.loading) {
         return const Padding(
           padding: EdgeInsets.only(top: 4),
           child: ShimmerRows(rows: 8),
         );
       }
-      final error = widget.error;
+      final error = widget.pages.error;
       if (error != null && widget.onRetry != null) {
         return LoadErrorCard(
           what: 'LRs',
@@ -651,11 +567,6 @@ class _LrTableState extends State<_LrTable> {
               ),
       );
     }
-    // Only the current window is built; more rows append as the page scrolls.
-    final ordered = _ordered;
-    final lrs = _visible >= ordered.length
-        ? ordered
-        : ordered.take(_visible).toList();
     // Sortable columns in on-screen order; the action column comes first.
     final sortable = <LrSort>[
       LrSort.number,
@@ -668,10 +579,12 @@ class _LrTableState extends State<_LrTable> {
       LrSort.status,
     ];
     DataColumnSortCallback onSort(LrSort by) =>
-        (_, ascending) => _sort(by, ascending);
-    final sortIndex = _sortBy == null ? null : sortable.indexOf(_sortBy!) + 1;
+        (_, ascending) => widget.onSort(by, ascending);
+    final sort = widget.sort;
+    final sortAt = sort == null ? -1 : sortable.indexOf(sort.by);
+    final sortIndex = sortAt < 0 ? null : sortAt + 1;
 
-    return FadeIn(
+    final table = FadeIn(
       child: LayoutBuilder(
         builder: (context, c) {
           // Phones get stacked cards; wider screens get the scrollable table.
@@ -701,7 +614,7 @@ class _LrTableState extends State<_LrTable> {
               padding: const EdgeInsets.only(bottom: 12),
               child: DataTable(
                 sortColumnIndex: sortIndex,
-                sortAscending: _ascending,
+                sortAscending: sort?.ascending ?? true,
                 headingRowColor: WidgetStatePropertyAll(
                   AppColors.plum.withValues(alpha: 0.05),
                 ),
@@ -850,6 +763,56 @@ class _LrTableState extends State<_LrTable> {
             ),
           );
         },
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        table,
+        _ListEnd(pages: widget.pages, onMore: widget.onMore),
+      ],
+    );
+  }
+}
+
+/// Under the last row: how much is loaded, and the next page's progress.
+class _ListEnd extends StatelessWidget {
+  final LrPages pages;
+  final void Function({bool retry}) onMore;
+  const _ListEnd({required this.pages, required this.onMore});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!pages.hasMore) return const SizedBox.shrink();
+    final failed = pages.moreError != null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        children: [
+          Text(
+            failed
+                ? 'Could not load more LRs.'
+                : 'Showing ${pages.rows.length} of ${pages.total}',
+            style: TextStyle(
+              color: failed ? AppColors.danger : AppColors.slate,
+              fontSize: 12.5,
+            ),
+          ),
+          if (pages.loadingMore)
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          else
+            TextButton(
+              onPressed: pages.loading ? null : () => onMore(retry: failed),
+              child: Text(failed ? 'Retry' : 'Load more'),
+            ),
+        ],
       ),
     );
   }

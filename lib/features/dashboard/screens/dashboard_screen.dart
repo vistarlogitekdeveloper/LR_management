@@ -8,15 +8,16 @@ import '../../../shared/models/lr_models.dart';
 import '../../../shared/models/user.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/load_error.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../../../shared/widgets/pills.dart';
 import '../../../shared/widgets/section_title.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../lr/providers/lr_pages_provider.dart';
 import '../../lr/providers/lr_providers.dart';
 import '../../reports/data/reports_repository.dart';
 import '../../reports/providers/reports_providers.dart';
 import '../../shell/widgets/app_topbar.dart';
-import '../data/local_dashboard_metrics.dart';
 import '../models/role_flow.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
@@ -27,12 +28,23 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
-    final lrs = ref.watch(lrListProvider);
-    final summary = ref.watch(dashboardSummaryProvider).valueOrNull;
+    final summaryLoad = ref.watch(dashboardSummaryProvider);
+    final summary = summaryLoad.valueOrNull;
+    final recentLoad = ref.watch(recentLrsProvider);
+    final recentLrs = recentLoad.valueOrNull ?? const <LorryReceipt>[];
     // First load with nothing to show yet → shimmer instead of a page full of
     // zeros that reads like real (empty) data.
-    final firstLoading =
-        ref.watch(lrListLoadingProvider) && lrs.isEmpty && summary == null;
+    final firstLoading = summary == null && summaryLoad.isLoading;
+    Future<void> reload() async {
+      try {
+        await Future.wait([
+          ref.refresh(dashboardSummaryProvider.future),
+          ref.refresh(recentLrsProvider.future),
+        ]);
+      } catch (_) {
+        // Each part shows its own error.
+      }
+    }
 
     final flow = user == null ? null : RoleFlows.flows[user.role];
     final canCreate = user?.canCreateLr ?? false;
@@ -42,39 +54,12 @@ class DashboardScreen extends ConsumerWidget {
     final showMargin = user?.canViewVistarMargin ?? false;
     final canViewTransporterRate = user?.canViewTransporterRate ?? false;
 
-    // Six most recent LRs for the "Recent Lorry Receipts" list further down.
-    final recentLrs = lrs.take(6).toList();
-
-    // Tile figures come from the server (/reports/dashboard → `metrics`), which
-    // computes today / MTD / total in IST and applies the viewer's region scope
-    // and rate permissions in SQL. Deriving them here instead would only ever be
-    // as correct as the page of LRs this client happens to hold.
-    //
-    // localDashboardMetrics() is a stand-in for one case only: an app build that
-    // is ahead of the backend deploy, where `metrics` is absent from the
-    // response. Then the tiles degrade in accuracy rather than going blank.
-    final metrics = (summary != null && summary.metrics.isNotEmpty)
-        ? summary.metrics
-        : localDashboardMetrics(lrs);
-
-    final marginMtd = lrs.fold<double>(
-      0,
-      (sum, lr) => sum + lr.freight.vistarMargin,
-    );
-
-    final customerTotals = <String, double>{};
-    for (final lr in lrs) {
-      // Rank by the LR's customer, not the consignor. Fall back to the
-      // consignor only for older LRs that have no customer recorded, so no
-      // freight is dropped from the ranking.
-      final customer = lr.customerName.trim();
-      final key = customer.isNotEmpty ? customer : lr.consignor.name;
-      customerTotals[key] = (customerTotals[key] ?? 0) + lr.freight.total;
-    }
-    final topCustomers = customerTotals.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    final topFour = topCustomers.take(4).toList();
-    final maxCust = topFour.isEmpty ? 1.0 : topFour.first.value;
+    // Every figure comes from the server (/reports/dashboard), which counts all
+    // the LRs the viewer may see, in IST, with their rate permissions applied.
+    final metrics = summary?.metrics ?? const <String, MetricScopes>{};
+    final topFour = summary?.topCustomers ?? const <TopCustomer>[];
+    final maxCust = topFour.isEmpty ? 1.0 : topFour.first.freight;
+    final margin = summary?.marginMtd;
 
     return Scaffold(
       backgroundColor: AppColors.mist,
@@ -103,16 +88,19 @@ class DashboardScreen extends ConsumerWidget {
           Expanded(
             child: RefreshIndicator(
               color: AppColors.plum,
-              // Pull down (phones): the LRs and the server's summary.
-              onRefresh: () async {
-                ref.invalidate(dashboardSummaryProvider);
-                await loadLrList(ref, force: true);
-              },
+              // Pull down (phones).
+              onRefresh: reload,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: AppSpacing.pageInsets(context),
                 child: firstLoading
                     ? const ShimmerCards(cards: 6)
+                    : summary == null
+                    ? LoadErrorCard(
+                        what: 'the dashboard',
+                        error: summaryLoad.error ?? 'No data',
+                        onRetry: reload,
+                      )
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -288,6 +276,14 @@ class DashboardScreen extends ConsumerWidget {
                                         child: const Text('View all'),
                                       ),
                                     ),
+                                    if (recentLoad.hasError &&
+                                        recentLrs.isEmpty)
+                                      LoadErrorCard(
+                                        what: 'recent LRs',
+                                        error: recentLoad.error!,
+                                        onRetry: () =>
+                                            ref.invalidate(recentLrsProvider),
+                                      ),
                                     for (final lr in recentLrs)
                                       _RecentLrRow(
                                         lr: lr,
@@ -320,17 +316,17 @@ class DashboardScreen extends ConsumerWidget {
                                           ),
                                           for (final entry in topFour)
                                             _TopCustomerRow(
-                                              name: entry.key,
-                                              value: entry.value,
+                                              name: entry.name,
+                                              value: entry.freight,
                                               max: maxCust,
                                             ),
                                         ],
-                                        if (showMargin) ...[
+                                        if (showMargin && margin != null) ...[
                                           if (canViewTransporterRate)
                                             const SizedBox(height: 16),
                                           _MarginCard(
-                                            margin: marginMtd,
-                                            consignments: lrs.length,
+                                            margin: margin.amount,
+                                            consignments: margin.lrCount,
                                           ),
                                         ],
                                       ],
@@ -962,7 +958,7 @@ class _MarginCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Across $consignments consignments',
+            'Across $consignments consignments this month',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.8),
               fontSize: 12,

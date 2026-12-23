@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/network/paginate.dart';
 import '../../../features/lookups/data/lookup_value.dart';
 import '../../../shared/models/lr_models.dart';
@@ -87,6 +88,49 @@ class LrRepository {
     headers: {'If-Match': version.toString()},
     extra: const {kNoRetryExtra: true},
   );
+
+  /// One page of `GET /lrs?page=`: the server searches, filters and sorts
+  /// ([query], see lrPageQuery) and says how many LRs match in all.
+  Future<({List<LorryReceipt> rows, int total})> page({
+    Map<String, dynamic> query = const {},
+    required int page,
+    int limit = 50,
+  }) async {
+    final res = await _api.dio.get(
+      '/lrs',
+      queryParameters: {...query, 'page': page, 'limit': limit},
+    );
+    final body = res.data as Map;
+    final total = (body['meta'] as Map?)?['total'];
+    if (total is! num) {
+      // A server without paging ignores `page` and the filters: its rows would
+      // look like an answer and be wrong.
+      throw ApiException(
+        status: 501,
+        code: 'LR_PAGING_UNSUPPORTED',
+        message: 'The server needs an update before it can show this list.',
+      );
+    }
+    return (
+      rows: [
+        for (final e in (body['data'] as List? ?? const []))
+          LorryReceipt.fromJson(
+            (e as Map).cast<String, dynamic>(),
+            resolveLookup: _resolver,
+          ),
+      ],
+      total: total.toInt(),
+    );
+  }
+
+  /// The regions the user has LRs in (GET /lrs/regions).
+  Future<List<({String id, String name})>> regions() async {
+    final res = await _api.dio.get('/lrs/regions');
+    return [
+      for (final e in (res.data['data'] as List? ?? const []))
+        if (e is Map) (id: '${e['id']}', name: '${e['name'] ?? ''}'),
+    ];
+  }
 
   /// Loads all LRs. A small FIRST page (100) paints the list almost instantly;
   /// the rest arrive in a single large page (backend allows up to 1000/page for
