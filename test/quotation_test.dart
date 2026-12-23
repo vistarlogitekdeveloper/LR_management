@@ -223,6 +223,23 @@ void main() {
     );
     expect(sentLine(sample().copyWithNoSend()), 'Status: Sent');
   });
+
+  test('the reminder is signed like the quotation mail, and only once', () {
+    const sign = 'Warm regards,\nSagar Sasane\nVistar Logitek Private Limited';
+    final body = signedReminder(
+      defaultReminderBody,
+      senderName: 'Sagar Sasane',
+    );
+    expect(body, endsWith('Thank you.\n\n$sign'));
+    expect(mailSignature('Sagar Sasane'), sign);
+    // Already signed (e.g. by the server's wording): left as it is.
+    expect(signedReminder(body, senderName: 'Someone Else'), body);
+    // No name on the account: still the company.
+    expect(
+      signedReminder('Hello'),
+      'Hello\n\nWarm regards,\nVistar Logitek Private Limited',
+    );
+  });
 }
 
 extension on Quotation {

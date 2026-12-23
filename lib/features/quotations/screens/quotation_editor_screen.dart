@@ -322,6 +322,10 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       if (d.reminder.trim().isNotEmpty) text = d.reminder;
     } catch (_) {}
     if (!mounted) return;
+    text = signedReminder(
+      text,
+      senderName: ref.read(currentUserProvider)?.name ?? '',
+    );
     final body = await showDialog<String>(
       context: context,
       builder: (_) =>
@@ -998,7 +1002,6 @@ String defaultMailBody(Quotation q, {String senderName = ''}) {
   final valid = q.validUntil == null
       ? ''
       : ', valid until ${quotationDate(q.validUntil!)}';
-  final sign = senderName.trim().isEmpty ? '' : '${senderName.trim()}\n';
   return 'Dear $name,\n\n'
       'Greetings from Vistar Logitek Private Limited.\n\n'
       'Thank you for your enquiry. Please find attached our quotation '
@@ -1007,9 +1010,29 @@ String defaultMailBody(Quotation q, {String senderName = ''}) {
       'or the Service Agreement at your earliest convenience, so that we can plan '
       'the vehicles and start the services.\n\n'
       'For any clarification, please reply to this e-mail.\n\n'
-      'Warm regards,\n'
-      '$sign'
+      '${mailSignature(senderName)}';
+}
+
+/// The sign-off of every quotation mail: the sender's name and the company.
+String mailSignature(String senderName) {
+  final name = senderName.trim();
+  return 'Warm regards,\n'
+      '${name.isEmpty ? '' : '$name\n'}'
       'Vistar Logitek Private Limited';
+}
+
+/// The reminder [text] signed like the quotation mail. Text that already
+/// ends with a sign-off is left alone, so it is never signed twice.
+String signedReminder(String text, {String senderName = ''}) {
+  final t = text.trimRight();
+  if (RegExp(
+    r'^\s*(warm |kind |best )?regards\b',
+    multiLine: true,
+    caseSensitive: false,
+  ).hasMatch(t)) {
+    return t;
+  }
+  return '$t\n\n${mailSignature(senderName)}';
 }
 
 class _MailDraft {
