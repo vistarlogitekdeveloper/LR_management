@@ -1,7 +1,7 @@
 name: lr_management
 description: "Vistar Transport Management System (VTMS)"
 publish_to: 'none'
-version: 1.0.3+4
+version: 1.0.5+6
 
 environment:
   # Raised from ^3.11.5 so the toolchain the team actually runs is the one the
