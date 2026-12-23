@@ -6,6 +6,7 @@ import '../../../shared/models/lr_models.dart';
 import '../../../shared/widgets/searchable_field.dart';
 import '../data/trip_history.dart';
 import '../providers/tracking_providers.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// Search + period + outcome narrowing for the History tab, with a live result
 /// count. Every control filters an already-loaded list, so results land on the
@@ -24,7 +25,7 @@ class TripHistoryFilters extends ConsumerWidget {
       child: LayoutBuilder(
         builder: (context, c) {
           final compact = c.maxWidth < 700;
-          final gutter = c.maxWidth < 600 ? 12.0 : 24.0;
+          final gutter = c.maxWidth < Breakpoints.phone ? 12.0 : 24.0;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

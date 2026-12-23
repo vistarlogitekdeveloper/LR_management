@@ -14,6 +14,7 @@ import '../providers/tracking_providers.dart';
 import 'trip_history_filters.dart';
 import 'trip_metrics.dart';
 import 'tracking_common.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// Finished trips (delivered / cancelled), newest first. Tapping a row opens
 /// the same /tracking/lr/:id trail screen the live map uses, which replays the
@@ -84,7 +85,7 @@ class _TripList extends ConsumerWidget {
       );
     }
 
-    final compact = MediaQuery.sizeOf(context).width < 600;
+    final compact = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     return Scrollbar(
       child: ListView.separated(
         padding: EdgeInsets.fromLTRB(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/breakpoints.dart';
 
 enum BtnKind { primary, ghost, soft, danger }
 
@@ -62,7 +63,7 @@ class AppButton extends StatelessWidget {
     }
 
     // Phones: small buttons grow to a 44 px finger target.
-    final touch = MediaQuery.sizeOf(context).width < 600;
+    final touch = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final padding = small
         ? EdgeInsets.symmetric(horizontal: 12, vertical: touch ? 14 : 8)
         : const EdgeInsets.symmetric(horizontal: 18, vertical: 13);

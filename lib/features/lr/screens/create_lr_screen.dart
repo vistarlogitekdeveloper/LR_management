@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -12,6 +13,8 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_opener.dart';
 import '../../../core/utils/formatters.dart';
+import '../data/lr_draft_store.dart';
+import '../widgets/form_steps_bar.dart';
 import '../../../core/utils/mime_types.dart';
 import '../../../shared/models/attachment.dart';
 import '../../../shared/models/driver.dart';
@@ -200,6 +203,169 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 
   LrTemplate? _appliedTemplate;
 
+  // ---- Steps bar -----------------------------------------------------------
+
+  final _formScroll = ScrollController();
+  final _stepKeys = List.generate(7, (_) => GlobalKey());
+  int _currentStep = 0;
+
+  /// An invisible mark at the top of section [i], for the steps bar.
+  Widget _stepMarker(int i) => SizedBox(key: _stepKeys[i], height: 0);
+
+  bool _anyError(List<String> keys) => keys.any(_fieldErrors.containsKey);
+
+  List<FormStep> _steps() => [
+    FormStep(
+      'Customer',
+      done: _customerCtrl.text.trim().isNotEmpty,
+      hasError: _anyError(['customer', 'shippingNo']),
+    ),
+    FormStep(
+      'Parties',
+      done:
+          _consignor != null &&
+          _consignee != null &&
+          (_deliveryPoints != 2 || _secondConsignee != null),
+      hasError: _anyError(['consignor', 'consignee', 'secondConsignee']),
+    ),
+    FormStep(
+      'Vehicle & Route',
+      done:
+          _vehicle != null &&
+          _driver != null &&
+          _transporter != null &&
+          _route != null,
+      hasError: _anyError([
+        'vehicle',
+        'driver',
+        'transporter',
+        'route',
+        'deliveryType',
+      ]),
+    ),
+    FormStep(
+      'Invoice & Goods',
+      done: _invoices.any((i) => i.invoiceNo.text.trim().isNotEmpty),
+    ),
+    FormStep(
+      'E-Way Bill',
+      optional: true,
+      done: _ewbCtrl.text.trim().isNotEmpty,
+    ),
+    FormStep(
+      'Attachments',
+      optional: true,
+      done: _newFiles.isNotEmpty || _existingAttachments.isNotEmpty,
+    ),
+    FormStep(
+      'Freight & Payment',
+      done: _freightCtrl.text.trim().isNotEmpty && _payType != null,
+      hasError: _anyError([
+        'freight',
+        'payType',
+        'expressDriver',
+        'extraPointDriver',
+      ]),
+    ),
+  ];
+
+  void _goToStep(int i) {
+    final ctx = _stepKeys[i].currentContext;
+    if (ctx == null) return;
+    setState(() => _currentStep = i);
+    Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  /// The section at the top of the form now: the last one whose mark has
+  /// scrolled past a line a little below the top. Also refreshes the ticks,
+  /// since the user is filling the form as they scroll.
+  void _onFormScroll() {
+    final viewport = _formScroll.position.context.storageContext
+        .findRenderObject();
+    if (viewport is! RenderBox) return;
+    final top = viewport.localToGlobal(Offset.zero).dy + 120;
+    var current = 0;
+    for (var i = 0; i < _stepKeys.length; i++) {
+      final box = _stepKeys[i].currentContext?.findRenderObject();
+      if (box is RenderBox && box.localToGlobal(Offset.zero).dy <= top) {
+        current = i;
+      }
+    }
+    // At the very bottom the last short section can never reach the line.
+    if (_formScroll.position.extentAfter < 4) current = _stepKeys.length - 1;
+    if (current != _currentStep) setState(() => _currentStep = current);
+  }
+
+  // ---- Draft kept on this device (new LRs only) ---------------------------
+
+  LrDraftStore? _draftStore;
+
+  /// A draft found when the form opened, offered until restored or discarded.
+  LrDraft? _offeredDraft;
+  Timer? _draftTimer;
+  String? _lastDraftFingerprint;
+
+  Future<void> _offerDraft() async {
+    final uid = ref.read(currentUserProvider)?.id;
+    if (_isEdit || uid == null || uid.isEmpty) return;
+    _draftStore = LrDraftStore(uid);
+    final d = await _draftStore!.load();
+    if (mounted && d != null) setState(() => _offeredDraft = d);
+    _draftTimer = Timer.periodic(
+      const Duration(seconds: 4),
+      (_) => _keepDraft(),
+    );
+  }
+
+  /// Saves the form as the draft when it changed; drops the draft when the
+  /// form is back to how it started.
+  void _keepDraft() {
+    final store = _draftStore;
+    if (store == null || _leaving || _baseline == null || !mounted) return;
+    final fp = _fingerprint();
+    if (fp == _lastDraftFingerprint) return;
+    _lastDraftFingerprint = fp;
+    if (fp == _baseline) {
+      store.clear();
+    } else {
+      store.save(
+        LrDraft(
+          savedAt: DateTime.now(),
+          form: _formSnapshot(),
+          lrDate: _lrDate,
+        ),
+      );
+    }
+  }
+
+  void _restoreDraft() {
+    final d = _offeredDraft;
+    if (d == null) return;
+    // What the form looked like before, so leaving afterwards still asks.
+    _baseline ??= _fingerprint();
+    _applySnapshot(d.form);
+    setState(() {
+      if (d.lrDate != null) _lrDate = d.lrDate;
+      _offeredDraft = null;
+    });
+    _showResult('Draft restored. Attachments are not kept in drafts.');
+  }
+
+  void _discardDraft() {
+    setState(() => _offeredDraft = null);
+    _draftStore?.clear();
+  }
+
+  /// The form was saved or the user chose to leave: the draft is done with.
+  void _dropDraft() {
+    _draftTimer?.cancel();
+    _draftStore?.clear();
+  }
+
   List<Attachment> _existingAttachments = [];
   final List<PlatformFile> _newFiles = [];
 
@@ -207,6 +373,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   void initState() {
     super.initState();
     _isEdit = widget.editId != null;
+    _formScroll.addListener(_onFormScroll);
     _leaveGuard = ref.read(leaveGuardProvider.notifier);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _leaveGuard.state = _confirmLeave;
@@ -248,7 +415,10 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   Future<bool> _confirmLeave() async {
     if (!mounted || !_dirty) return true;
     final leave = await confirmDiscard(context, what: 'LR');
-    if (leave) _leaving = true;
+    if (leave) {
+      _leaving = true;
+      _dropDraft();
+    }
     return leave;
   }
 
@@ -442,10 +612,19 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       _ewbLoad = null;
     }
     if (mounted) setState(() => _loading = false);
+    if (mounted) await _offerDraft();
   }
 
   @override
   void dispose() {
+    _formScroll.dispose();
+    _draftTimer?.cancel();
+    // Catch the last few seconds of typing before the screen goes.
+    if (!_leaving) {
+      try {
+        _keepDraft();
+      } catch (_) {} // the 4-second save already has nearly all of it
+    }
     final guard = _leaveGuard;
     final mine = _confirmLeave;
     // Not during the tree teardown itself: clear on the next microtask.
@@ -1157,7 +1336,13 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   Future<RouteMaster?> _addRouteInline() => RouteFormDialog.show(context);
 
   void _applyTemplate(LrTemplate t) {
-    final p = t.payload;
+    setState(() => _appliedTemplate = t);
+    _applySnapshot(t.payload);
+    _showResult('Template "${t.title}" applied');
+  }
+
+  /// Fill the form from a snapshot (a template's payload or a saved draft).
+  void _applySnapshot(Map<String, dynamic> p) {
     final parties = ref.read(partiesProvider);
     final vehicles = ref.read(vehiclesProvider);
     final transporters = ref.read(transportersProvider);
@@ -1167,7 +1352,6 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     String text(String key) => (p[key] ?? '').toString();
 
     setState(() {
-      _appliedTemplate = t;
       _customerCtrl.text = text('customer_name');
       _orderNoCtrl.text = text('order_no');
       _consignor = _byId(parties, p['consignor_id'], (c) => c.id) ?? _consignor;
@@ -1223,7 +1407,6 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       _mathadiCtrl.text = text('mathadi');
       _remarksCtrl.text = text('remarks');
     });
-    _showResult('Template "${t.title}" applied');
   }
 
   Future<void> _saveAsTemplate() async {
@@ -1762,6 +1945,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       );
     }
     _leaving = true;
+    _dropDraft();
     context.go('/lrs/${result.id}');
   }
 
@@ -1925,13 +2109,36 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
             if (_loading)
               const Expanded(child: PageSkeleton(cards: 5, height: 140))
             else
+              // Rebuilt as the typed-in fields change, so the ticks keep up
+              // (picked fields already rebuild the whole form).
+              ListenableBuilder(
+                listenable: Listenable.merge([
+                  _customerCtrl,
+                  _ewbCtrl,
+                  _freightCtrl,
+                  for (final inv in _invoices) inv.invoiceNo,
+                ]),
+                builder: (context, _) => FormStepsBar(
+                  steps: _steps(),
+                  current: _currentStep,
+                  onTap: _goToStep,
+                ),
+              ),
+            if (!_loading)
               Expanded(
                 child: SingleChildScrollView(
+                  controller: _formScroll,
                   // Tighter padding on phones to reclaim horizontal space.
                   padding: AppSpacing.pageInsets(context),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (_offeredDraft case final d?)
+                        _DraftBanner(
+                          savedAt: d.savedAt,
+                          onRestore: _restoreDraft,
+                          onDiscard: _discardDraft,
+                        ),
                       LrNumberBanner(
                         isEdit: _isEdit,
                         number: previewNumber,
@@ -1952,8 +2159,10 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                       const SizedBox(height: 16),
                       _templateBar(),
                       const SizedBox(height: 20),
+                      _stepMarker(0),
                       _customerCard(),
                       const SizedBox(height: 20),
+                      _stepMarker(1),
                       AppCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2042,6 +2251,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
+                      _stepMarker(2),
                       AppCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2197,8 +2407,10 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
+                      _stepMarker(3),
                       _invoiceGoodsCard(packageTypes),
                       const SizedBox(height: 20),
+                      _stepMarker(4),
                       AppCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2235,8 +2447,10 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
+                      _stepMarker(5),
                       _attachmentsCard(),
                       const SizedBox(height: 20),
+                      _stepMarker(6),
                       AppCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3324,6 +3538,67 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               fontWeight: emphasis ? FontWeight.w800 : FontWeight.w700,
               fontSize: 14,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "You have an unsaved LR" offer at the top of Create LR.
+class _DraftBanner extends StatelessWidget {
+  final DateTime savedAt;
+  final VoidCallback onRestore;
+  final VoidCallback onDiscard;
+  const _DraftBanner({
+    required this.savedAt,
+    required this.onRestore,
+    required this.onDiscard,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4E5),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.orange.withValues(alpha: 0.45)),
+      ),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 12,
+        runSpacing: 6,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.restore_outlined, color: AppColors.plum),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  'You have an LR you did not save, from ${formatDateTime(savedAt)}.',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(onPressed: onDiscard, child: const Text('Discard')),
+              const SizedBox(width: 4),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: AppColors.plum),
+                onPressed: onRestore,
+                child: const Text('Restore it'),
+              ),
+            ],
           ),
         ],
       ),

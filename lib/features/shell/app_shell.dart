@@ -7,6 +7,8 @@ import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/brand_logo.dart';
 import 'widgets/app_sidebar.dart';
 import 'widgets/app_topbar.dart';
+import 'widgets/phone_nav_bar.dart';
+import '../../core/theme/breakpoints.dart';
 
 /// Chrome around the routed content: sidebar (or drawer on mobile), topbar,
 /// and a hairline progress bar over the top edge of the content area.
@@ -24,7 +26,8 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final location = GoRouterState.of(context).uri.toString();
     final width = MediaQuery.sizeOf(context).width;
-    final isWide = width >= 1100;
+    final isWide = width >= Breakpoints.wide;
+    final isPhone = width < Breakpoints.phone;
 
     return Scaffold(
       backgroundColor: AppColors.mist,
@@ -48,6 +51,9 @@ class AppShell extends ConsumerWidget {
               titleSpacing: 0,
               title: const ShellBarTitle(fallback: BrandLogo(height: 30)),
             ),
+      // Phones: the main pages one tap away at the bottom; "More" opens the
+      // full menu.
+      bottomNavigationBar: isPhone ? PhoneNavBar(location: location) : null,
       body: Row(
         children: [
           if (isWide) AppSidebar(currentLocation: location),

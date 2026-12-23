@@ -9,6 +9,7 @@ import '../../shell/widgets/app_topbar.dart';
 import '../../../core/utils/debouncer.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/table_scroll.dart';
+import '../../../core/theme/breakpoints.dart';
 
 class MasterRow {
   final String id;
@@ -109,7 +110,7 @@ class _MasterPageState extends State<MasterPage> {
         ? filtered
         : sortMasterRows(filtered, sortCol, _ascending);
 
-    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final pad = AppSpacing.page(context);
 
     return Scaffold(

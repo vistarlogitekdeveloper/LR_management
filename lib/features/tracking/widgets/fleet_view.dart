@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -13,6 +14,7 @@ import '../data/signal_freshness.dart';
 import '../data/trip_eta.dart';
 import 'halt_widgets.dart';
 import 'tracking_common.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// Fleet map + the side list of every actively-tracked vehicle. Tapping either
 /// a marker or a tile opens that vehicle's trail at /tracking/lr/:id.
@@ -39,6 +41,11 @@ class FleetView extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, c) {
+        // Phones: the map fills the space and the truck list is a panel
+        // dragged up over it, instead of map and list each getting half.
+        if (c.maxWidth < Breakpoints.phone) {
+          return _MapWithSheet(map: map, vehicles: vehicles, empty: empty);
+        }
         if (c.maxWidth >= 1000) {
           return Row(
             children: [
@@ -74,8 +81,60 @@ class _FleetMap extends StatefulWidget {
   State<_FleetMap> createState() => _FleetMapState();
 }
 
-class _FleetMapState extends State<_FleetMap> {
+class _FleetMapState extends State<_FleetMap>
+    with SingleTickerProviderStateMixin {
   final _map = MapController();
+
+  /// Where each truck was drawn before the latest refresh; pins glide from
+  /// there to the new fix over a second instead of jumping.
+  final Map<String, LatLng> _from = {};
+  late final AnimationController _glide = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 1),
+    value: 1,
+  );
+
+  static LatLng _at(FleetVehicle v) => LatLng(v.location!.lat, v.location!.lng);
+
+  @override
+  void didUpdateWidget(covariant _FleetMap old) {
+    super.didUpdateWidget(old);
+    if (identical(old.vehicles, widget.vehicles)) return;
+    // Start from where each pin is on screen now (mid-glide included).
+    final t = Curves.easeInOut.transform(_glide.value);
+    final drawn = <String, LatLng>{
+      for (final v in old.vehicles) v.lrId: _drawnAt(v, t),
+    };
+    _from
+      ..clear()
+      ..addAll(drawn);
+    final moved = widget.vehicles.any((v) {
+      final p = _from[v.lrId];
+      return p != null && p != _at(v);
+    });
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (moved && !reduce) {
+      _glide.forward(from: 0);
+    } else {
+      _glide.value = 1;
+    }
+  }
+
+  LatLng _drawnAt(FleetVehicle v, double t) {
+    final to = _at(v);
+    final from = _from[v.lrId];
+    if (from == null || t >= 1) return to;
+    return LatLng(
+      from.latitude + (to.latitude - from.latitude) * t,
+      from.longitude + (to.longitude - from.longitude) * t,
+    );
+  }
+
+  @override
+  void dispose() {
+    _glide.dispose();
+    super.dispose();
+  }
 
   /// Zoom the pins were grouped at; regrouped only when it moves a notch, not
   /// on every pan.
@@ -124,7 +183,9 @@ class _FleetMapState extends State<_FleetMap> {
           options: MapOptions(
             initialCenter: points.isNotEmpty ? points.first : india,
             initialZoom: points.isEmpty ? 5 : 7,
-            initialCameraFit: points.length > 1
+            // Fit only a real area: trucks all at one spot (two in the same
+            // yard) make a zero-size box, whose "fit" zoom is infinite.
+            initialCameraFit: spansArea(points)
                 ? CameraFit.bounds(
                     bounds: LatLngBounds.fromPoints(points),
                     padding: const EdgeInsets.all(48),
@@ -145,29 +206,38 @@ class _FleetMapState extends State<_FleetMap> {
               // listener left, and its error reached telemetry as an app crash.
               tileProvider: NetworkTileProvider(silenceExceptions: true),
             ),
-            MarkerLayer(
-              markers: [
-                for (final c in clusters)
-                  if (c.members.length > 1)
-                    Marker(
-                      point: c.center,
-                      width: 48,
-                      height: 48,
-                      child: GestureDetector(
-                        onTap: () => _zoomInto(c),
-                        child: Tooltip(
-                          message:
-                              '${c.members.length} trucks here · tap to zoom in',
-                          child: _ClusterPin(
-                            count: c.members.length,
-                            color: pinFill(c.worst),
+            AnimatedBuilder(
+              animation: _glide,
+              builder: (context, _) => MarkerLayer(
+                markers: [
+                  for (final c in clusters)
+                    if (c.members.length > 1)
+                      Marker(
+                        point: c.center,
+                        width: 48,
+                        height: 48,
+                        child: GestureDetector(
+                          onTap: () => _zoomInto(c),
+                          child: Tooltip(
+                            message:
+                                '${c.members.length} trucks here · tap to zoom in',
+                            child: _ClusterPin(
+                              count: c.members.length,
+                              color: pinFill(c.worst),
+                            ),
                           ),
                         ),
+                      )
+                    else
+                      _truckMarker(
+                        c.members.single,
+                        _drawnAt(
+                          c.members.single,
+                          Curves.easeInOut.transform(_glide.value),
+                        ),
                       ),
-                    )
-                  else
-                    _truckMarker(c.members.single),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -187,31 +257,52 @@ class _FleetMapState extends State<_FleetMap> {
               ),
             ),
           ),
-        const Positioned(
-          bottom: 2,
-          right: 2,
-          child: ColoredBox(
-            color: Color(0xCCFFFFFF),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-              child: Text(
-                '© OpenStreetMap',
-                style: TextStyle(fontSize: 9, color: AppColors.slate),
-              ),
-            ),
-          ),
-        ),
-        // Full legend on a tall map; a small chip on a short one (phones),
-        // where the full one would hide the pins.
+        // On a phone the truck panel covers the bottom of the map, so the
+        // credit and the legend chip move to the top right there.
         Positioned.fill(
           child: LayoutBuilder(
-            builder: (context, box) => Align(
-              alignment: Alignment.bottomLeft,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: MapLegend(compact: box.maxHeight < 260),
-              ),
-            ),
+            builder: (context, box) {
+              final phone = box.maxWidth < Breakpoints.phone;
+              const credit = ColoredBox(
+                color: Color(0xCCFFFFFF),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  child: Text(
+                    '© OpenStreetMap',
+                    style: TextStyle(fontSize: 9, color: AppColors.slate),
+                  ),
+                ),
+              );
+              if (phone) {
+                return const Align(
+                  alignment: Alignment.topRight,
+                  child: Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        MapLegend(compact: true),
+                        SizedBox(height: 4),
+                        credit,
+                      ],
+                    ),
+                  ),
+                );
+              }
+              return Stack(
+                children: [
+                  const Positioned(bottom: 2, right: 2, child: credit),
+                  Align(
+                    alignment: Alignment.bottomLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: MapLegend(compact: box.maxHeight < 260),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
         if (points.isEmpty)
@@ -225,8 +316,8 @@ class _FleetMapState extends State<_FleetMap> {
     );
   }
 
-  Marker _truckMarker(FleetVehicle v) => Marker(
-    point: LatLng(v.location!.lat, v.location!.lng),
+  Marker _truckMarker(FleetVehicle v, LatLng at) => Marker(
+    point: at,
     width: 44,
     height: 44,
     child: GestureDetector(
@@ -248,6 +339,13 @@ class _FleetMapState extends State<_FleetMap> {
       ),
     ),
   );
+}
+
+/// More than one distinct position, so fitting them all makes sense.
+bool spansArea(List<LatLng> points) {
+  if (points.length < 2) return false;
+  final b = LatLngBounds.fromPoints(points);
+  return (b.north - b.south).abs() > 1e-4 || (b.east - b.west).abs() > 1e-4;
 }
 
 /// Pin fill: red when halted too long, plum while awaiting a first fix,
@@ -437,6 +535,143 @@ class _TruckPin extends StatelessWidget {
   }
 }
 
+/// Phone layout: full-size map, truck list in a drag-up panel. It starts
+/// low enough to show the map and the first truck, and pulls up to fill the
+/// screen.
+class _MapWithSheet extends StatefulWidget {
+  final Widget map;
+  final List<FleetVehicle> vehicles;
+  final Widget? empty;
+  const _MapWithSheet({required this.map, required this.vehicles, this.empty});
+
+  @override
+  State<_MapWithSheet> createState() => _MapWithSheetState();
+}
+
+class _MapWithSheetState extends State<_MapWithSheet> {
+  static const _half = 0.38, _full = 0.92;
+  final _sheet = DraggableScrollableController();
+
+  @override
+  void dispose() {
+    _sheet.dispose();
+    super.dispose();
+  }
+
+  /// Tapping the handle opens the list, or brings it back to half.
+  void _toggle() {
+    if (!_sheet.isAttached) return;
+    final open = _sheet.size > (_half + _full) / 2;
+    _sheet.animateTo(
+      open ? _half : _full,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vehicles = widget.vehicles;
+    final empty = widget.empty;
+    return Stack(
+      children: [
+        Positioned.fill(child: widget.map),
+        DraggableScrollableSheet(
+          controller: _sheet,
+          initialChildSize: _half,
+          minChildSize: 0.14,
+          maxChildSize: _full,
+          snap: true,
+          snapSizes: const [_half],
+          builder: (context, controller) => DecoratedBox(
+            decoration: const BoxDecoration(
+              color: AppColors.mist,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 10,
+                  offset: Offset(0, -2),
+                ),
+              ],
+            ),
+            // One list holds the grab handle and the trucks, so dragging
+            // either moves the panel and then scrolls.
+            // A mouse can drag it too (web lists ignore mouse drags by
+            // default), for a narrow browser window on a computer.
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(
+                context,
+              ).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+              child: ListView(
+                controller: controller,
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                children: [
+                  InkWell(
+                    onTap: _toggle,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: AppColors.line,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${vehicles.length} '
+                            '${vehicles.length == 1 ? 'truck' : 'trucks'} · drag up or tap for the list',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.slate,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (vehicles.isEmpty)
+                    empty ?? const _NoVehicles()
+                  else
+                    for (final v in locatedFirst(vehicles)) ...[
+                      _VehicleTile(v: v),
+                      const SizedBox(height: 6),
+                    ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Located vehicles first, then the rest (awaiting first fix / consent).
+/// A stable split, so the newest-fix-first order filterFleet gave survives.
+List<FleetVehicle> locatedFirst(List<FleetVehicle> vehicles) => [
+  ...vehicles.where((v) => v.location != null),
+  ...vehicles.where((v) => v.location == null),
+];
+
+class _NoVehicles extends StatelessWidget {
+  const _NoVehicles();
+
+  @override
+  Widget build(BuildContext context) => const TrackingEmptyState(
+    icon: Icons.local_shipping_outlined,
+    title: 'No vehicles on the road',
+    message:
+        'Tracking starts when an LR is created for a driver whose SIM '
+        'consent is approved. Finished trips are on the History tab.',
+  );
+}
+
 class _FleetList extends StatelessWidget {
   final List<FleetVehicle> vehicles;
   final Widget? empty;
@@ -444,22 +679,8 @@ class _FleetList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (vehicles.isEmpty) {
-      return empty ??
-          const TrackingEmptyState(
-            icon: Icons.local_shipping_outlined,
-            title: 'No vehicles on the road',
-            message:
-                'Tracking starts when an LR is created for a driver whose SIM '
-                'consent is approved. Finished trips are on the History tab.',
-          );
-    }
-    // Located vehicles first, then the rest (awaiting first fix / consent).
-    // A stable sort, so the newest-fix-first order filterFleet gave survives.
-    final sorted = [
-      ...vehicles.where((v) => v.location != null),
-      ...vehicles.where((v) => v.location == null),
-    ];
+    if (vehicles.isEmpty) return empty ?? const _NoVehicles();
+    final sorted = locatedFirst(vehicles);
     return ListView.separated(
       padding: const EdgeInsets.all(10),
       itemCount: sorted.length,

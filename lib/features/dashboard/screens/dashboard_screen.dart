@@ -19,6 +19,7 @@ import '../../shell/widgets/app_topbar.dart';
 import '../data/local_dashboard_metrics.dart';
 import '../models/role_flow.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/breakpoints.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -129,7 +130,9 @@ class DashboardScreen extends ConsumerWidget {
                                   : c.maxWidth < 480
                                   ? 2
                                   : 4;
-                              final spacing = c.maxWidth < 600 ? 8.0 : 12.0;
+                              final spacing = c.maxWidth < Breakpoints.phone
+                                  ? 8.0
+                                  : 12.0;
                               // Each tile drills into the matching filtered view. The
                               // LR-list filter is reset to only the relevant criterion
                               // so the destination shows exactly what the tile counts.
@@ -383,7 +386,7 @@ class _RoleFlowStrip extends StatelessWidget {
             builder: (context, c) {
               // Compact step cards in one equal-width row at every width
               // (chevrons between on wider screens) — minimal vertical space.
-              final wide = c.maxWidth >= 600;
+              final wide = c.maxWidth >= Breakpoints.phone;
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [

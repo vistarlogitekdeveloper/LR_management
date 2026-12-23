@@ -12,6 +12,7 @@ import '../providers/ewb_providers.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/table_scroll.dart';
+import '../../../core/theme/breakpoints.dart';
 
 class EwbScreen extends ConsumerStatefulWidget {
   const EwbScreen({super.key});
@@ -66,7 +67,7 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
   Widget build(BuildContext context) {
     final ewbAsync = ref.watch(ewbListProvider);
     final now = DateTime.now();
-    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final cardPad = isMobile
         ? const EdgeInsets.all(12)
         : const EdgeInsets.all(20);

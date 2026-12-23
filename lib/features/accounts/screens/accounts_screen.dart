@@ -26,6 +26,7 @@ import '../data/bulk_payment.dart';
 import '../widgets/bulk_payment_bar.dart';
 import '../../../core/utils/debouncer.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/breakpoints.dart';
 
 enum _PayFilter {
   all,
@@ -299,7 +300,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
     final countAdvancePaid = kpis.countAdvancePaid;
     final countFullyPaid = kpis.countFullyPaid;
 
-    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
 
     if (kAccPerfLog) {
       swTotal!.stop();
@@ -322,7 +323,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                 children: [
                   LayoutBuilder(
                     builder: (context, c) {
-                      final mobile = c.maxWidth < 600;
+                      final mobile = c.maxWidth < Breakpoints.phone;
                       // Up to 5 tiles (2 money totals — hidden without
                       // VIEW_TRANSPORTER_RATE — + 3 status counts): all in a row
                       // on wide screens, 3-up on tablets, 2-up on phones.
@@ -810,7 +811,7 @@ class _LrPaymentsListState extends ConsumerState<_LrPaymentsList> {
     final showLoadMore = !full && _visible >= _maxVisible;
     // Screen-width flag drives each card's padding; measured once here instead
     // of by a MediaQuery lookup inside every card.
-    final mobile = MediaQuery.sizeOf(context).width < 600;
+    final mobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     return LayoutBuilder(
       builder: (context, constraints) {
         // Every card stretches to the full list width, so the wide/narrow
@@ -868,7 +869,7 @@ class _LrPaymentCard extends ConsumerWidget {
   final Transporter? transporter;
   // Layout decisions are resolved once by the parent list and passed down, so
   // each card avoids a MediaQuery lookup and a LayoutBuilder of its own:
-  //   mobile — screen width < 600 (drives padding), same for every card.
+  //   mobile — screen width < Breakpoints.phone (drives padding), same for every card.
   //   wide   — the card's content width clears the 720px breakpoint (Row vs
   //            Column). Every card stretches to the same width, so this is
   //            identical across the list.

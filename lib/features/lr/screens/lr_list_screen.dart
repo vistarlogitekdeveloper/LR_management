@@ -23,6 +23,7 @@ import '../widgets/balance_request.dart';
 import '../../../core/utils/debouncer.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/table_scroll.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// Confirm + delete an LR from the list. Calls the same notifier.remove ->
 /// DELETE /lrs/:id used by the detail screen; the list refreshes from state.
@@ -107,7 +108,7 @@ class LrListScreen extends ConsumerWidget {
         (user?.canCreateLr ?? false) ||
         (user?.canEditLr ?? false) ||
         (user?.canAdmin ?? false);
-    final mobile = MediaQuery.sizeOf(context).width < 600;
+    final mobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
 
     return Scaffold(
       backgroundColor: AppColors.mist,
@@ -192,7 +193,7 @@ class _FilterBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return LayoutBuilder(
       builder: (context, c) {
-        final mobile = c.maxWidth < 600;
+        final mobile = c.maxWidth < Breakpoints.phone;
         final fieldStyle = TextStyle(
           fontSize: mobile ? 13 : 14,
           color: AppColors.ink,

@@ -10,6 +10,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/formatters.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -21,6 +22,7 @@ import '../data/route_planner.dart';
 import '../data/tracking_action.dart';
 import '../data/tracking_repository.dart';
 import '../data/trip_eta.dart';
+import '../data/trip_replay.dart';
 import '../providers/tracking_providers.dart';
 import '../widgets/change_driver_dialog.dart';
 import '../widgets/driver_history.dart';
@@ -551,7 +553,7 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final map = _TrailMap(t: t);
+    final map = _ReplayableTrailMap(t: t);
     final panel = _Panel(
       t: t,
       rechecking: rechecking,
@@ -595,9 +597,169 @@ class _Body extends StatelessWidget {
   }
 }
 
+/// The trail map plus "Replay trip": plays the truck along its recorded
+/// fixes with a time slider, the halts still marked on the map.
+class _ReplayableTrailMap extends StatefulWidget {
+  final LrTracking t;
+  const _ReplayableTrailMap({required this.t});
+
+  @override
+  State<_ReplayableTrailMap> createState() => _ReplayableTrailMapState();
+}
+
+class _ReplayableTrailMapState extends State<_ReplayableTrailMap>
+    with SingleTickerProviderStateMixin {
+  /// A whole trip plays in 20 s, however long it took.
+  late final AnimationController _play = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 20),
+  );
+  bool _on = false;
+
+  List<TrackPoint> get _pts => replayable(
+    widget.t.history.where((p) => _TrailMap._inRange(p.lat, p.lng)).toList(),
+  );
+
+  @override
+  void dispose() {
+    _play.dispose();
+    super.dispose();
+  }
+
+  void _start() {
+    setState(() => _on = true);
+    _play.forward(from: 0);
+  }
+
+  void _toggle() {
+    if (_play.isAnimating) {
+      _play.stop();
+    } else {
+      _play.forward(from: _play.value >= 1 ? 0 : _play.value);
+    }
+    setState(() {});
+  }
+
+  void _close() {
+    _play.stop();
+    setState(() => _on = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pts = _pts;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: AnimatedBuilder(
+            animation: _play,
+            builder: (context, _) => _TrailMap(
+              t: widget.t,
+              replay: _on ? replayAt(pts, _play.value) : null,
+            ),
+          ),
+        ),
+        if (pts.length >= 2 && !_on)
+          Positioned(
+            left: 8,
+            bottom: 20,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.plum),
+              onPressed: _start,
+              icon: const Icon(Icons.play_arrow_outlined, size: 20),
+              label: const Text('Replay trip'),
+            ),
+          ),
+        if (_on)
+          Positioned(
+            left: 8,
+            right: 8,
+            bottom: 16,
+            child: AnimatedBuilder(
+              animation: _play,
+              builder: (context, _) {
+                final f = replayAt(pts, _play.value);
+                if (f == null) return const SizedBox.shrink();
+                final place = (f.nearest.city ?? '').isNotEmpty
+                    ? ' · ${f.nearest.city}'
+                    : '';
+                return Material(
+                  color: AppColors.white,
+                  elevation: 6,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: _play.isAnimating ? 'Pause' : 'Play',
+                          onPressed: _toggle,
+                          icon: Icon(
+                            _play.isAnimating
+                                ? Icons.pause_outlined
+                                : Icons.play_arrow_outlined,
+                            color: AppColors.plum,
+                          ),
+                        ),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(left: 12),
+                                child: Text(
+                                  '${formatDateTime(f.time)}$place',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                              ),
+                              SliderTheme(
+                                data: SliderTheme.of(context).copyWith(
+                                  trackHeight: 3,
+                                  overlayShape: SliderComponentShape.noOverlay,
+                                ),
+                                child: Slider(
+                                  value: _play.value,
+                                  activeColor: AppColors.orange,
+                                  onChanged: (v) {
+                                    _play.stop();
+                                    _play.value = v;
+                                    setState(() {});
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Close replay',
+                          onPressed: _close,
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _TrailMap extends StatelessWidget {
   final LrTracking t;
-  const _TrailMap({required this.t});
+
+  /// While replaying: where the truck was, and the trail up to then.
+  final ReplayFrame? replay;
+  const _TrailMap({required this.t, this.replay});
 
   static const routeBlue = Color(0xFF2563EB);
 
@@ -761,6 +923,19 @@ class _TrailMap extends StatelessWidget {
                   ),
                 ],
               ),
+            // Replay: the trail driven so far, in orange over the full trail.
+            if (replay case final r? when r.driven.length > 1)
+              PolylineLayer(
+                polylines: [
+                  Polyline(
+                    points: r.driven,
+                    strokeWidth: 6,
+                    color: AppColors.orange,
+                    borderStrokeWidth: 2,
+                    borderColor: Colors.white,
+                  ),
+                ],
+              ),
             MarkerLayer(
               markers: [
                 if (src != null)
@@ -805,7 +980,28 @@ class _TrailMap extends StatelessWidget {
                         child: HaltPin(index: i + 1, halt: h),
                       ),
                     ),
-                if (cur != null)
+                if (replay case final r?)
+                  Marker(
+                    point: r.at,
+                    width: 40,
+                    height: 40,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.orange,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 3),
+                        boxShadow: const [
+                          BoxShadow(color: Color(0x40000000), blurRadius: 5),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.local_shipping_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                if (cur != null && replay == null)
                   Marker(
                     point: cur,
                     width: 56,
