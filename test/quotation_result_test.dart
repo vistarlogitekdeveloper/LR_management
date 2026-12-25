@@ -29,6 +29,10 @@ Quotation _won() => Quotation.fromJson({
       'createdBy': {'name': 'Yash Thikekar'},
     },
   ],
+  'lines': [
+    {'from_city': 'Chakan', 'to_city': 'Hosur', 'rate': '38500.00'},
+    {'from_city': 'Chakan', 'to_city': 'Salem', 'rate': '41000.00'},
+  ],
 });
 
 void main() {
@@ -111,9 +115,21 @@ void main() {
     final s = book.tables['Quotations']!;
     String at(String h) =>
         s.rows[1][quotationSheetHeaders.indexOf(h)]?.value.toString() ?? '';
-    expect(at('Status'), 'Won');
+    expect(at('Query Status'), 'Won');
     expect(at('Result Remark'), 'PO received for 10 trips a month');
     expect(at('Result By'), 'Shailesh Singh');
     expect(at('Result On'), isNotEmpty);
+
+    // The Rates sheet: the same status and remark on every rate row.
+    final rates = book.tables['Rates']!;
+    expect(rateSheetHeaders, isNot(contains('Route Note')));
+    expect(rates.maxRows, 3);
+    for (final row in rates.rows.skip(1)) {
+      String cell(String h) =>
+          row[rateSheetHeaders.indexOf(h)]?.value.toString() ?? '';
+      expect(cell('Query Status'), 'Won');
+      expect(cell('Result Remark'), 'PO received for 10 trips a month');
+      expect(cell('Customer Name'), at('Customer Name'));
+    }
   });
 }
