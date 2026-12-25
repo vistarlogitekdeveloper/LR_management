@@ -55,9 +55,20 @@ class LrFilterParams {
 }
 
 class LrRepository {
-  LrRepository(this._api, this._lookups);
+  LrRepository(this._api, this._lookups, {this.loadLookups});
   final ApiClient _api;
-  final Map<String, List<LookupValue>> _lookups;
+  Map<String, List<LookupValue>> _lookups;
+
+  /// The current lookups, waited for before rows are read: a repository rebuilt
+  /// when they arrive made every list that was loading start over.
+  final Future<Map<String, List<LookupValue>>> Function()? loadLookups;
+
+  /// Never throws: without lookups only some labels are blank.
+  Future<void> _lookupsReady() async {
+    try {
+      _lookups = await loadLookups?.call() ?? _lookups;
+    } catch (_) {}
+  }
 
   static const _uuid = Uuid();
 
@@ -96,6 +107,7 @@ class LrRepository {
     required int page,
     int limit = 50,
   }) async {
+    final ready = _lookupsReady();
     final res = await _api.dio.get(
       '/lrs',
       queryParameters: {...query, 'page': page, 'limit': limit},
@@ -111,6 +123,7 @@ class LrRepository {
         message: 'The server needs an update before it can show this list.',
       );
     }
+    await ready;
     return (
       rows: [
         for (final e in (body['data'] as List? ?? const []))
@@ -147,6 +160,7 @@ class LrRepository {
     List<LorryReceipt> mapRows(List<Map<String, dynamic>> raw) => raw
         .map((e) => LorryReceipt.fromJson(e, resolveLookup: _resolver))
         .toList();
+    await _lookupsReady();
     final rows = await fetchAllPages(
       _api,
       '/lrs',
@@ -179,7 +193,9 @@ class LrRepository {
   }
 
   Future<LorryReceipt> getById(String id) async {
+    final ready = _lookupsReady();
     final res = await _api.dio.get('/lrs/$id');
+    await ready;
     return LorryReceipt.fromJson(
       (res.data['data'] as Map).cast<String, dynamic>(),
       resolveLookup: _resolver,

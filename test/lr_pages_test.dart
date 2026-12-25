@@ -9,8 +9,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:lr_management/core/network/api_client.dart';
+import 'package:lr_management/core/network/api_providers.dart';
 import 'package:lr_management/core/network/token_storage.dart';
 import 'package:lr_management/features/auth/providers/auth_provider.dart';
+import 'package:lr_management/features/lookups/data/lookup_value.dart';
+import 'package:lr_management/features/lookups/providers/lookups_provider.dart';
 import 'package:lr_management/features/lr/data/lr_repository.dart';
 import 'package:lr_management/features/lr/providers/lr_pages_provider.dart';
 import 'package:lr_management/features/lr/providers/lr_providers.dart';
@@ -308,6 +311,27 @@ void main() {
     expect(server.asked.where((q) => q.containsKey('limit')), isEmpty);
   });
 
+  test('lookups arriving late do not download the full list twice', () async {
+    final server = _Server(10);
+    final lookups = Completer<Map<String, List<LookupValue>>>();
+    final api = ApiClient(_MemTokens())..dio.httpClientAdapter = server;
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        currentUserProvider.overrideWith((ref) => null),
+        lookupsProvider.overrideWith((ref) => lookups.future),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(lrListProvider, (_, _) {});
+    final load = container.read(lrListProvider.notifier).refresh();
+    lookups.complete(const {});
+    await load;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(container.read(lrListProvider), hasLength(10));
+    expect(server.asked, hasLength(1));
+  });
+
   test('dashboard cards: hidden figures stay null', () {
     final s = DashboardSummary.fromJson({
       'top_customers': [
@@ -352,6 +376,19 @@ void main() {
     await tester.tap(find.text('LR Number'));
     await tester.pumpAndSettle();
     expect((repo.asked.last.$1['sort'], repo.asked.last.$2), ('number', 1));
+
+    final box = find.byType(TextField).first;
+    await tester.enterText(box, 'abc');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(repo.asked.last.$1['q'], 'abc');
+    ProviderScope.containerOf(
+      tester.element(find.byType(LrListScreen)),
+    ).read(lrFilterProvider.notifier).state = const LrFilter(
+      status: LrStatus.delivered,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(box).controller!.text, isEmpty);
 
     await tester.ensureVisible(find.text('Load more'));
     await tester.pumpAndSettle();

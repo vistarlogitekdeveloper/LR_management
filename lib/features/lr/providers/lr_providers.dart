@@ -66,8 +66,11 @@ class LrFilter {
 }
 
 final lrRepositoryProvider = Provider<LrRepository>((ref) {
-  final lookups = ref.watch(lookupsProvider).valueOrNull ?? const {};
-  return LrRepository(ref.watch(apiClientProvider), lookups);
+  return LrRepository(
+    ref.watch(apiClientProvider),
+    const {},
+    loadLookups: () => ref.read(lookupsProvider.future),
+  );
 });
 
 /// One LR written by this app: [saved] is its new state, null when deleted.
@@ -399,7 +402,7 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
 }
 
 /// Whether this user has asked for the full LR list. Kept outside the notifier,
-/// which is rebuilt when the lookups arrive and must then load again.
+/// so one rebuilt under an open screen loads again.
 class _FullListUse {
   bool requested = false;
 }
@@ -414,9 +417,12 @@ final lrListProvider = StateNotifierProvider<LrNotifier, List<LorryReceipt>>((
 ) {
   final use = ref.watch(_fullListUseProvider);
   final changes = ref.watch(lrChangesProvider);
+  // The id and role are all it uses; the profile is read again at start-up and
+  // must not restart a download.
+  ref.watch(currentUserProvider.select((u) => (u?.id, u?.role)));
   final notifier = LrNotifier(
     ref.watch(lrRepositoryProvider),
-    ref.watch(currentUserProvider),
+    ref.read(currentUserProvider),
     onChange: (c) {
       if (!changes.isClosed) changes.add(c);
     },

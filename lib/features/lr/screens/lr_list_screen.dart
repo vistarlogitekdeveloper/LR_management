@@ -86,6 +86,13 @@ class LrListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A dashboard tile replaces the filters: the box must not keep showing a
+    // search that is no longer applied.
+    ref.listen(lrFilterProvider, (before, now) {
+      if (now.query.isEmpty && (before?.query.isNotEmpty ?? false)) {
+        _FilterBar.searchController.clear();
+      }
+    });
     final pages = ref.watch(lrPagesProvider);
     final lrs = pages.rows;
     final loading = pages.loading;
