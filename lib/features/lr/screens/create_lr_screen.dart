@@ -49,7 +49,6 @@ import '../data/lr_repository.dart';
 import '../providers/lr_providers.dart';
 import '../providers/templates_provider.dart';
 import '../utils/manual_lr_entry.dart';
-import '../utils/manual_lr_number.dart';
 import '../utils/shipping_no.dart';
 import '../widgets/delivery_points_section.dart';
 import '../widgets/lr_number_banner.dart';
@@ -1952,31 +1951,6 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   /// Best-effort preview of the number the server will assign. The real number
   /// is reserved atomically on save — this just bumps the latest LR's trailing
   /// sequence so the operator can see the likely number while filling the form.
-  String _previewLrNumber(List<LorryReceipt> all) {
-    // Manual numbers (LR/Manual/...) are not from the counter.
-    final lrs = all.where((l) => !isManualLrNumber(l.number)).toList();
-    if (lrs.isEmpty) return '';
-    int seqOf(String n) {
-      final m = RegExp(r'(\d+)\D*$').firstMatch(n);
-      return m == null ? 0 : (int.tryParse(m.group(1)!) ?? 0);
-    }
-
-    final sorted = [...lrs]
-      ..sort((a, b) {
-        final byDate = b.date.compareTo(a.date);
-        return byDate != 0
-            ? byDate
-            : seqOf(b.number).compareTo(seqOf(a.number));
-      });
-    final latest = sorted.first.number;
-    final m = RegExp(r'^(.*?)(\d+)(\D*)$').firstMatch(latest);
-    if (m == null) return '';
-    final prefix = m.group(1)!;
-    final digits = m.group(2)!;
-    final suffix = m.group(3)!;
-    final next = (int.parse(digits) + 1).toString().padLeft(digits.length, '0');
-    return '$prefix$next$suffix';
-  }
 
   // We store the picked wall-clock AS UTC so the In/Out time never shifts with
   // the viewer's timezone — so format/serialise from the raw fields, no toLocal.
@@ -2068,15 +2042,14 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     final canAddRoute = _canManageRoutes;
 
     // Preview LR number: prefer the backend-authoritative value (mirrors the
-    // real counter, incl. the auto-heal max-used bump); fall back to the local
-    // list-based guess while the API call is in flight or if it fails, so the
-    // banner is never blank.
+    // real counter, incl. the auto-heal max-used bump). Empty while it loads or
+    // if it fails: the number is given on save either way.
     final backendPreview = _isEdit ? null : ref.watch(nextLrNumberProvider);
     final previewNumber = _isEdit
         ? (_editing?.number ?? '')
         : ((backendPreview?.asData?.value.isNotEmpty ?? false)
               ? backendPreview!.asData!.value
-              : _previewLrNumber(ref.watch(lrListProvider)));
+              : '');
 
     final scaffold = Scaffold(
       backgroundColor: AppColors.mist,

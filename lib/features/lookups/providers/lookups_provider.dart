@@ -26,8 +26,8 @@ final lookupsRepositoryProvider = Provider<LookupsRepository>(
 final lookupsProvider = FutureProvider<Map<String, List<LookupValue>>>((
   ref,
 ) async {
-  final user = ref.watch(currentUserProvider);
-  if (user == null) return const {};
+  final userId = ref.watch(currentUserProvider.select((u) => u?.id));
+  if (userId == null) return const {};
   return ref.watch(lookupsRepositoryProvider).fetch(lookupCategories);
 });
 

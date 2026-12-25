@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/network/paginate.dart';
 import '../../../features/lookups/data/lookup_value.dart';
 import '../../../shared/models/lr_models.dart';
@@ -54,9 +55,20 @@ class LrFilterParams {
 }
 
 class LrRepository {
-  LrRepository(this._api, this._lookups);
+  LrRepository(this._api, this._lookups, {this.loadLookups});
   final ApiClient _api;
-  final Map<String, List<LookupValue>> _lookups;
+  Map<String, List<LookupValue>> _lookups;
+
+  /// The current lookups, waited for before rows are read: a repository rebuilt
+  /// when they arrive made every list that was loading start over.
+  final Future<Map<String, List<LookupValue>>> Function()? loadLookups;
+
+  /// Never throws: without lookups only some labels are blank.
+  Future<void> _lookupsReady() async {
+    try {
+      _lookups = await loadLookups?.call() ?? _lookups;
+    } catch (_) {}
+  }
 
   static const _uuid = Uuid();
 
@@ -88,6 +100,51 @@ class LrRepository {
     extra: const {kNoRetryExtra: true},
   );
 
+  /// One page of `GET /lrs?page=`: the server searches, filters and sorts
+  /// ([query], see lrPageQuery) and says how many LRs match in all.
+  Future<({List<LorryReceipt> rows, int total})> page({
+    Map<String, dynamic> query = const {},
+    required int page,
+    int limit = 50,
+  }) async {
+    final ready = _lookupsReady();
+    final res = await _api.dio.get(
+      '/lrs',
+      queryParameters: {...query, 'page': page, 'limit': limit},
+    );
+    final body = res.data as Map;
+    final total = (body['meta'] as Map?)?['total'];
+    if (total is! num) {
+      // A server without paging ignores `page` and the filters: its rows would
+      // look like an answer and be wrong.
+      throw ApiException(
+        status: 501,
+        code: 'LR_PAGING_UNSUPPORTED',
+        message: 'The server needs an update before it can show this list.',
+      );
+    }
+    await ready;
+    return (
+      rows: [
+        for (final e in (body['data'] as List? ?? const []))
+          LorryReceipt.fromJson(
+            (e as Map).cast<String, dynamic>(),
+            resolveLookup: _resolver,
+          ),
+      ],
+      total: total.toInt(),
+    );
+  }
+
+  /// The regions the user has LRs in (GET /lrs/regions).
+  Future<List<({String id, String name})>> regions() async {
+    final res = await _api.dio.get('/lrs/regions');
+    return [
+      for (final e in (res.data['data'] as List? ?? const []))
+        if (e is Map) (id: '${e['id']}', name: '${e['name'] ?? ''}'),
+    ];
+  }
+
   /// Loads all LRs. A small FIRST page (100) paints the list almost instantly;
   /// the rest arrive in a single large page (backend allows up to 1000/page for
   /// /lrs). [onPage] fires with each page's parsed rows as it lands so the list
@@ -103,6 +160,7 @@ class LrRepository {
     List<LorryReceipt> mapRows(List<Map<String, dynamic>> raw) => raw
         .map((e) => LorryReceipt.fromJson(e, resolveLookup: _resolver))
         .toList();
+    await _lookupsReady();
     final rows = await fetchAllPages(
       _api,
       '/lrs',
@@ -135,7 +193,9 @@ class LrRepository {
   }
 
   Future<LorryReceipt> getById(String id) async {
+    final ready = _lookupsReady();
     final res = await _api.dio.get('/lrs/$id');
+    await ready;
     return LorryReceipt.fromJson(
       (res.data['data'] as Map).cast<String, dynamic>(),
       resolveLookup: _resolver,

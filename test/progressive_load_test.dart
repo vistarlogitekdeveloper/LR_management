@@ -152,6 +152,7 @@ void main() {
       );
       final repo = LrRepository(_client(adapter), const {});
       final notifier = LrNotifier(repo, null);
+      unawaited(notifier.refresh());
 
       // Record every list length the notifier emits, and complete once the full
       // set (150) lands. Deterministic — no arbitrary delays to race: the notifier
@@ -190,9 +191,9 @@ void main() {
         page2: _rows('b', 50),
       );
       final repo = LrRepository(_client(adapter), const {});
-      final notifier = LrNotifier(repo, null); // constructor fires refresh #1
-      // A second refresh right away simulates RefreshGate's on-entry fetch racing
-      // the constructor's initial load on first mount.
+      final notifier = LrNotifier(repo, null);
+      unawaited(notifier.refresh()); // refresh #1
+      // A second one right away, as when two screens ask at once.
       final second = notifier.refresh();
       final done = Completer<void>();
       notifier.addListener((s) {
@@ -212,7 +213,8 @@ void main() {
       page2: _rows('b', 50),
     );
     final repo = LrRepository(_client(adapter), const {});
-    final notifier = LrNotifier(repo, null); // load #1 succeeds fully (150)
+    final notifier = LrNotifier(repo, null);
+    unawaited(notifier.refresh()); // load #1 succeeds fully (150)
     final loaded = Completer<void>();
     notifier.addListener((s) {
       if (s.length == 150 && !loaded.isCompleted) loaded.complete();
@@ -239,7 +241,8 @@ void main() {
       failPage2: true,
     );
     final repo = LrRepository(_client(adapter), const {});
-    final notifier = LrNotifier(repo, null); // cold: empty -> streams page 1
+    final notifier = LrNotifier(repo, null);
+    unawaited(notifier.refresh()); // cold: empty -> streams page 1
     final painted = Completer<void>();
     notifier.addListener((s) {
       if (s.length == 100 && !painted.isCompleted) painted.complete();
@@ -261,6 +264,7 @@ void main() {
     () async {
       final repo = LrRepository(_client(_OnePageAdapter(const [])), const {});
       final notifier = LrNotifier(repo, null);
+      unawaited(notifier.refresh());
       await Future.delayed(const Duration(milliseconds: 30));
       expect(notifier.state, isEmpty);
       notifier.dispose();
