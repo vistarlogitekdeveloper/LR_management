@@ -221,6 +221,7 @@ abstract final class Telemetry {
     ('PATCH', RegExp(r'^/lr-templates/:id$'), 'lr_template_updated'),
     ('DELETE', RegExp(r'^/lr-templates/:id$'), 'lr_template_deleted'),
     // E-way bills
+    ('PUT', RegExp(r'^/lrs/:id/eway-bills$'), 'lr_ewbs_saved'),
     ('POST', RegExp(r'^/ewb$'), 'ewb_created'),
     ('PATCH', RegExp(r'^/ewb/:id$'), 'ewb_updated'),
     ('POST', RegExp(r'^/ewb/:id/validate$'), 'ewb_validated'),

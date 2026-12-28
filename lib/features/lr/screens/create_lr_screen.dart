@@ -103,6 +103,26 @@ class _InvoiceForm {
   }
 }
 
+/// One e-way bill row: the number and its load type.
+class _EwbForm {
+  _EwbForm({String number = '', this.loadTypeId, this.load})
+    : number = TextEditingController(text: number);
+
+  final TextEditingController number;
+  final focus = FocusNode();
+  LookupValue? load;
+
+  /// As saved: kept when the load type is no longer in the lookup list.
+  String? loadTypeId;
+
+  bool get isBlank => number.text.trim().isEmpty;
+
+  void dispose() {
+    number.dispose();
+    focus.dispose();
+  }
+}
+
 class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   final _formKey = GlobalKey<FormState>();
 
@@ -148,7 +168,6 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   LookupValue? _capacity;
   LookupValue? _advancePaidBy;
   UserRef? _tripLeadUser;
-  LookupValue? _ewbLoad;
 
   final _customerCtrl = TextEditingController();
   final _orderNoCtrl = TextEditingController();
@@ -178,7 +197,8 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   );
   final _mathadiCtrl = TextEditingController(text: '0');
   final _remarksCtrl = TextEditingController();
-  final _ewbCtrl = TextEditingController();
+  // An LR may carry several e-way bills; always at least one (blank) row.
+  final List<_EwbForm> _ewbs = [_EwbForm()];
 
   // LR date — null means "use the system date at save time".
   DateTime? _lrDate;
@@ -247,11 +267,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       'Invoice & Goods',
       done: _invoices.any((i) => i.invoiceNo.text.trim().isNotEmpty),
     ),
-    FormStep(
-      'E-Way Bill',
-      optional: true,
-      done: _ewbCtrl.text.trim().isNotEmpty,
-    ),
+    FormStep('E-Way Bill', optional: true, done: _ewbs.any((e) => !e.isBlank)),
     FormStep(
       'Attachments',
       optional: true,
@@ -551,7 +567,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                 name: lr.freight.tripLeadUserName,
               )
             : null;
-        _ewbLoad = lookupById(_lookups, 'EWB_LOAD_TYPE', lr.ewb?.loadTypeId);
+        _setEwbs([for (final e in lr.ewbs) (e.number, e.loadTypeId)]);
 
         _rebuildInvoicesFromItems(lr.items);
 
@@ -586,7 +602,6 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               );
         _orderNoCtrl.text = lr.orderNo;
         _shippingNoCtrl.text = lr.shippingNo;
-        _ewbCtrl.text = lr.ewb?.number ?? '';
         _lrDate = lr.date;
         _inDateTime = lr.inDateTime;
         _outDateTime = lr.outDateTime;
@@ -609,7 +624,6 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       _capacity = null;
       _advancePaidBy = null;
       _tripLeadUser = null;
-      _ewbLoad = null;
     }
     if (mounted) setState(() => _loading = false);
     if (mounted) await _offerDraft();
@@ -650,12 +664,14 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       _advancePctCtrl,
       _mathadiCtrl,
       _remarksCtrl,
-      _ewbCtrl,
     ]) {
       c.dispose();
     }
     for (final inv in _invoices) {
       inv.dispose();
+    }
+    for (final e in _ewbs) {
+      e.dispose();
     }
     super.dispose();
   }
@@ -914,6 +930,9 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     if (v.isEmpty) return null;
     if (v.length != 12) return 'EWB must be 12 digits';
     if (!RegExp(r'^\d{12}$').hasMatch(v)) return 'Digits only';
+    if (_ewbs.where((e) => e.number.text.trim() == v).length > 1) {
+      return 'This number is entered twice';
+    }
     return null;
   }
 
@@ -1022,14 +1041,54 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     return items;
   }
 
-  EwbInput? _buildEwb() {
-    final number = _ewbCtrl.text.trim();
-    if (number.isEmpty) return null;
-    return EwbInput(
-      number: number,
-      expiryAt: DateTime.now().add(const Duration(days: 15)),
-      loadTypeId: _ewbLoad?.id,
-    );
+  /// The e-way bills to save, or null when there is nothing to change.
+  List<EwbInput>? _buildEwbs() {
+    final ewbs = [
+      for (final e in _ewbs)
+        if (!e.isBlank)
+          EwbInput(
+            number: e.number.text.trim(),
+            loadTypeId: e.load?.id ?? e.loadTypeId,
+          ),
+    ];
+    return EwbInput.same(ewbs, _editing?.ewbs ?? const []) ? null : ewbs;
+  }
+
+  /// Puts [bills] (number, load type id) in the form, replacing its rows.
+  void _setEwbs(List<(String, String?)> bills) {
+    for (final e in _ewbs) {
+      e.dispose();
+    }
+    _ewbs.clear();
+    for (final (number, loadId) in bills.isEmpty ? [('', null)] : bills) {
+      final id = (loadId ?? '').isEmpty ? null : loadId;
+      _ewbs.add(
+        _EwbForm(
+          number: number,
+          loadTypeId: id,
+          load: lookupById(_lookups, 'EWB_LOAD_TYPE', id),
+        ),
+      );
+    }
+  }
+
+  void _addEwb() {
+    // Bills of one trip are usually the same load type.
+    final last = _ewbs.last;
+    final row = _EwbForm(load: last.load, loadTypeId: last.loadTypeId);
+    setState(() => _ewbs.add(row));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _ewbs.contains(row)) row.focus.requestFocus();
+    });
+  }
+
+  void _removeEwb(_EwbForm row) {
+    setState(() {
+      _ewbs.remove(row);
+      if (_ewbs.isEmpty) _ewbs.add(_EwbForm());
+    });
+    // Its text field is still on screen until this frame is drawn.
+    WidgetsBinding.instance.addPostFrameCallback((_) => row.dispose());
   }
 
   Future<void> _uploadNewFiles(String lrId) async {
@@ -1064,8 +1123,13 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     'advance_paid_by_id': _advancePaidBy?.id,
     'trip_lead_user_id': _tripLeadUser?.id,
     'trip_lead_user_name': _tripLeadUser?.name,
-    'ewb_load_type_id': _ewbLoad?.id,
-    'ewb_number': _ewbCtrl.text,
+    // The first bill also under the old keys, for older app versions.
+    'ewb_load_type_id': _ewbs.first.load?.id,
+    'ewb_number': _ewbs.first.number.text,
+    'eway_bills': [
+      for (final e in _ewbs)
+        {'number': e.number.text, 'load_type_id': e.load?.id ?? e.loadTypeId},
+    ],
     'invoices': [
       for (final inv in _invoices)
         {
@@ -1382,10 +1446,14 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
           name: (p['trip_lead_user_name'] as String?) ?? '',
         );
       }
-      _ewbLoad =
-          lookupById(lk, 'EWB_LOAD_TYPE', p['ewb_load_type_id'] as String?) ??
-          _ewbLoad;
-      _ewbCtrl.text = text('ewb_number');
+      final bills = p['eway_bills'];
+      _setEwbs([
+        if (bills is List)
+          for (final b in bills.whereType<Map>())
+            ('${b['number'] ?? ''}', b['load_type_id'] as String?)
+        else
+          (text('ewb_number'), p['ewb_load_type_id'] as String?),
+      ]);
       _applyInvoicesSnapshot(p['invoices']);
       _freightCtrl.text = text('freight');
       _doorCtrl.text = text('door_delivery');
@@ -1856,7 +1924,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 
     setState(() => _saving = true);
     final notifier = ref.read(lrListProvider.notifier);
-    final ewb = _buildEwb();
+    final ewbs = _buildEwbs();
 
     // 1) Save the LR itself. A failure here is fatal — stay on the form.
     LorryReceipt result;
@@ -1866,20 +1934,12 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
           _editing!.id,
           _editing!.version,
           _buildPayload(_lrDate ?? _editing!.date),
-          ewb: ewb,
-          existingEwbId: _editing!.ewb?.id,
-          // The E-way bill carries its OWN optimistic-lock counter, and
-          // PATCH /ewb/:id checks it just as strictly as the LR's. This was
-          // hard-coded to 0, which matched only an EWB that had never been
-          // edited — so the second edit of any LR with one failed on the EWB
-          // step AFTER the LR itself had saved, stranding the form on a stale
-          // LR version and turning every retry into a 412.
-          existingEwbVersion: _editing!.ewb?.version ?? 0,
+          ewbs: ewbs,
         );
       } else {
         result = await notifier.create(
           _buildPayload(_lrDate ?? DateTime.now()),
-          ewb: ewb,
+          ewbs: ewbs,
           idempotencyKey: _idempotencyKey,
         );
       }
@@ -1906,7 +1966,11 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       if (mounted) {
         MasterActions.showError(
           context,
-          refreshed
+          // Saving again only helps once the number is changed.
+          refreshed && asApiException(e)?.code == 'EWB_NUMBER_TAKEN'
+              ? '${MasterActions.messageFor(e)}\n\nYour other changes are '
+                    'saved. Correct the e-way bill number and save again.'
+              : refreshed
               ? '${MasterActions.messageFor(e)}\n\nThe latest version has been '
                     'loaded — press Save again to apply your changes.'
               : e,
@@ -1946,6 +2010,8 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     }
     _leaving = true;
     _dropDraft();
+    // The LR page this edit was opened from still holds the LR as it was.
+    ref.invalidate(lrDetailProvider(result.id));
     context.go('/lrs/${result.id}');
   }
 
@@ -2114,7 +2180,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               ListenableBuilder(
                 listenable: Listenable.merge([
                   _customerCtrl,
-                  _ewbCtrl,
+                  for (final e in _ewbs) e.number,
                   _freightCtrl,
                   for (final inv in _invoices) inv.invoiceNo,
                 ]),
@@ -2411,41 +2477,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                       _invoiceGoodsCard(packageTypes),
                       const SizedBox(height: 20),
                       _stepMarker(4),
-                      AppCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SectionTitle(
-                              icon: Icons.qr_code_2_outlined,
-                              title: 'E-Way Bill',
-                            ),
-                            _grid(2, [
-                              LabeledField(
-                                label: 'EWB Number (12 digits)',
-                                child: TextFormField(
-                                  controller: _ewbCtrl,
-                                  keyboardType: TextInputType.number,
-                                  maxLength: 12,
-                                  decoration: const InputDecoration(
-                                    counterText: '',
-                                    hintText: 'Optional',
-                                  ),
-                                  validator: _validateEwb,
-                                ),
-                              ),
-                              LabeledField(
-                                label: 'Load Type',
-                                child: _lookupDropdown(
-                                  value: _ewbLoad,
-                                  options: ewbLoadList,
-                                  onChanged: (v) =>
-                                      setState(() => _ewbLoad = v),
-                                ),
-                              ),
-                            ]),
-                          ],
-                        ),
-                      ),
+                      _ewbCard(ewbLoadList),
                       const SizedBox(height: 20),
                       _stepMarker(5),
                       _attachmentsCard(),
@@ -3033,6 +3065,76 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       labelOf: (v) => v.label,
       hintText: 'Select',
       onChanged: onChanged,
+    );
+  }
+
+  Widget _ewbCard(List<LookupValue> loadTypes) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionTitle(
+            icon: Icons.qr_code_2_outlined,
+            title: _ewbs.length == 1
+                ? 'E-Way Bill'
+                : 'E-Way Bills (${_ewbs.length})',
+            trailing: AppButton(
+              label: 'Add E-Way Bill',
+              icon: Icons.add_outlined,
+              kind: BtnKind.soft,
+              small: true,
+              onPressed: _addEwb,
+            ),
+          ),
+          for (final (i, e) in _ewbs.indexed)
+            Padding(
+              key: ObjectKey(e),
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _grid(2, [
+                      LabeledField(
+                        label: _ewbs.length == 1
+                            ? 'EWB Number (12 digits)'
+                            : 'EWB ${i + 1} (12 digits)',
+                        child: TextFormField(
+                          controller: e.number,
+                          focusNode: e.focus,
+                          keyboardType: TextInputType.number,
+                          maxLength: 12,
+                          decoration: const InputDecoration(
+                            counterText: '',
+                            hintText: 'Optional',
+                          ),
+                          validator: _validateEwb,
+                        ),
+                      ),
+                      LabeledField(
+                        label: 'Load Type',
+                        child: _lookupDropdown(
+                          value: e.load,
+                          options: loadTypes,
+                          onChanged: (v) => setState(() => e.load = v),
+                        ),
+                      ),
+                    ]),
+                  ),
+                  if (_ewbs.length > 1)
+                    IconButton(
+                      tooltip: 'Remove e-way bill',
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        size: 20,
+                        color: AppColors.danger,
+                      ),
+                      onPressed: () => _removeEwb(e),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 

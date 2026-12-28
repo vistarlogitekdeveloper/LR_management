@@ -323,15 +323,22 @@ class LrCopyView extends StatelessWidget {
                 children: [
                   if (format.showEwb) ...[
                     _label('E-Way Bill'),
-                    Text(
-                      lr.ewb?.number ?? '—',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    if (lr.ewb?.expiry != null)
-                      Text(
-                        'Expiry: ${formatDate(lr.ewb!.expiry!)}',
-                        style: const TextStyle(fontSize: 11.5),
+                    if (lr.ewbs.isEmpty)
+                      const Text(
+                        '—',
+                        style: TextStyle(fontWeight: FontWeight.w800),
                       ),
+                    for (final e in lr.ewbs) ...[
+                      Text(
+                        e.number,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      if (e.expiry != null)
+                        Text(
+                          'Expiry: ${formatDate(e.expiry!)}',
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                    ],
                     const SizedBox(height: 10),
                   ],
                   _label('Pay Type'),
