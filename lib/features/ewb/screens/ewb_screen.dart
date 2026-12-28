@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/ewb_number.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/section_title.dart';
@@ -43,22 +44,17 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
       });
       return;
     }
-    if (v.length != 12) {
+    final error = ewbNumberError(v);
+    if (error != null) {
       setState(() {
-        _validateMessage = 'EWB must be exactly 12 digits';
-        _validateOk = false;
-      });
-      return;
-    }
-    if (!RegExp(r'^\d{12}$').hasMatch(v)) {
-      setState(() {
-        _validateMessage = 'Digits only — letters not allowed';
+        _validateMessage = error;
         _validateOk = false;
       });
       return;
     }
     setState(() {
-      _validateMessage = 'Valid 12-digit EWB · ready for GST portal verify';
+      _validateMessage =
+          'Valid ${v.length}-digit EWB · ready for GST portal verify';
       _validateOk = true;
     });
   }
@@ -79,7 +75,7 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
         children: [
           const AppTopbar(
             title: 'E-Way Bill Tracking',
-            subtitle: '12-digit validation · expiry alerts',
+            subtitle: '12 or 14 digit validation · expiry alerts',
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -102,9 +98,9 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
                               child: TextField(
                                 controller: _validateCtrl,
                                 keyboardType: TextInputType.number,
-                                maxLength: 12,
+                                maxLength: ewbMaxLength,
                                 decoration: const InputDecoration(
-                                  hintText: '12-digit EWB number',
+                                  hintText: 'EWB number (12 or 14 digits)',
                                   prefixIcon: Icon(
                                     Icons.qr_code_2_outlined,
                                     color: AppColors.slate,
