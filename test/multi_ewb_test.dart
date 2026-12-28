@@ -256,6 +256,11 @@ void main() {
     await tester.tap(find.text('Save Changes'));
     await tester.pumpAndSettle();
     expect(find.textContaining('is already on LR LR/X'), findsOneWidget);
+    expect(
+      find.textContaining('Correct the e-way bill number'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('press Save again'), findsNothing);
     expect(_shown(tester), [_a, _c]);
     server.taken = false;
     await tester.pump(const Duration(seconds: 10));

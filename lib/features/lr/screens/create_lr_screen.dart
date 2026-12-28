@@ -1966,7 +1966,11 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       if (mounted) {
         MasterActions.showError(
           context,
-          refreshed
+          // Saving again only helps once the number is changed.
+          refreshed && asApiException(e)?.code == 'EWB_NUMBER_TAKEN'
+              ? '${MasterActions.messageFor(e)}\n\nYour other changes are '
+                    'saved. Correct the e-way bill number and save again.'
+              : refreshed
               ? '${MasterActions.messageFor(e)}\n\nThe latest version has been '
                     'loaded — press Save again to apply your changes.'
               : e,
