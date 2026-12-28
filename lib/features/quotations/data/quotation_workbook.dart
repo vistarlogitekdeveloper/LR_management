@@ -8,13 +8,15 @@ import 'quotation_models.dart';
 /// 22 Dec 2026: the Quotations sheet shows each quotation's routes, vehicles
 /// and rates; Subject, Rate Rows, Designation, Created By, Sent To and
 /// Reminders were taken off it.
+/// 25 Dec 2026: "Query Status" on both sheets, where a sent quotation reads
+/// Follow-up; the Rates sheet has the Result Remark and no Route Note.
 
 const quotationSheetHeaders = [
   'Sr.no.',
   'Quotation No.',
   'Quotation Date',
   'Valid Until',
-  'Status',
+  'Query Status',
   'Result Remark',
   'Result On',
   'Result By',
@@ -37,11 +39,11 @@ const rateSheetHeaders = [
   'Sr.no.',
   'Quotation No.',
   'Quotation Date',
-  'Status',
+  'Query Status',
+  'Result Remark',
   'Customer Name',
   'From',
   'To / Destination',
-  'Route Note',
   'Trips / Month',
   'Trips / Year',
   'Zone',
@@ -55,7 +57,7 @@ const _quotationWidths = <double>[
   24,
   15,
   15,
-  11,
+  13,
   40,
   18,
   20,
@@ -77,11 +79,11 @@ const _rateWidths = <double>[
   7,
   24,
   15,
-  11,
+  13,
+  40,
   30,
   18,
   22,
-  18,
   13,
   13,
   10,
@@ -96,13 +98,18 @@ final _dateTime = DateFormat('dd-MM-yyyy HH:mm');
 String _d(DateTime? d) => d == null ? '' : _date.format(d);
 String _dt(DateTime? d) => d == null ? '' : _dateTime.format(d.toLocal());
 
+/// The status as the sheets word it: a quotation that was sent and has no
+/// result yet is one to follow up.
+String _queryStatus(Quotation q) =>
+    q.status == QuotationStatus.sent ? 'Follow-up' : q.status.label;
+
 /// One Quotations-sheet row, in [quotationSheetHeaders] order.
 List<Object> quotationSheetRow(int serial, Quotation q) => [
   serial,
   q.number,
   _d(q.date),
   _d(q.validUntil),
-  q.status.label,
+  _queryStatus(q),
   q.resultRemark,
   _dt(q.resultAt),
   q.resultByName,
@@ -151,11 +158,11 @@ List<List<Object>> rateSheetRows(int firstSerial, Quotation q) => [
       firstSerial + i,
       q.number,
       _d(q.date),
-      q.status.label,
+      _queryStatus(q),
+      q.resultRemark,
       q.customerName,
       q.lines[i].fromCity,
       q.lines[i].toCity,
-      q.lines[i].routeNote,
       q.lines[i].tripsPerMonth,
       q.lines[i].tripsPerYear,
       q.lines[i].zone,

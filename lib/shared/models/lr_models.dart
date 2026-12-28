@@ -407,18 +407,6 @@ class EwayBill {
   final String loadType; // display label
   final String validationStatus;
 
-  /// Optimistic-lock counter for PATCH /ewb/:id, which requires
-  /// `If-Match: <version>` exactly as the LR does. Starts at 0 and the server
-  /// bumps it on every write.
-  ///
-  /// Parsed here because the edit form has to send it back. It used to be
-  /// absent from this model, so the save path hard-coded `If-Match: 0` — which
-  /// matched only an E-way bill that had never been edited. The second edit of
-  /// any LR carrying one therefore failed, AFTER the LR itself had already been
-  /// saved and its own version bumped, leaving the form holding a stale LR
-  /// version and every retry answering 412 VERSION_CONFLICT.
-  final int version;
-
   const EwayBill({
     this.id = '',
     required this.number,
@@ -426,7 +414,6 @@ class EwayBill {
     this.loadTypeId = '',
     this.loadType = '',
     this.validationStatus = 'pending',
-    this.version = 0,
   });
 
   factory EwayBill.fromJson(
@@ -445,7 +432,6 @@ class EwayBill {
       loadTypeId: loadId ?? '',
       loadType: loadLabel,
       validationStatus: (json['validation_status'] as String?) ?? 'pending',
-      version: asInt(json['version']),
     );
   }
 }
@@ -492,7 +478,9 @@ class LorryReceipt {
   final String toCity;
   final List<InvoiceItem> items;
   final FreightDetails freight;
-  final EwayBill? ewb;
+
+  /// Every e-way bill on the LR, in the order they were added.
+  final List<EwayBill> ewbs;
   final PayType payType;
   final DeliveryType deliveryType;
   final LrStatus status;
@@ -611,7 +599,7 @@ class LorryReceipt {
     required this.toCity,
     required this.items,
     required this.freight,
-    this.ewb,
+    this.ewbs = const [],
     required this.payType,
     required this.deliveryType,
     required this.status,
@@ -681,7 +669,10 @@ class LorryReceipt {
         (json['invoice_items'] as List?) ??
         const [];
     final attachJson = (json['attachments'] as List?) ?? const [];
-    final ewbJson = nested('ewayBill') ?? nested('eway_bill');
+    // `ewayBill` is the single bill a server from before 28 Dec 2026 sends.
+    final oneEwb = nested('ewayBill') ?? nested('eway_bill');
+    final ewbsJson =
+        (json['ewayBills'] as List?)?.cast<Map<String, dynamic>>() ?? [?oneEwb];
 
     return LorryReceipt(
       id: json['id'] as String,
@@ -752,9 +743,10 @@ class LorryReceipt {
           .map((e) => InvoiceItem.fromJson(e, resolveLookup: resolveLookup))
           .toList(),
       freight: FreightDetails.fromJson(json, resolveLookup: resolveLookup),
-      ewb: ewbJson != null
-          ? EwayBill.fromJson(ewbJson, resolveLookup: resolveLookup)
-          : null,
+      ewbs: [
+        for (final e in ewbsJson)
+          EwayBill.fromJson(e, resolveLookup: resolveLookup),
+      ],
       payType: PayTypeX.fromCode(codeOf('payType')),
       deliveryType: DeliveryTypeX.fromCode(codeOf('deliveryType')),
       status: LrStatusX.fromCode(codeOf('status')),
@@ -815,7 +807,6 @@ class LorryReceipt {
     PayType? payType,
     DeliveryType? deliveryType,
     FreightDetails? freight,
-    EwayBill? ewb,
     String? remarks,
     List<Attachment>? attachments,
     int? version,
@@ -856,7 +847,7 @@ class LorryReceipt {
       toCity: toCity,
       items: items,
       freight: freight ?? this.freight,
-      ewb: ewb ?? this.ewb,
+      ewbs: ewbs,
       payType: payType ?? this.payType,
       deliveryType: deliveryType ?? this.deliveryType,
       status: status ?? this.status,

@@ -169,10 +169,12 @@ class _LrFormatScreenState extends ConsumerState<LrFormatScreen> {
         mathadi: 350,
         vistarMargin: 1500,
       ),
-      ewb: EwayBill(
-        number: '481299112233',
-        expiry: now.add(const Duration(days: 7)),
-      ),
+      ewbs: [
+        EwayBill(
+          number: '481299112233',
+          expiry: now.add(const Duration(days: 7)),
+        ),
+      ],
       payType: PayType.tbb,
       deliveryType: DeliveryType.doorDelivery,
       status: LrStatus.booked,

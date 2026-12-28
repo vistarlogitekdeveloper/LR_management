@@ -156,7 +156,7 @@ void main() {
       'VLP/TRAN/2026-27/005',
     );
     expect(at(qs, 1, 'Quotation Date', quotationSheetHeaders), '21-12-2026');
-    expect(at(qs, 1, 'Status', quotationSheetHeaders), 'Sent');
+    expect(at(qs, 1, 'Query Status', quotationSheetHeaders), 'Follow-up');
     expect(at(qs, 1, 'Contact Mobile', quotationSheetHeaders), '98765 43210');
     // Two rate rows: one line each, in the quotation's order.
     expect(at(qs, 1, 'Rate (Rs)', quotationSheetHeaders), '38,500\n1,04,000');

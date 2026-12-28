@@ -8,16 +8,19 @@ import '../../../features/lookups/data/lookup_value.dart';
 import '../../../shared/models/lr_models.dart';
 import 'lr_number_check.dart';
 
-/// Optional E-way bill payload attached to an LR on create/update. EWBs live in
-/// their own backend table (`/ewb`) linked by `lr_id`, so the repository creates
-/// or patches them as a follow-up step to the LR write.
+/// One e-way bill of an LR on create/update. They live in their own backend
+/// table, so the repository saves them as a second step after the LR write.
 class EwbInput {
   final String number;
-  final DateTime? expiryAt;
   final String? loadTypeId;
-  const EwbInput({required this.number, this.expiryAt, this.loadTypeId});
+  const EwbInput({required this.number, this.loadTypeId});
 
-  bool get isEmpty => number.trim().isEmpty;
+  /// Whether saving [wanted] would change nothing on an LR that has [saved].
+  static bool same(List<EwbInput> wanted, List<EwayBill> saved) {
+    if (wanted.length != saved.length) return false;
+    final loads = {for (final e in saved) e.number: e.loadTypeId};
+    return wanted.every((w) => loads[w.number] == (w.loadTypeId ?? ''));
+  }
 }
 
 class LrFilterParams {
@@ -204,7 +207,7 @@ class LrRepository {
 
   Future<LorryReceipt> create(
     Map<String, dynamic> payload, {
-    EwbInput? ewb,
+    List<EwbInput>? ewbs,
     String? idempotencyKey,
   }) async {
     final res = await _api.dio.post(
@@ -216,9 +219,7 @@ class LrRepository {
     );
     final created = (res.data['data'] as Map).cast<String, dynamic>();
     final id = created['id'] as String;
-    if (ewb != null && !ewb.isEmpty) {
-      await _createEwb(id, ewb);
-    }
+    if (ewbs != null) await _saveEwbs(id, ewbs);
     return getById(id);
   }
 
@@ -226,22 +227,14 @@ class LrRepository {
     String id,
     int version,
     Map<String, dynamic> payload, {
-    EwbInput? ewb,
-    String? existingEwbId,
-    int existingEwbVersion = 0,
+    List<EwbInput>? ewbs,
   }) async {
     await _api.dio.patch(
       '/lrs/$id',
       data: payload,
       options: _lockedWrite(version),
     );
-    if (ewb != null && !ewb.isEmpty) {
-      if (existingEwbId != null && existingEwbId.isNotEmpty) {
-        await _updateEwb(existingEwbId, existingEwbVersion, ewb);
-      } else {
-        await _createEwb(id, ewb);
-      }
-    }
+    if (ewbs != null) await _saveEwbs(id, ewbs);
     return getById(id);
   }
 
@@ -336,32 +329,17 @@ class LrRepository {
     await _api.dio.delete('/lrs/$id');
   }
 
-  Future<void> _createEwb(String lrId, EwbInput ewb) async {
-    await _api.dio.post(
-      '/ewb',
+  /// The LR ends up with exactly [ewbs]; the server saves all or none, and
+  /// sending the same list again changes nothing.
+  Future<void> _saveEwbs(String lrId, List<EwbInput> ewbs) async {
+    await _api.dio.put(
+      '/lrs/$lrId/eway-bills',
       data: {
-        'number': ewb.number.trim(),
-        'lr_id': lrId,
-        if (ewb.expiryAt != null)
-          'expiry_at': ewb.expiryAt!.toIso8601String().substring(0, 10),
-        if (ewb.loadTypeId != null && ewb.loadTypeId!.isNotEmpty)
-          'load_type_id': ewb.loadTypeId,
+        'bills': [
+          for (final e in ewbs)
+            {'number': e.number, 'load_type_id': e.loadTypeId},
+        ],
       },
-      // A replay would attach a SECOND e-way bill to the same LR.
-      options: Options(extra: const {kNoRetryExtra: true}),
-    );
-  }
-
-  Future<void> _updateEwb(String ewbId, int version, EwbInput ewb) async {
-    await _api.dio.patch(
-      '/ewb/$ewbId',
-      data: {
-        if (ewb.expiryAt != null)
-          'expiry_at': ewb.expiryAt!.toIso8601String().substring(0, 10),
-        if (ewb.loadTypeId != null && ewb.loadTypeId!.isNotEmpty)
-          'load_type_id': ewb.loadTypeId,
-      },
-      options: _lockedWrite(version),
     );
   }
 

@@ -242,7 +242,12 @@ pw.Widget _copyBody(
   // big enough to read and small enough that the fixed sections + footer always
   // fit (no clipped jurisdiction line). It steps down as rows are added so even
   // a long list shows every row on the one page.
-  final itemCount = lr.items.length;
+  // More than two e-way bills take a row of their own, about six to a line;
+  // those lines count like goods rows.
+  final ewbNumbers = lr.ewbs.map((e) => e.number).join(', ');
+  final ewbOwnRow = lr.ewbs.length > 2;
+  final itemCount =
+      lr.items.length + (ewbOwnRow ? (lr.ewbs.length / 6).ceil() : 0);
   final double s; // master scale for the whole note
   if (itemCount <= 3) {
     s = 1.10;
@@ -523,18 +528,34 @@ pw.Widget _copyBody(
           ),
         ],
       ),
-      // 6. E-way bill + driver
+      // 6. E-way bill(s) + driver
+      if (ewbOwnRow)
+        _section(
+          rows: [
+            pw.TableRow(
+              children: [
+                _kv(
+                  'Goods Eway Bill Numbers',
+                  ewbNumbers,
+                  size: 9.5 * s,
+                  vertical: padV,
+                ),
+              ],
+            ),
+          ],
+        ),
       _section(
         widths: const {0: pw.FlexColumnWidth(), 1: pw.FlexColumnWidth()},
         rows: [
           pw.TableRow(
             children: [
-              _kv(
-                'Goods Eway Bill Number',
-                lr.ewb?.number ?? '',
-                size: 9.5 * s,
-                vertical: padV,
-              ),
+              if (!ewbOwnRow)
+                _kv(
+                  'Goods Eway Bill Number',
+                  ewbNumbers,
+                  size: 9.5 * s,
+                  vertical: padV,
+                ),
               _kv('Driver Name', driverStr, size: 9.5 * s, vertical: padV),
             ],
           ),
