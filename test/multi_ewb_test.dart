@@ -16,6 +16,7 @@ import 'package:lr_management/features/auth/providers/auth_provider.dart';
 import 'package:lr_management/features/lookups/data/lookup_value.dart';
 import 'package:lr_management/features/lookups/providers/lookups_provider.dart';
 import 'package:lr_management/features/lr/data/lr_repository.dart';
+import 'package:lr_management/features/lr/providers/lr_providers.dart';
 import 'package:lr_management/features/lr/screens/create_lr_screen.dart';
 import 'package:lr_management/features/lr/widgets/lr_slip_pdf.dart';
 import 'package:lr_management/features/masters/providers/master_providers.dart';
@@ -45,12 +46,13 @@ class _Server implements HttpClientAdapter {
   final writes = <String>[];
   Object? sentBills;
   bool taken = false;
+  int version = 3;
 
   Map<String, dynamic> get lr => {
     'id': 'l1',
     'number': 'LR/PUN/26-27/00001',
     'lr_date': '2026-12-28',
-    'version': 3,
+    'version': version,
     'customer_name': 'ACME',
     'consignor': {'id': 'c1', 'name': 'SENDER'},
     'consignee': {'id': 'c2', 'name': 'RECEIVER'},
@@ -103,6 +105,7 @@ class _Server implements HttpClientAdapter {
       sentBills = (o.data as Map)['bills'];
       return json([]);
     }
+    if (o.path == '/lrs/l1' && o.method == 'PATCH') version++;
     if (o.path == '/lrs/l1' || o.path == '/lrs') return json(lr);
     if (o.path == '/routes') {
       return json([
@@ -159,13 +162,22 @@ Future<void> _open(
             ),
             GoRoute(
               path: '/lrs/:id',
-              builder: (_, _) => const Scaffold(body: Text('LR page')),
+              builder: (_, _) => Scaffold(
+                body: Consumer(
+                  builder: (_, ref, _) => Text(
+                    'LR page v${ref.watch(lrDetailProvider('l1')).valueOrNull?.version}',
+                  ),
+                ),
+              ),
             ),
           ],
         ),
       ),
     ),
   );
+  await tester.pumpAndSettle();
+  // As the LR page does while the form it opened is on top of it.
+  container.listen(lrDetailProvider('l1'), (_, _) {});
   await tester.pumpAndSettle();
 }
 
@@ -212,7 +224,7 @@ void main() {
       {'number': _a, 'load_type_id': 'full'},
       {'number': _c, 'load_type_id': null},
     ]);
-    expect(find.text('LR page'), findsOneWidget);
+    expect(find.text('LR page v4'), findsOneWidget);
   });
 
   testWidgets('edit: unchanged bills are not sent', (tester) async {
@@ -250,7 +262,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save Changes'));
     await tester.pumpAndSettle();
-    expect(find.text('LR page'), findsOneWidget);
+    expect(find.textContaining('LR page v'), findsOneWidget);
   });
 
   testWidgets('phone width: rows fit, with their remove buttons', (

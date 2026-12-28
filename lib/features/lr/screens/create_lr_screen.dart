@@ -2006,6 +2006,8 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     }
     _leaving = true;
     _dropDraft();
+    // The LR page this edit was opened from still holds the LR as it was.
+    ref.invalidate(lrDetailProvider(result.id));
     context.go('/lrs/${result.id}');
   }
 
