@@ -178,12 +178,12 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
 
   Future<LorryReceipt> create(
     Map<String, dynamic> payload, {
-    EwbInput? ewb,
+    List<EwbInput>? ewbs,
     String? idempotencyKey,
   }) async {
     final created = await _repo.create(
       payload,
-      ewb: ewb,
+      ewbs: ewbs,
       idempotencyKey: idempotencyKey,
     );
     state = [created, ...state];
@@ -241,18 +241,9 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
     String id,
     int version,
     Map<String, dynamic> payload, {
-    EwbInput? ewb,
-    String? existingEwbId,
-    int existingEwbVersion = 0,
+    List<EwbInput>? ewbs,
   }) => _versionSafeWrite(id, () async {
-    final updated = await _repo.update(
-      id,
-      version,
-      payload,
-      ewb: ewb,
-      existingEwbId: existingEwbId,
-      existingEwbVersion: existingEwbVersion,
-    );
+    final updated = await _repo.update(id, version, payload, ewbs: ewbs);
     state = [for (final lr in state) lr.id == updated.id ? updated : lr];
     return updated;
   });
@@ -394,7 +385,7 @@ final filteredLrsProvider = Provider<List<LorryReceipt>>((ref) {
         lr.consignee.name,
         lr.vehicle.number,
         lr.route,
-        lr.ewb?.number ?? '',
+        for (final e in lr.ewbs) e.number,
       ].join(' ').toLowerCase();
       if (!hay.contains(q)) return false;
     }

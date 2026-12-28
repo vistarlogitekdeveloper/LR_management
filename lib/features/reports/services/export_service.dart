@@ -132,7 +132,7 @@ class ExportService {
         if (canViewVistarMargin) DoubleCellValue(lr.freight.vistarMargin),
         TextCellValue(lr.payType.label),
         TextCellValue(lr.status.label),
-        TextCellValue(lr.ewb?.number ?? ''),
+        TextCellValue(lr.ewbs.map((e) => e.number).join(', ')),
         // Blank, not "Pending", when the server did not say (older backend).
         TextCellValue(
           !lr.podInvoiceKnown

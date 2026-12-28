@@ -775,9 +775,13 @@ class _RightColumn extends StatelessWidget {
               _KeyValueGrid(
                 items: [
                   ('Delivery Type', lr.deliveryType.label),
-                  if (lr.ewb != null) ('EWB', lr.ewb!.number),
-                  if (lr.ewb?.expiry != null)
-                    ('EWB Expiry', formatDate(lr.ewb!.expiry!)),
+                  for (final (i, e) in lr.ewbs.indexed)
+                    (
+                      lr.ewbs.length == 1 ? 'EWB' : 'EWB ${i + 1}',
+                      e.expiry == null
+                          ? e.number
+                          : '${e.number}\nExpires ${formatDate(e.expiry!)}',
+                    ),
                 ],
                 mobile: mobile,
               ),
