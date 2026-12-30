@@ -55,6 +55,9 @@ void main() {
     expect(validateSignatoryName('Sagar Sasane'), isNull);
     expect(validateSignatoryName('Sagar 123'), 'Letters, spaces and dots only');
     expect(validateSignatoryDesignation('Manager Commercial'), isNull);
+    expect(validateSignatoryMobile(' '), 'Enter the contact number');
+    expect(validateSignatoryMobile('12345'), startsWith('Enter a 10-digit'));
+    expect(validateSignatoryMobile('90000 00001'), isNull);
     expect(validateVehicleType(''), 'Enter the vehicle type');
     expect(validateCity('', 'from city'), 'Enter the from city');
     expect(validateCity('Hosur', 'destination'), isNull);

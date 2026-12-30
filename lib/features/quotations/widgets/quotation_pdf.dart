@@ -337,6 +337,9 @@ Future<Uint8List> buildQuotationPdf(
         _t(
           'Designation: ${q.signatoryDesignation.trim().isEmpty ? '_____________________' : q.signatoryDesignation.trim()}',
         ),
+        // Not on quotations from before the number was asked for.
+        if (q.signatoryMobile.trim().isNotEmpty)
+          _t('Contact No.: ${q.signatoryMobile.trim()}'),
       ],
     ),
   );

@@ -30,6 +30,7 @@ Quotation sample() => Quotation.fromJson({
   'customer_email': 'buyer@acme.in',
   'signatory_name': 'Sagar Sasane',
   'signatory_designation': 'Manager Commercial',
+  'signatory_mobile': '90000 00001',
   'lines': [
     {
       'from_city': 'Ranjangaon',
@@ -198,6 +199,8 @@ void main() {
       contains('quotation VLP/TRAN/2026-27/001 dated 18 December 2026'),
     );
     expect(body, contains('valid until 31 March 2027'));
+    // The server puts the rates table after this paragraph.
+    expect(body, contains('The rates are given below.\n\n'));
     expect(body, contains('Sagar Sasane'));
   });
 

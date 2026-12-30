@@ -109,6 +109,28 @@ class QuotationLine {
       : '$toCity (route note: ${routeNote.trim()})';
 }
 
+/// A signatory used on an earlier quotation, suggested on the next one.
+class Signatory {
+  final String name;
+  final String designation;
+  final String mobile;
+  const Signatory({
+    required this.name,
+    this.designation = '',
+    this.mobile = '',
+  });
+
+  factory Signatory.fromJson(Map<String, dynamic> j) => Signatory(
+    name: (j['name'] ?? '').toString(),
+    designation: (j['designation'] ?? '').toString(),
+    mobile: (j['mobile'] ?? '').toString(),
+  );
+
+  /// "Manager Commercial · 98765 43210"
+  String get detail =>
+      [designation, mobile].where((s) => s.trim().isNotEmpty).join(' · ');
+}
+
 class Quotation {
   final String id;
   final String number;
@@ -126,6 +148,9 @@ class Quotation {
   final QuotationStatus status;
   final String signatoryName;
   final String signatoryDesignation;
+
+  /// The signatory's contact number (migration 363); printed with the name.
+  final String signatoryMobile;
 
   /// Where "Email to customer" sends it (comma-separated).
   final String customerEmail;
@@ -165,6 +190,7 @@ class Quotation {
     this.status = QuotationStatus.draft,
     this.signatoryName = '',
     this.signatoryDesignation = '',
+    this.signatoryMobile = '',
     this.customerEmail = '',
     this.paymentDays = 30,
     this.sentAt,
@@ -204,6 +230,7 @@ class Quotation {
       status: QuotationStatus.fromCode(j['status'] as String?),
       signatoryName: (j['signatory_name'] ?? '').toString(),
       signatoryDesignation: (j['signatory_designation'] ?? '').toString(),
+      signatoryMobile: (j['signatory_mobile'] ?? '').toString(),
       customerEmail: (j['customer_email'] ?? '').toString(),
       paymentDays: (j['payment_days'] as num?)?.toInt() ?? 30,
       sentAt: _d(j['sent_at']),
