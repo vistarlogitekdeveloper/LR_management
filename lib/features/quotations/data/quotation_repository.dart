@@ -43,6 +43,14 @@ class QuotationRepository {
     );
   }
 
+  /// Signatories of earlier quotations, most recently used first.
+  Future<List<Signatory>> signatories() async {
+    final res = await _api.dio.get('/quotations/signatories');
+    return ((res.data['data'] as List?) ?? const [])
+        .map((e) => Signatory.fromJson((e as Map).cast<String, dynamic>()))
+        .toList();
+  }
+
   Map<String, dynamic> _body(Quotation q) => {
     'quotation_date': _ymd(q.date),
     'valid_until': q.validUntil == null ? null : _ymd(q.validUntil!),
@@ -55,6 +63,7 @@ class QuotationRepository {
     'terms': q.terms,
     'signatory_name': q.signatoryName.trim(),
     'signatory_designation': q.signatoryDesignation.trim(),
+    'signatory_mobile': q.signatoryMobile.trim(),
     'customer_email': q.customerEmail.trim(),
     'payment_days': q.paymentDays,
     'lines': [for (final l in q.lines) l.toJson()],

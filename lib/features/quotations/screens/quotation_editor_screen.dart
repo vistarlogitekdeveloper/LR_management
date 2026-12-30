@@ -109,6 +109,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
   final _terms = TextEditingController();
   final _signName = TextEditingController();
   final _signDesig = TextEditingController();
+  final _signMobile = TextEditingController();
   final _email = TextEditingController();
   int _paymentDays = 30;
   final _lines = <_LineCtrls>[];
@@ -159,6 +160,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
     _terms.text = q.terms;
     _signName.text = q.signatoryName;
     _signDesig.text = q.signatoryDesignation;
+    _signMobile.text = q.signatoryMobile;
     _email.text = q.customerEmail;
     _paymentDays = q.paymentDays;
     _date = q.date;
@@ -184,6 +186,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       _signName,
       _email,
       _signDesig,
+      _signMobile,
     ]) {
       c.dispose();
     }
@@ -208,6 +211,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
     status: _saved?.status ?? QuotationStatus.draft,
     signatoryName: _signName.text,
     signatoryDesignation: _signDesig.text,
+    signatoryMobile: _signMobile.text,
     customerEmail: _email.text,
     paymentDays: _paymentDays,
     lines: [for (final l in _lines) l.toLine()],
@@ -239,6 +243,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
           ? await repo.create(q)
           : await repo.update(q);
       ref.invalidate(quotationListProvider);
+      ref.invalidate(quotationSignatoriesProvider);
       if (!mounted) return saved;
       setState(() => _fill(saved));
       messenger.showSnackBar(SnackBar(content: Text('Saved ${saved.number}')));
@@ -542,6 +547,9 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
 
   Widget _details(bool mobile) {
     final customers = ref.watch(customerPartiesProvider);
+    // Only suggestions: without them the fields are typed as before.
+    final signatories =
+        ref.watch(quotationSignatoriesProvider).valueOrNull ?? const [];
     Party? picked;
     for (final p in customers) {
       if (p.id == _customerId) picked = p;
@@ -651,17 +659,40 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
             LabeledField(
               label: 'Signatory Name',
               required: true,
-              child: TextFormField(
-                controller: _signName,
-                validator: validateSignatoryName,
+              child: _SignatoryField(
+                ctrl: _signName,
+                options: signatories,
+                onPicked: (s) {
+                  _signDesig.text = s.designation;
+                  _signMobile.text = s.mobile;
+                },
               ),
             ),
             LabeledField(
               label: 'Signatory Designation',
               required: true,
               child: TextFormField(
+                key: const ValueKey('signatory-designation'),
                 controller: _signDesig,
                 validator: validateSignatoryDesignation,
+              ),
+            ),
+            LabeledField(
+              label: 'Signatory Contact No.',
+              required: true,
+              child: TextFormField(
+                key: const ValueKey('signatory-mobile'),
+                controller: _signMobile,
+                keyboardType: TextInputType.phone,
+                maxLength: 40,
+                decoration: const InputDecoration(
+                  hintText: '98765 43210',
+                  counterText: '',
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9+()\-\s/,]')),
+                ],
+                validator: validateSignatoryMobile,
               ),
             ),
             LabeledField(
@@ -992,6 +1023,75 @@ class _SuggestState extends State<_Suggest> {
   );
 }
 
+/// Signatory Name: suggests the signatories of earlier quotations; picking
+/// one hands it to [onPicked], which fills the designation and contact no.
+class _SignatoryField extends StatefulWidget {
+  final TextEditingController ctrl;
+  final List<Signatory> options;
+  final ValueChanged<Signatory> onPicked;
+  const _SignatoryField({
+    required this.ctrl,
+    required this.options,
+    required this.onPicked,
+  });
+
+  @override
+  State<_SignatoryField> createState() => _SignatoryFieldState();
+}
+
+class _SignatoryFieldState extends State<_SignatoryField> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RawAutocomplete<Signatory>(
+    textEditingController: widget.ctrl,
+    focusNode: _focus,
+    displayStringForOption: (s) => s.name,
+    onSelected: widget.onPicked,
+    optionsBuilder: (v) {
+      final q = v.text.trim().toLowerCase();
+      return widget.options
+          .where((s) => s.name.toLowerCase().contains(q))
+          .take(20);
+    },
+    // Enter does not pick: a new name typed in full must stay as typed.
+    fieldViewBuilder: (context, ctrl, focus, _) => TextFormField(
+      key: const ValueKey('signatory-name'),
+      controller: ctrl,
+      focusNode: focus,
+      validator: validateSignatoryName,
+    ),
+    optionsViewBuilder: (context, onSelected, options) => Align(
+      alignment: Alignment.topLeft,
+      child: Material(
+        elevation: 4,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 240, maxWidth: 320),
+          child: ListView(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            children: [
+              for (final s in options)
+                ListTile(
+                  dense: true,
+                  title: Text(s.name),
+                  subtitle: s.detail.isEmpty ? null : Text(s.detail),
+                  onTap: () => onSelected(s),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 String defaultMailSubject(Quotation q) =>
     'Quotation ${q.number} – Transportation Services – Vistar Logitek';
 
@@ -1005,7 +1105,8 @@ String defaultMailBody(Quotation q, {String senderName = ''}) {
   return 'Dear $name,\n\n'
       'Greetings from Vistar Logitek Private Limited.\n\n'
       'Thank you for your enquiry. Please find attached our quotation '
-      '${q.number} dated ${quotationDate(q.date)} for transportation services$valid.\n\n'
+      '${q.number} dated ${quotationDate(q.date)} for transportation services$valid. '
+      'The rates are given below.\n\n'
       'We request you to kindly review the rates and issue a Letter of Intent (LOI) '
       'or the Service Agreement at your earliest convenience, so that we can plan '
       'the vehicles and start the services.\n\n'
@@ -1124,7 +1225,11 @@ class _SendDialogState extends State<_SendDialog> {
                 children: [
                   Icon(Icons.attach_file_outlined, size: 16),
                   SizedBox(width: 4),
-                  Text('The quotation PDF is attached.'),
+                  Expanded(
+                    child: Text(
+                      'The rates table is added to the message and the quotation PDF is attached.',
+                    ),
+                  ),
                 ],
               ),
             ],
