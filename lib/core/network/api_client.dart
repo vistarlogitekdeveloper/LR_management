@@ -42,7 +42,11 @@ class ApiClient {
           contentType: Headers.jsonContentType,
           responseType: ResponseType.json,
           // Never serve stale data from the browser HTTP cache — this is a
-          // live operational app, so every read must hit the server.
+          // live operational app, so every read must hit the server. The
+          // server answers `no-store`; these ask for a fresh answer from one
+          // that does not yet. Not with a changing address (`_ts=<now>`): the
+          // browser remembers its permission check per address, so that cost
+          // an extra OPTIONS trip on every read.
           headers: const {'Cache-Control': 'no-cache', 'Pragma': 'no-cache'},
         ),
       ) {
@@ -70,14 +74,6 @@ class ApiClient {
         final token = await _tokens.readAccess();
         if (token != null && token.isNotEmpty) {
           options.headers['Authorization'] = 'Bearer $token';
-        }
-        // Cache-bust GET reads so the browser can never hand back a stale body
-        // (e.g. after a backend deploy that changes the response shape).
-        if (options.method.toUpperCase() == 'GET') {
-          options.queryParameters = {
-            ...options.queryParameters,
-            '_ts': DateTime.now().millisecondsSinceEpoch,
-          };
         }
         handler.next(options);
       },
