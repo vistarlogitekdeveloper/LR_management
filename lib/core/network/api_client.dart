@@ -89,42 +89,40 @@ class ApiClient {
         }
 
         final refresh = await _tokens.readRefresh();
+        final access = await _tokens.readAccess();
         if (refresh == null || refresh.isEmpty) {
           await _tokens.clear();
           handler.next(_withMappedError(e));
           return;
         }
 
+        final request = _PendingRequest(e.requestOptions, handler);
         if (_refreshing) {
-          _queue.add(_PendingRequest(e.requestOptions, handler));
+          _queue.add(request);
+          return;
+        }
+
+        // The session was renewed since this request left, most likely by
+        // another tab: carry on with that pair. Should it be refused as well,
+        // it is renewed on the way back here.
+        if (access != null &&
+            access.isNotEmpty &&
+            e.requestOptions.headers['Authorization'] != 'Bearer $access') {
+          await _replay(request, access, renewed: false);
           return;
         }
 
         _refreshing = true;
         try {
-          final newAccess = await _refreshTokens(refresh);
+          final newAccess = await _renew(refresh);
           _refreshing = false;
-          final waiting = [
-            _PendingRequest(e.requestOptions, handler),
-            ..._queue,
-          ];
+          final waiting = [request, ..._queue];
           _queue.clear();
           for (final pending in waiting) {
             await _replay(pending, newAccess);
           }
-        } catch (refreshErr) {
+        } catch (_) {
           _refreshing = false;
-          // Only a DEFINITIVE rejection (a 4xx from /auth/refresh — the refresh
-          // token is genuinely invalid or revoked) clears the saved session. A
-          // transient failure (backend cold-start 5xx, timeout, offline) keeps
-          // the tokens so the NEXT launch can recover instead of forcing a
-          // needless re-login.
-          final st = refreshErr is DioException
-              ? (refreshErr.response?.statusCode ?? 0)
-              : 0;
-          if (st >= 400 && st < 500) {
-            await _tokens.clear();
-          }
           final waiting = [..._queue];
           _queue.clear();
           for (final pending in waiting) {
@@ -186,6 +184,39 @@ class ApiClient {
     return false;
   }
 
+  /// A new access token for the session, by renewing it with [refresh].
+  ///
+  /// Only the server saying that the session is over (401 or 403) clears what
+  /// is saved. Anything else keeps it, so the next request or launch can
+  /// recover instead of forcing a needless sign-in: a server that is away or
+  /// just being deployed (5xx, timeout, or a 404 from the proxy in front of
+  /// it), or one that is asked too often (429).
+  Future<String> _renew(String refresh) async {
+    try {
+      return await _refreshTokens(refresh);
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status != 401 && status != 403) rethrow;
+      final access = await _renewedElsewhere(refresh);
+      if (access != null) return access;
+      await _tokens.clear();
+      rethrow;
+    }
+  }
+
+  /// The access token another tab stored in place of [refresh], or null when
+  /// none did. Two tabs may renew with the same token at the same moment: the
+  /// slower one is refused, and the new pair may take a moment to be stored.
+  Future<String?> _renewedElsewhere(String refresh) async {
+    for (final wait in const [Duration.zero, Duration(seconds: 1)]) {
+      await Future<void>.delayed(wait);
+      final stored = await _tokens.readRefresh();
+      if (stored == null) return null;
+      if (stored != refresh) return _tokens.readAccess();
+    }
+    return null;
+  }
+
   Future<String> _refreshTokens(String refreshToken) async {
     // Bare Dio to avoid recursing through this interceptor. Generous timeouts +
     // a few retries so a cold-starting backend (Render free tier spins down
@@ -198,7 +229,7 @@ class ApiClient {
         connectTimeout: ApiConfig.connectTimeout,
         receiveTimeout: ApiConfig.receiveTimeout,
       ),
-    );
+    )..httpClientAdapter = _dio.httpClientAdapter;
     DioException? lastErr;
     for (var attempt = 1; attempt <= 3; attempt++) {
       try {
@@ -212,7 +243,7 @@ class ApiClient {
         await _tokens.write(access: access, refresh: refresh);
         return access;
       } on DioException catch (e) {
-        // A 4xx means the refresh token is genuinely bad — stop and surface it.
+        // A 4xx will not be better the next time — stop and surface it.
         final status = e.response?.statusCode ?? 0;
         if (status >= 400 && status < 500) rethrow;
         // Transient (5xx / timeout / connection) — wait for the backend to wake.
@@ -225,9 +256,15 @@ class ApiClient {
     throw lastErr!;
   }
 
-  Future<void> _replay(_PendingRequest pending, String newAccess) async {
+  /// Sends a refused request again with [newAccess]. When that token was just
+  /// [renewed], a second refusal is final.
+  Future<void> _replay(
+    _PendingRequest pending,
+    String newAccess, {
+    bool renewed = true,
+  }) async {
     final opts = pending.options;
-    opts.extra['__retried'] = true;
+    opts.extra['__retried'] = renewed;
     opts.headers['Authorization'] = 'Bearer $newAccess';
     try {
       final resp = await _dio.fetch(opts);
