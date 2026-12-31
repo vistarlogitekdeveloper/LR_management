@@ -221,6 +221,7 @@ class AdminRepository {
       _api,
       '/admin/audit',
       query: {'entity_type': ?entityType},
+      pageSize: 100,
       maxPages: 5,
     );
     return rows.map(AuditEntry.fromJson).toList();

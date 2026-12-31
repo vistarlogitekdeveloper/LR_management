@@ -332,7 +332,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   state,
                   RefreshGate(
                     onEnter: (ref) =>
-                        ref.read(partiesProvider.notifier).refresh(),
+                        ref.read(partiesProvider.notifier).refreshIfStale(),
                     loadingFlag: partiesLoadingProvider,
                     child: const PartiesScreen(),
                   ),
@@ -348,7 +348,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   state,
                   RefreshGate(
                     onEnter: (ref) =>
-                        ref.read(consignorsProvider.notifier).refresh(),
+                        ref.read(consignorsProvider.notifier).refreshIfStale(),
                     loadingFlag: consignorsLoadingProvider,
                     child: const ConsignorsScreen(),
                   ),
@@ -360,7 +360,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   state,
                   RefreshGate(
                     onEnter: (ref) =>
-                        ref.read(consigneesProvider.notifier).refresh(),
+                        ref.read(consigneesProvider.notifier).refreshIfStale(),
                     loadingFlag: consigneesLoadingProvider,
                     child: const ConsigneesScreen(),
                   ),
@@ -380,9 +380,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     // the vehicles list drives this screen's loading flag, so
                     // its refresh is the one awaited.
                     onEnter: (ref) {
-                      ref.read(driversProvider.notifier).refresh();
-                      ref.read(transportersProvider.notifier).refresh();
-                      return ref.read(vehiclesProvider.notifier).refresh();
+                      ref.read(driversProvider.notifier).refreshIfStale();
+                      ref.read(transportersProvider.notifier).refreshIfStale();
+                      return ref
+                          .read(vehiclesProvider.notifier)
+                          .refreshIfStale();
                     },
                     loadingFlag: vehiclesLoadingProvider,
                     child: const VehiclesScreen(),
@@ -400,7 +402,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   state,
                   RefreshGate(
                     onEnter: (ref) =>
-                        ref.read(driversProvider.notifier).refresh(),
+                        ref.read(driversProvider.notifier).refreshIfStale(),
                     loadingFlag: driversLoadingProvider,
                     child: const DriversScreen(),
                   ),
@@ -416,8 +418,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                 pageBuilder: (context, state) => _noAnim(
                   state,
                   RefreshGate(
-                    onEnter: (ref) =>
-                        ref.read(transportersProvider.notifier).refresh(),
+                    onEnter: (ref) => ref
+                        .read(transportersProvider.notifier)
+                        .refreshIfStale(),
                     loadingFlag: transportersLoadingProvider,
                     child: const TransportersScreen(),
                   ),
@@ -434,7 +437,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   state,
                   RefreshGate(
                     onEnter: (ref) =>
-                        ref.read(routesProvider.notifier).refresh(),
+                        ref.read(routesProvider.notifier).refreshIfStale(),
                     loadingFlag: routesLoadingProvider,
                     child: const RoutesScreen(),
                   ),

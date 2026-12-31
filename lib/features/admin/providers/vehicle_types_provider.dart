@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_providers.dart';
 import '../../lookups/providers/lookups_provider.dart';
+import '../../masters/providers/master_list_notifier.dart';
 import '../data/vehicle_types_repository.dart';
 
 final vehicleTypesRepositoryProvider = Provider<VehicleTypesRepository>(
@@ -23,8 +24,10 @@ class VehicleTypesNotifier extends StateNotifier<List<VehicleTypeOption>> {
     }
   }
 
-  // After a change, the Vehicle / Route forms' dropdowns re-read the types.
+  // After a change, the Vehicle / Route forms' dropdowns re-read the types, and
+  // so do the vehicle and route lists, whose rows carry the type's name.
   Future<void> _changed() async {
+    _ref.read(masterChangesProvider).count++;
     _ref.invalidate(lookupsProvider);
     await refresh();
   }
