@@ -329,6 +329,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
     if (!mounted) return;
     text = signedReminder(
       text,
+      q,
       senderName: ref.read(currentUserProvider)?.name ?? '',
     );
     final body = await showDialog<String>(
@@ -1111,20 +1112,28 @@ String defaultMailBody(Quotation q, {String senderName = ''}) {
       'or the Service Agreement at your earliest convenience, so that we can plan '
       'the vehicles and start the services.\n\n'
       'For any clarification, please reply to this e-mail.\n\n'
-      '${mailSignature(senderName)}';
+      '${mailSignature(q, senderName: senderName)}';
 }
 
-/// The sign-off of every quotation mail: the sender's name and the company.
-String mailSignature(String senderName) {
-  final name = senderName.trim();
-  return 'Warm regards,\n'
-      '${name.isEmpty ? '' : '$name\n'}'
-      'Vistar Logitek Private Limited';
+/// The sign-off of every quotation mail: the signatory's name, designation and
+/// contact no. as on the PDF, then the company. A quotation without a signatory
+/// is signed with the sender's name.
+String mailSignature(Quotation q, {String senderName = ''}) {
+  final signatory = q.signatoryName.trim();
+  final designation = q.signatoryDesignation.trim();
+  final mobile = q.signatoryMobile.trim();
+  final lines = [
+    'Warm regards,',
+    if (signatory.isEmpty) senderName.trim() else ...[signatory, designation],
+    'Vistar Logitek Private Limited',
+    if (signatory.isNotEmpty && mobile.isNotEmpty) 'Contact No.: $mobile',
+  ];
+  return lines.where((l) => l.isNotEmpty).join('\n');
 }
 
 /// The reminder [text] signed like the quotation mail. Text that already
 /// ends with a sign-off is left alone, so it is never signed twice.
-String signedReminder(String text, {String senderName = ''}) {
+String signedReminder(String text, Quotation q, {String senderName = ''}) {
   final t = text.trimRight();
   if (RegExp(
     r'^\s*(warm |kind |best )?regards\b',
@@ -1133,7 +1142,7 @@ String signedReminder(String text, {String senderName = ''}) {
   ).hasMatch(t)) {
     return t;
   }
-  return '$t\n\n${mailSignature(senderName)}';
+  return '$t\n\n${mailSignature(q, senderName: senderName)}';
 }
 
 class _MailDraft {
