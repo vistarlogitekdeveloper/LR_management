@@ -30,6 +30,7 @@ Quotation sample() => Quotation.fromJson({
   'customer_email': 'buyer@acme.in',
   'signatory_name': 'Sagar Sasane',
   'signatory_designation': 'Manager Commercial',
+  'signatory_mobile': '90000 00001',
   'lines': [
     {
       'from_city': 'Ranjangaon',
@@ -198,6 +199,8 @@ void main() {
       contains('quotation VLP/TRAN/2026-27/001 dated 18 December 2026'),
     );
     expect(body, contains('valid until 31 March 2027'));
+    // The server puts the rates table after this paragraph.
+    expect(body, contains('The rates are given below.\n\n'));
     expect(body, contains('Sagar Sasane'));
   });
 
@@ -226,18 +229,43 @@ void main() {
 
   test('the reminder is signed like the quotation mail, and only once', () {
     const sign = 'Warm regards,\nSagar Sasane\nVistar Logitek Private Limited';
+    final unsigned = Quotation(date: DateTime(2026, 12, 30));
     final body = signedReminder(
       defaultReminderBody,
+      unsigned,
       senderName: 'Sagar Sasane',
     );
     expect(body, endsWith('Thank you.\n\n$sign'));
-    expect(mailSignature('Sagar Sasane'), sign);
+    expect(mailSignature(unsigned, senderName: 'Sagar Sasane'), sign);
     // Already signed (e.g. by the server's wording): left as it is.
-    expect(signedReminder(body, senderName: 'Someone Else'), body);
+    expect(signedReminder(body, unsigned, senderName: 'Someone Else'), body);
     // No name on the account: still the company.
     expect(
-      signedReminder('Hello'),
+      signedReminder('Hello', unsigned),
       'Hello\n\nWarm regards,\nVistar Logitek Private Limited',
+    );
+  });
+
+  test('the signatory signs both mails, with designation and contact no.', () {
+    Quotation by({String designation = '', String mobile = ''}) => Quotation(
+      date: DateTime(2026, 12, 30),
+      signatoryName: ' Asha Rao ',
+      signatoryDesignation: designation,
+      signatoryMobile: mobile,
+    );
+    const sign =
+        'Warm regards,\nAsha Rao\nManager Commercial\n'
+        'Vistar Logitek Private Limited\nContact No.: 90000 00001';
+    final q = by(designation: 'Manager Commercial', mobile: '90000 00001');
+    expect(defaultMailBody(q, senderName: 'Someone Else'), endsWith(sign));
+    expect(
+      signedReminder(defaultReminderBody, q, senderName: 'Someone Else'),
+      endsWith('Thank you.\n\n$sign'),
+    );
+    // Older quotations have no contact no.: no empty line for it.
+    expect(
+      mailSignature(by()),
+      'Warm regards,\nAsha Rao\nVistar Logitek Private Limited',
     );
   });
 }

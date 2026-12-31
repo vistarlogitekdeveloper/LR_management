@@ -56,6 +56,7 @@ import '../widgets/special_vehicle_toggle.dart';
 import '../utils/lr_date_rules.dart';
 import '../utils/lr_driver_rules.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/ewb_number.dart';
 
 class CreateLrScreen extends ConsumerStatefulWidget {
   final String? editId;
@@ -927,8 +928,8 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   String? _validateEwb(String? value) {
     final v = value?.trim() ?? '';
     if (v.isEmpty) return null;
-    if (v.length != 12) return 'EWB must be 12 digits';
-    if (!RegExp(r'^\d{12}$').hasMatch(v)) return 'Digits only';
+    final error = ewbNumberError(v);
+    if (error != null) return error;
     if (_ewbs.where((e) => e.number.text.trim() == v).length > 1) {
       return 'This number is entered twice';
     }
@@ -3069,13 +3070,13 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                     child: _grid(2, [
                       LabeledField(
                         label: _ewbs.length == 1
-                            ? 'EWB Number (12 digits)'
-                            : 'EWB ${i + 1} (12 digits)',
+                            ? 'EWB Number (12/14 digits)'
+                            : 'EWB ${i + 1} (12/14 digits)',
                         child: TextFormField(
                           controller: e.number,
                           focusNode: e.focus,
                           keyboardType: TextInputType.number,
-                          maxLength: 12,
+                          maxLength: ewbMaxLength,
                           decoration: const InputDecoration(
                             counterText: '',
                             hintText: 'Optional',

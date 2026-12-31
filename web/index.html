@@ -17,6 +17,8 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <!-- For the start screen below; Flutter puts its own in place of it. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Vistar Transport Management System (VTMS) — create lorry receipts, track consignments, manage masters and freight billing.">
 
@@ -53,16 +55,86 @@
     commit. The key is a BROWSER key and is visible to anyone who views source;
     the HTTP referrer restriction on it is what protects it, not secrecy.
   -->
+
+  <!-- The drawing engine comes from here; saves the greeting later. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+
+  <!-- Shown until the app draws its first picture. Colours: AppColors. -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #F7F4F9; }
+    #start {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 22px; padding: 24px;
+      box-sizing: border-box; text-align: center; color: #6B6473;
+      font: 500 14px/1.5 system-ui, sans-serif;
+      background: radial-gradient(circle at 50% 42%, #FFFFFF, #F1EAF3 75%);
+    }
+    #start img { height: 96px; animation: start-breathe 1.8s ease-in-out infinite; }
+    #start .bar { width: 160px; height: 3px; border-radius: 3px; overflow: hidden; background: rgba(122, 31, 110, .14); }
+    #start .bar i {
+      display: block; width: 40%; height: 100%; border-radius: 3px;
+      background: linear-gradient(90deg, #E8342A, #F5821F, #FFB422, #9C3A90);
+      animation: start-sweep 1.3s ease-in-out infinite;
+    }
+    #start p { margin: 0; min-height: 42px; max-width: 280px; }
+    #start button {
+      font: 600 14px system-ui, sans-serif; color: #fff; background: #7A1F6E;
+      border: 0; border-radius: 10px; padding: 12px 22px;
+    }
+    #start.failed img { animation: none; }
+    #start.failed .bar, #start button { display: none; }
+    #start.failed button { display: block; }
+    @keyframes start-breathe { 50% { transform: scale(1.06); } }
+    @keyframes start-sweep { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+    @media (prefers-reduced-motion: reduce) { #start img, #start .bar i { animation: none; } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <div id="start" role="status" aria-label="VTMS is starting">
+    <img alt="" src="data:image/webp;base64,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">
+    <div class="bar"><i></i></div>
+    <p></p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </div>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    (() => {
+      const start = document.getElementById('start');
+      const say = (text) => { start.querySelector('p').textContent = text; };
+      const slow = setTimeout(() => say('Still loading. The first start on a slow connection takes a little longer.'), 8000);
+      const failed = () => {
+        clearTimeout(slow);
+        start.classList.add('failed');
+        say('VTMS could not be loaded. Check the connection and try again.');
+      };
+      // The app's own code, when it does not arrive, reports here and nowhere else.
+      const onError = (e) => { if (e.target && e.target.tagName === 'SCRIPT') failed(); };
+      addEventListener('error', onError, true);
+      addEventListener('flutter-first-frame', () => {
+        clearTimeout(slow);
+        removeEventListener('error', onError, true);
+        start.remove();
+      }, { once: true });
+      window.startFailed = failed;
+    })();
+  </script>
+
+  <!-- Flutter's own start script, written into the page to save a round trip. -->
+  <script>
+    {{flutter_js}}
+    {{flutter_build_config}}
+    _flutter.loader.load({
+      serviceWorkerSettings: { serviceWorkerVersion: {{flutter_service_worker_version}} },
+      // Only so that a drawing engine that cannot be fetched is noticed too.
+      onEntrypointLoaded: async (app) => {
+        try {
+          await (await app.initializeEngine()).runApp();
+        } catch (error) {
+          window.startFailed();
+          throw error;
+        }
+      },
+    });
+  </script>
 </body>
 </html>

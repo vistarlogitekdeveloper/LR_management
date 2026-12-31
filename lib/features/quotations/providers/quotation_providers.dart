@@ -8,6 +8,12 @@ final quotationRepositoryProvider = Provider<QuotationRepository>(
   (ref) => QuotationRepository(ref.watch(apiClientProvider)),
 );
 
+/// Signatories to suggest on the form; loaded afresh each time it opens.
+final quotationSignatoriesProvider =
+    FutureProvider.autoDispose<List<Signatory>>(
+      (ref) => ref.watch(quotationRepositoryProvider).signatories(),
+    );
+
 /// List filters: search text and status (null = all).
 final quotationSearchProvider = StateProvider<String>((ref) => '');
 final quotationStatusFilterProvider = StateProvider<QuotationStatus?>(

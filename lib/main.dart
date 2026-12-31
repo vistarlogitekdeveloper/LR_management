@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'core/constants/app_strings.dart';
 import 'core/observability/error_reporter.dart';
 import 'core/router/app_router.dart';
+import 'core/startup/start_up.dart';
 import 'core/telemetry/telemetry.dart';
 import 'core/theme/app_theme.dart';
 import 'core/update/in_app_update_gate.dart';
@@ -24,7 +27,15 @@ void main() {
   bootstrap(
     () {
       usePathUrlStrategy();
-      return const ProviderScope(child: VistarApp());
+      // Made here rather than by a ProviderScope, so that the saved session is
+      // being checked while the first screen is built. Lives as long as the app.
+      final container = ProviderContainer();
+      final binding = WidgetsFlutterBinding.ensureInitialized();
+      unawaited(openWhenReady(binding, container));
+      return UncontrolledProviderScope(
+        container: container,
+        child: const VistarApp(),
+      );
     },
     // Usage analytics: off unless the build carries ET_APP_ID + ET_WRITE_KEY
     // (core/telemetry/telemetry.dart), and then waits at most 2 s and never

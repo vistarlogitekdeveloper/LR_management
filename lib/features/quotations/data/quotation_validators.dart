@@ -89,6 +89,10 @@ String? validateSignatoryDesignation(String? v) => _text(
   needsLetter: true,
 );
 
+String? validateSignatoryMobile(String? v) => (v ?? '').trim().isEmpty
+    ? 'Enter the contact number'
+    : validateContactMobile(v);
+
 /// Comma / semicolon / space separated addresses → list, blanks dropped.
 List<String> splitEmails(String s) => s
     .split(RegExp(r'[,;\s]+'))

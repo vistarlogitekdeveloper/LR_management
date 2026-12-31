@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lr_management/core/network/api_client.dart';
 import 'package:lr_management/core/network/api_providers.dart';
 import 'package:lr_management/core/network/token_storage.dart';
+import 'package:lr_management/core/utils/ewb_number.dart';
 import 'package:lr_management/features/auth/providers/auth_provider.dart';
 import 'package:lr_management/features/lookups/data/lookup_value.dart';
 import 'package:lr_management/features/lookups/providers/lookups_provider.dart';
@@ -184,7 +185,7 @@ Future<void> _open(
 Finder get _numbers => find.byWidgetPredicate(
   (w) =>
       w is TextField &&
-      w.maxLength == 12 &&
+      w.maxLength == ewbMaxLength &&
       w.decoration?.hintText == 'Optional',
 );
 
@@ -225,6 +226,31 @@ void main() {
       {'number': _c, 'load_type_id': null},
     ]);
     expect(find.text('LR page v4'), findsOneWidget);
+  });
+
+  testWidgets('a 14-digit number (from 1 Jan 2027) is saved, 13 is not', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _open(tester, server);
+    await tester.enterText(_numbers.at(1), '3310000000021');
+    await tester.tap(find.text('Save Changes'));
+    await tester.pumpAndSettle();
+    expect(find.text('EWB must be 12 or 14 digits'), findsOneWidget);
+    expect(server.writes, isEmpty);
+    await tester.enterText(_numbers.at(1), '33100000000214');
+    await tester.tap(find.text('Save Changes'));
+    await tester.pumpAndSettle();
+    expect((server.sentBills as List).last['number'], '33100000000214');
+  });
+
+  test('e-way bill numbers: 12 or 14 digits', () {
+    expect(ewbNumberError('331000000001'), isNull);
+    expect(ewbNumberError('33100000000123'), isNull);
+    for (final v in ['', '33100000000', '3310000000012', '331000000001234']) {
+      expect(ewbNumberError(v), 'EWB must be 12 or 14 digits');
+    }
+    expect(ewbNumberError('33100000000A'), 'Digits only');
   });
 
   testWidgets('edit: unchanged bills are not sent', (tester) async {

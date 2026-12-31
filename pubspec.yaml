@@ -1,7 +1,7 @@
 name: lr_management
 description: "Vistar Transport Management System (VTMS)"
 publish_to: 'none'
-version: 1.0.5+6
+version: 1.0.6+7
 
 environment:
   # Raised from ^3.11.5 so the toolchain the team actually runs is the one the
@@ -102,14 +102,21 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  fonts:
+    # On the web, Flutter downloads Roboto from Google before it draws anything,
+    # unless the app has a family of that name. No screen uses Roboto, so the
+    # file the app needs first stands in for it.
+    - family: Roboto
+      fonts:
+        - asset: assets/google_fonts/PlusJakartaSans-Regular.ttf
+
   # Listed file by file, not as a directory glob: the glob was shipping
   # vistar_logo.png (2.18 MB) which is referenced nowhere in lib/ or web/, and
   # would silently re-ship any stray file dropped into the folder.
-  # NOTE: logo-symbol.png (2.1 MB) and vistar_logo_trimmed.png (1.5 MB) are
-  # still far larger than their render size and want re-exporting — the *_pdf
-  # variants below show ~60 KB is achievable.
   assets:
     - assets/images/logo-symbol.png
+    # Found by google_fonts by its name, so it does not download it.
+    - assets/google_fonts/
     - assets/images/logo_symbol_pdf.png
     - assets/images/vistar_logo_pdf.png
     - assets/images/vistar_logo_trimmed.png
