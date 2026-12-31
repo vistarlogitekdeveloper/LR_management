@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/lr_models.dart';
@@ -34,7 +35,11 @@ class DashboardScreen extends ConsumerWidget {
     final recentLrs = recentLoad.valueOrNull ?? const <LorryReceipt>[];
     // First load with nothing to show yet → shimmer instead of a page full of
     // zeros that reads like real (empty) data.
-    final firstLoading = summary == null && summaryLoad.isLoading;
+    final firstLoading =
+        summary == null && summaryLoad.isLoading && !summaryLoad.hasError;
+    // Without "View reports" the server withholds the figures. That is no fault
+    // to report, and the person's own LRs are still theirs to see.
+    final withheld = asApiException(summaryLoad.error)?.isForbidden ?? false;
     Future<void> reload() async {
       try {
         await Future.wait([
@@ -95,12 +100,6 @@ class DashboardScreen extends ConsumerWidget {
                 padding: AppSpacing.pageInsets(context),
                 child: firstLoading
                     ? const ShimmerCards(cards: 6)
-                    : summary == null
-                    ? LoadErrorCard(
-                        what: 'the dashboard',
-                        error: summaryLoad.error ?? 'No data',
-                        onRetry: reload,
-                      )
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -108,158 +107,172 @@ class DashboardScreen extends ConsumerWidget {
                             _RoleFlowStrip(flow: flow),
                             const SizedBox(height: 14),
                           ],
-                          LayoutBuilder(
-                            builder: (context, c) {
-                              // Compact KPI tiles: all in one row on a wide
-                              // monitor (no stretched half-empty second row),
-                              // four per row otherwise, two when very narrow.
-                              final cols = c.maxWidth >= 1250
-                                  ? 7
-                                  : c.maxWidth < 480
-                                  ? 2
-                                  : 4;
-                              final spacing = c.maxWidth < Breakpoints.phone
-                                  ? 8.0
-                                  : 12.0;
-                              // Each tile drills into the matching filtered view. The
-                              // LR-list filter is reset to only the relevant criterion
-                              // so the destination shows exactly what the tile counts.
-                              final now = DateTime.now();
-                              final todayDate = DateTime(
-                                now.year,
-                                now.month,
-                                now.day,
-                              );
-                              void openLrs(LrFilter f) {
-                                ref.read(lrFilterProvider.notifier).state = f;
-                                context.go('/lrs');
-                              }
+                          if (summary == null && !withheld) ...[
+                            LoadErrorCard(
+                              what: 'the figures',
+                              error: summaryLoad.error ?? 'No data',
+                              onRetry: reload,
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+                          if (summary != null)
+                            LayoutBuilder(
+                              builder: (context, c) {
+                                // Compact KPI tiles: all in one row on a wide
+                                // monitor (no stretched half-empty second row),
+                                // four per row otherwise, two when very narrow.
+                                final cols = c.maxWidth >= 1250
+                                    ? 7
+                                    : c.maxWidth < 480
+                                    ? 2
+                                    : 4;
+                                final spacing = c.maxWidth < Breakpoints.phone
+                                    ? 8.0
+                                    : 12.0;
+                                // Each tile drills into the matching filtered view. The
+                                // LR-list filter is reset to only the relevant criterion
+                                // so the destination shows exactly what the tile counts.
+                                final now = DateTime.now();
+                                final todayDate = DateTime(
+                                  now.year,
+                                  now.month,
+                                  now.day,
+                                );
+                                void openLrs(LrFilter f) {
+                                  ref.read(lrFilterProvider.notifier).state = f;
+                                  context.go('/lrs');
+                                }
 
-                              // Tiles follow the operational funnel: booked → vehicle
-                              // placed → dispatched → in transit → completed, then the
-                              // two backlogs.
-                              //
-                              // Flow tiles headline Today (the day's output); the
-                              // backlog tiles headline Total, because "pending" is a
-                              // standing figure — the ₹ still owed across every open LR
-                              // is the number being watched, not just today's slice.
-                              final stats = <_StatTile>[
-                                _StatTile(
-                                  icon: Icons.description_outlined,
-                                  tint: AppColors.plum,
-                                  label: 'LRs Booked',
-                                  metric: metrics['lrs_booked'],
-                                  headline: MetricScope.today,
-                                  onTap: () => openLrs(
-                                    LrFilter(
-                                      fromDate: todayDate,
-                                      toDate: todayDate,
-                                    ),
-                                  ),
-                                ),
-                                _StatTile(
-                                  icon: Icons.pin_drop_outlined,
-                                  tint: AppColors.plum,
-                                  label: 'Vehicle Placed',
-                                  metric: metrics['vehicles_placed'],
-                                  headline: MetricScope.today,
-                                  onTap: () => openLrs(
-                                    LrFilter(
-                                      fromDate: todayDate,
-                                      toDate: todayDate,
-                                    ),
-                                  ),
-                                ),
-                                _StatTile(
-                                  icon: Icons.local_shipping_outlined,
-                                  tint: AppColors.orange,
-                                  label: 'Vehicles Dispatched',
-                                  metric: metrics['vehicles_dispatched'],
-                                  headline: MetricScope.today,
-                                  onTap: () => openLrs(
-                                    LrFilter(
-                                      fromDate: todayDate,
-                                      toDate: todayDate,
-                                    ),
-                                  ),
-                                ),
-                                _StatTile(
-                                  icon: Icons.alt_route_outlined,
-                                  tint: AppColors.amber,
-                                  label: 'Trips in Transit',
-                                  metric: metrics['trips_in_transit'],
-                                  headline: MetricScope.total,
-                                  onTap: () => openLrs(
-                                    const LrFilter(status: LrStatus.inTransit),
-                                  ),
-                                ),
-                                _StatTile(
-                                  icon: Icons.task_alt_outlined,
-                                  tint: AppColors.ok,
-                                  label: 'Trips Completed',
-                                  metric: metrics['trips_completed'],
-                                  headline: MetricScope.today,
-                                  onTap: () => openLrs(
-                                    const LrFilter(status: LrStatus.delivered),
-                                  ),
-                                ),
-                                _StatTile(
-                                  icon: Icons.schedule_outlined,
-                                  tint: AppColors.amber,
-                                  label: 'Pending Delivery',
-                                  // Booked + In Transit — everything not yet delivered,
-                                  // deliberately wider than Trips in Transit.
-                                  metric: metrics['pending_delivery'],
-                                  headline: MetricScope.total,
-                                  onTap: () => openLrs(
-                                    const LrFilter(status: LrStatus.booked),
-                                  ),
-                                ),
-                                // Money tile: the server omits `pending_freight`
-                                // entirely without VIEW_TRANSPORTER_RATE, so this is
-                                // gated on the permission AND renders nothing if the
-                                // metric never arrived.
-                                if (canViewTransporterRate)
+                                // Tiles follow the operational funnel: booked → vehicle
+                                // placed → dispatched → in transit → completed, then the
+                                // two backlogs.
+                                //
+                                // Flow tiles headline Today (the day's output); the
+                                // backlog tiles headline Total, because "pending" is a
+                                // standing figure — the ₹ still owed across every open LR
+                                // is the number being watched, not just today's slice.
+                                final stats = <_StatTile>[
                                   _StatTile(
-                                    icon: Icons.account_balance_wallet_outlined,
-                                    tint: AppColors.red,
-                                    label: 'Pending Freight',
-                                    metric: metrics['pending_freight'],
-                                    headline: MetricScope.total,
-                                    money: true,
-                                    // Accounts desk gets the payments queue; everyone
-                                    // else (who can see the amount) gets the LR list.
-                                    onTap: () {
-                                      if (user?.canViewAccounts ?? false) {
-                                        context.go('/accounts');
-                                      } else {
-                                        openLrs(const LrFilter());
-                                      }
-                                    },
-                                  ),
-                              ];
-                              // Distribute the tiles that actually render across the
-                              // row — a gated-out tile shouldn't leave a blank slot.
-                              final effCols = stats.length < cols
-                                  ? stats.length
-                                  : cols;
-                              return Wrap(
-                                spacing: spacing,
-                                runSpacing: spacing,
-                                children: [
-                                  for (final s in stats)
-                                    SizedBox(
-                                      width:
-                                          (c.maxWidth -
-                                              spacing * (effCols - 1)) /
-                                          effCols,
-                                      child: s,
+                                    icon: Icons.description_outlined,
+                                    tint: AppColors.plum,
+                                    label: 'LRs Booked',
+                                    metric: metrics['lrs_booked'],
+                                    headline: MetricScope.today,
+                                    onTap: () => openLrs(
+                                      LrFilter(
+                                        fromDate: todayDate,
+                                        toDate: todayDate,
+                                      ),
                                     ),
-                                ],
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 14),
+                                  ),
+                                  _StatTile(
+                                    icon: Icons.pin_drop_outlined,
+                                    tint: AppColors.plum,
+                                    label: 'Vehicle Placed',
+                                    metric: metrics['vehicles_placed'],
+                                    headline: MetricScope.today,
+                                    onTap: () => openLrs(
+                                      LrFilter(
+                                        fromDate: todayDate,
+                                        toDate: todayDate,
+                                      ),
+                                    ),
+                                  ),
+                                  _StatTile(
+                                    icon: Icons.local_shipping_outlined,
+                                    tint: AppColors.orange,
+                                    label: 'Vehicles Dispatched',
+                                    metric: metrics['vehicles_dispatched'],
+                                    headline: MetricScope.today,
+                                    onTap: () => openLrs(
+                                      LrFilter(
+                                        fromDate: todayDate,
+                                        toDate: todayDate,
+                                      ),
+                                    ),
+                                  ),
+                                  _StatTile(
+                                    icon: Icons.alt_route_outlined,
+                                    tint: AppColors.amber,
+                                    label: 'Trips in Transit',
+                                    metric: metrics['trips_in_transit'],
+                                    headline: MetricScope.total,
+                                    onTap: () => openLrs(
+                                      const LrFilter(
+                                        status: LrStatus.inTransit,
+                                      ),
+                                    ),
+                                  ),
+                                  _StatTile(
+                                    icon: Icons.task_alt_outlined,
+                                    tint: AppColors.ok,
+                                    label: 'Trips Completed',
+                                    metric: metrics['trips_completed'],
+                                    headline: MetricScope.today,
+                                    onTap: () => openLrs(
+                                      const LrFilter(
+                                        status: LrStatus.delivered,
+                                      ),
+                                    ),
+                                  ),
+                                  _StatTile(
+                                    icon: Icons.schedule_outlined,
+                                    tint: AppColors.amber,
+                                    label: 'Pending Delivery',
+                                    // Booked + In Transit — everything not yet delivered,
+                                    // deliberately wider than Trips in Transit.
+                                    metric: metrics['pending_delivery'],
+                                    headline: MetricScope.total,
+                                    onTap: () => openLrs(
+                                      const LrFilter(status: LrStatus.booked),
+                                    ),
+                                  ),
+                                  // Money tile: the server omits `pending_freight`
+                                  // entirely without VIEW_TRANSPORTER_RATE, so this is
+                                  // gated on the permission AND renders nothing if the
+                                  // metric never arrived.
+                                  if (canViewTransporterRate)
+                                    _StatTile(
+                                      icon:
+                                          Icons.account_balance_wallet_outlined,
+                                      tint: AppColors.red,
+                                      label: 'Pending Freight',
+                                      metric: metrics['pending_freight'],
+                                      headline: MetricScope.total,
+                                      money: true,
+                                      // Accounts desk gets the payments queue; everyone
+                                      // else (who can see the amount) gets the LR list.
+                                      onTap: () {
+                                        if (user?.canViewAccounts ?? false) {
+                                          context.go('/accounts');
+                                        } else {
+                                          openLrs(const LrFilter());
+                                        }
+                                      },
+                                    ),
+                                ];
+                                // Distribute the tiles that actually render across the
+                                // row — a gated-out tile shouldn't leave a blank slot.
+                                final effCols = stats.length < cols
+                                    ? stats.length
+                                    : cols;
+                                return Wrap(
+                                  spacing: spacing,
+                                  runSpacing: spacing,
+                                  children: [
+                                    for (final s in stats)
+                                      SizedBox(
+                                        width:
+                                            (c.maxWidth -
+                                                spacing * (effCols - 1)) /
+                                            effCols,
+                                        child: s,
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          if (summary != null) const SizedBox(height: 14),
                           LayoutBuilder(
                             builder: (context, c) {
                               // Side by side from a tablet in landscape up.
@@ -294,11 +307,13 @@ class DashboardScreen extends ConsumerWidget {
                                 ),
                               );
                               // Right column (Top Customers + Vistar margin) only exists
-                              // if the viewer can see at least one of them; otherwise the
+                              // if the server sent the figures and the viewer can see
+                              // at least one of them; otherwise the
                               // Recent LRs card takes the full width instead of pairing
                               // with an empty Expanded.
                               final hasSide =
-                                  canViewTransporterRate || showMargin;
+                                  summary != null &&
+                                  (canViewTransporterRate || showMargin);
                               if (!hasSide) return left;
                               final right = Column(
                                 children: [

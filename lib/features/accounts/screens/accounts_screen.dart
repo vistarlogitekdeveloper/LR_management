@@ -268,6 +268,8 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
     // rebuild here (e.g. a MediaQuery change) does zero list work.
     final lrs = ref.watch(accountsSourceLrsProvider);
     final loading = ref.watch(lrListLoadingProvider);
+    // A sum over part of the LRs looks like the real one.
+    final whole = ref.watch(lrListLoadProvider) == LrListLoad.complete;
     final filter = ref.watch(_accountsFilterProvider);
     final range = ref.watch(_accountsDateRangeProvider);
     final region = ref.watch(_accountsRegionProvider);
@@ -337,7 +339,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                         if (canT)
                           _MiniTile(
                             label: 'Advance Received',
-                            value: inr(totalAdvance),
+                            value: whole ? inr(totalAdvance) : '…',
                             icon: Icons.savings_outlined,
                             color: AppColors.ok,
                             compact: mobile,
@@ -345,28 +347,28 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                         if (canT)
                           _MiniTile(
                             label: 'Pending Balance',
-                            value: inr(totalPending),
+                            value: whole ? inr(totalPending) : '…',
                             icon: Icons.pending_actions_outlined,
                             color: AppColors.red,
                             compact: mobile,
                           ),
                         _MiniTile(
                           label: 'Pending',
-                          value: '$countPending',
+                          value: whole ? '$countPending' : '…',
                           icon: Icons.hourglass_bottom_outlined,
                           color: AppColors.orange,
                           compact: mobile,
                         ),
                         _MiniTile(
                           label: 'Advance Paid',
-                          value: '$countAdvancePaid',
+                          value: whole ? '$countAdvancePaid' : '…',
                           icon: Icons.account_balance_wallet_outlined,
                           color: AppColors.plum,
                           compact: mobile,
                         ),
                         _MiniTile(
                           label: 'Fully Paid',
-                          value: '$countFullyPaid',
+                          value: whole ? '$countFullyPaid' : '…',
                           icon: Icons.task_alt_outlined,
                           color: AppColors.ok,
                           compact: mobile,
