@@ -105,9 +105,6 @@ flutter:
   # Listed file by file, not as a directory glob: the glob was shipping
   # vistar_logo.png (2.18 MB) which is referenced nowhere in lib/ or web/, and
   # would silently re-ship any stray file dropped into the folder.
-  # NOTE: logo-symbol.png (2.1 MB) and vistar_logo_trimmed.png (1.5 MB) are
-  # still far larger than their render size and want re-exporting — the *_pdf
-  # variants below show ~60 KB is achievable.
   assets:
     - assets/images/logo-symbol.png
     - assets/images/logo_symbol_pdf.png
