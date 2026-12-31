@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/app_message.dart';
@@ -12,7 +14,9 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/searchable_field.dart';
 import '../../../shared/widgets/section_title.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../lr/providers/lr_pages_provider.dart';
 import '../../lr/providers/lr_providers.dart';
+import '../../lr/widgets/whole_lr_list.dart';
 import '../../lr/utils/manual_lr_number.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../data/reports_repository.dart';
@@ -122,7 +126,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final lrs = ref.watch(lrListProvider);
+    // An app-built export needs every LR; the server builds its own.
+    final load = ref.watch(lrListLoadProvider);
+    final canExport = _canMisXlsx || load == LrListLoad.complete;
 
     return Scaffold(
       backgroundColor: AppColors.mist,
@@ -138,58 +144,64 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
                 label: 'Download Excel',
                 icon: Icons.file_download_outlined,
                 kind: BtnKind.soft,
-                onPressed: () async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  // Ask for an optional date range first — the sheet then holds
-                  // only the LRs dispatched inside it (null = every LR).
-                  final choice = await showDialog<_ExportRangeChoice>(
-                    context: context,
-                    builder: (_) => _ExportRangeDialog(
-                      lrs: lrs,
-                      initialRange: _exportRange,
-                      serverSide: _canMisXlsx,
-                    ),
-                  );
-                  // null = cancelled; the mount check covers a pop mid-dialog.
-                  if (choice == null || !mounted) return;
-                  setState(() => _exportRange = choice.range);
-                  if (_canMisXlsx) {
-                    await _downloadServerMis(messenger, choice.range);
-                    return;
-                  }
-                  final rows = lrsInExportRange(lrs, choice.range);
-                  if (rows.isEmpty) {
-                    if (!context.mounted) return;
-                    messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text('No LRs in the selected date range'),
-                      ),
-                    );
-                    return;
-                  }
-                  await ExportService.exportLrsExcel(
-                    rows,
-                    canViewTransporterRate: _showFreight,
-                    canViewVistarMargin: _showMargin,
-                    canViewCustomerRate: _showCustomerRate,
-                    filenameSuffix: choice.range == null
-                        ? null
-                        : '${_fileStamp(choice.range!.start)}-'
-                              '${_fileStamp(choice.range!.end)}',
-                  );
-                  if (!context.mounted) return;
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        choice.range == null
-                            ? '${rows.length} LRs exported as Excel'
-                            : '${rows.length} LRs exported for '
-                                  '${formatDate(choice.range!.start)} – '
-                                  '${formatDate(choice.range!.end)}',
-                      ),
-                    ),
-                  );
-                },
+                loading: !canExport && load == LrListLoad.loading,
+                onPressed: !canExport
+                    ? null
+                    : () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final lrs = ref.read(lrListProvider);
+                        // Ask for an optional date range first — the sheet then holds
+                        // only the LRs dispatched inside it (null = every LR).
+                        final choice = await showDialog<_ExportRangeChoice>(
+                          context: context,
+                          builder: (_) => _ExportRangeDialog(
+                            lrs: lrs,
+                            initialRange: _exportRange,
+                            serverSide: _canMisXlsx,
+                          ),
+                        );
+                        // null = cancelled; the mount check covers a pop mid-dialog.
+                        if (choice == null || !mounted) return;
+                        setState(() => _exportRange = choice.range);
+                        if (_canMisXlsx) {
+                          await _downloadServerMis(messenger, choice.range);
+                          return;
+                        }
+                        final rows = lrsInExportRange(lrs, choice.range);
+                        if (rows.isEmpty) {
+                          if (!context.mounted) return;
+                          messenger.showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'No LRs in the selected date range',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        await ExportService.exportLrsExcel(
+                          rows,
+                          canViewTransporterRate: _showFreight,
+                          canViewVistarMargin: _showMargin,
+                          canViewCustomerRate: _showCustomerRate,
+                          filenameSuffix: choice.range == null
+                              ? null
+                              : '${_fileStamp(choice.range!.start)}-'
+                                    '${_fileStamp(choice.range!.end)}',
+                        );
+                        if (!context.mounted) return;
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              choice.range == null
+                                  ? '${rows.length} LRs exported as Excel'
+                                  : '${rows.length} LRs exported for '
+                                        '${formatDate(choice.range!.start)} – '
+                                        '${formatDate(choice.range!.end)}',
+                            ),
+                          ),
+                        );
+                      },
               ),
             ],
           ),
@@ -212,13 +224,15 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
             ),
           ),
           Expanded(
-            child: TabBarView(
-              controller: _tab,
-              children: [
-                _DailyTab(lrs: lrs),
-                _MonthlyTab(lrs: lrs, showFreight: _showFreight),
-                if (_canAmounts) _AccountsTab(lrs: lrs),
-              ],
+            child: WholeLrList(
+              builder: (context, lrs) => TabBarView(
+                controller: _tab,
+                children: [
+                  _DailyTab(lrs: lrs),
+                  _MonthlyTab(lrs: lrs, showFreight: _showFreight),
+                  if (_canAmounts) _AccountsTab(lrs: lrs),
+                ],
+              ),
             ),
           ),
         ],
@@ -1016,6 +1030,12 @@ class _AccountsTab extends ConsumerWidget {
 
     // Pull the LRs back down so the Accounts list (and the next MIS download)
     // shows the values that were just written.
+    // The pages that ask the server themselves have to ask again.
+    if (ref.exists(lrPagesProvider)) {
+      unawaited(ref.read(lrPagesProvider.notifier).refresh(force: true));
+    }
+    ref.invalidate(recentLrsProvider);
+    ref.invalidate(dashboardSummaryProvider);
     await ref.read(lrListProvider.notifier).refresh(force: true);
     if (!context.mounted) return;
     await showDialog<void>(

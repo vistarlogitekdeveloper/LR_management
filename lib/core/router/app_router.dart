@@ -41,7 +41,9 @@ import '../../features/admin/providers/capacity_options_provider.dart';
 import '../../features/admin/providers/vehicle_types_provider.dart';
 import '../../features/admin/providers/system_config_provider.dart';
 import '../../features/admin/providers/users_provider.dart';
+import '../../features/lr/providers/lr_pages_provider.dart';
 import '../../features/lr/providers/lr_providers.dart';
+import '../../features/reports/providers/reports_providers.dart';
 import '../../features/masters/providers/master_providers.dart';
 import '../../features/masters/providers/part_descriptions_provider.dart';
 import '../../features/reports/screens/reports_screen.dart';
@@ -215,9 +217,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 pageBuilder: (context, state) => _noAnim(
                   state,
                   RefreshGate(
-                    onEnter: (ref) =>
-                        ref.read(lrListProvider.notifier).refresh(),
-                    loadingFlag: lrListLoadingProvider,
+                    onEnter: (ref) => Future.wait([
+                      ref.read(dashboardSummaryProvider.future),
+                      ref.read(recentLrsProvider.future),
+                    ]),
                     child: const DashboardScreen(),
                   ),
                 ),
@@ -251,8 +254,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                 pageBuilder: (context, state) => _noAnim(
                   state,
                   RefreshGate(
-                    onEnter: loadLrList,
-                    loadingFlag: lrListLoadingProvider,
+                    onEnter: (ref) =>
+                        ref.read(lrPagesProvider.notifier).refresh(),
                     child: const LrListScreen(),
                   ),
                 ),

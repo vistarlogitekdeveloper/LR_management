@@ -302,7 +302,7 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
     // The LR's driver and version changed: an LR screen opened next must not
     // show (or save over) the old ones.
     ref.invalidate(lrDetailProvider(widget.id));
-    unawaited(ref.read(lrListProvider.notifier).refresh(force: true));
+    unawaited(ref.read(lrListProvider.notifier).reloadOne(widget.id));
     messenger.showSnackBar(
       SnackBar(content: Text(r.summary), duration: const Duration(seconds: 8)),
     );

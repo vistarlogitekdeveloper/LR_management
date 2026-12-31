@@ -23,6 +23,9 @@ class MetricScopes {
   }
 }
 
+/// One row of the dashboard's Top Customers card.
+typedef TopCustomer = ({String name, double freight});
+
 class DashboardSummary {
   final int count;
   final double totalFreight;
@@ -35,14 +38,18 @@ class DashboardSummary {
   /// `vehicles_placed`, `vehicles_dispatched`, `trips_in_transit`,
   /// `trips_completed`, `pending_delivery`, `pending_freight`).
   ///
-  /// Empty when the app is talking to a backend that predates the metrics
-  /// payload — the dashboard falls back to deriving the tiles locally, so a
-  /// deploy-order skew degrades the numbers rather than emptying the screen.
-  ///
   /// A metric can also be absent because the viewer lacks the permission for
   /// it: the server drops `pending_freight` entirely without
   /// VIEW_TRANSPORTER_RATE rather than sending zeroes.
   final Map<String, MetricScopes> metrics;
+
+  /// All-time freight of the biggest customers, largest first. Null when the
+  /// viewer may not see transporter rates.
+  final List<TopCustomer>? topCustomers;
+
+  /// This month's Vistar margin and how many LRs it covers. Null when the
+  /// viewer may not see margins.
+  final ({double amount, int lrCount})? marginMtd;
 
   const DashboardSummary({
     this.count = 0,
@@ -52,6 +59,8 @@ class DashboardSummary {
     this.recentLrs = const [],
     this.topConsignors = const [],
     this.metrics = const {},
+    this.topCustomers,
+    this.marginMtd,
   });
 
   factory DashboardSummary.fromJson(Map<String, dynamic> json) {
@@ -80,7 +89,25 @@ class DashboardSummary {
       }
     }
 
+    final customers = json['top_customers'];
+    final month = (json['margin'] as Map?)?['mtd'] as Map?;
+
     return DashboardSummary(
+      topCustomers: customers is List
+          ? [
+              for (final c in customers.whereType<Map>())
+                (
+                  name: '${c['customer'] ?? ''}',
+                  freight: num2(c['total_freight']),
+                ),
+            ]
+          : null,
+      marginMtd: month == null
+          ? null
+          : (
+              amount: num2(month['amount']),
+              lrCount: num2(month['lr_count']).toInt(),
+            ),
       count: num2(totals['count']).toInt(),
       totalFreight: num2(totals['total_freight']),
       outstanding: num2(totals['outstanding']),

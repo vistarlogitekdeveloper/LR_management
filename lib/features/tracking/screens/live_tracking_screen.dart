@@ -96,11 +96,15 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
       ref.invalidate(activeVehiclesProvider);
       return;
     }
-    // History reads the shared LR cache, which serves anything loaded in the
-    // last 30 s without a round trip — an explicit Refresh has to bypass that.
     setState(() => _refreshing = true);
     try {
-      await ref.read(lrListProvider.notifier).refresh(force: true);
+      // From an older server history comes out of the full LR list instead.
+      await Future.wait([
+        ref.refresh(tripServerHistoryProvider.future),
+        ref.read(lrListProvider.notifier).refreshIfLoaded(),
+      ]);
+    } catch (_) {
+      // The History tab shows its own error with a Retry.
     } finally {
       if (mounted) setState(() => _refreshing = false);
     }
