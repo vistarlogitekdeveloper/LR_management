@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import 'app_button.dart';
+import '../../core/theme/app_type.dart';
 
 /// Shown in place of a list whose load failed and has nothing cached, so a
 /// failure never reads as "nothing found". Says what happened and offers
@@ -41,16 +42,19 @@ class LoadErrorCard extends StatelessWidget {
             style: const TextStyle(
               color: AppColors.ink,
               fontWeight: FontWeight.w700,
-              fontSize: 15,
+              fontSize: AppType.title,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             friendlyErrorMessage(error),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.slate, fontSize: 13),
+            style: const TextStyle(
+              color: AppColors.slate,
+              fontSize: AppType.body,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           AppButton(
             label: 'Retry',
             icon: Icons.refresh_outlined,
@@ -79,7 +83,7 @@ class StaleDataBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+      padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
       decoration: BoxDecoration(
         color: AppColors.warn.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
@@ -95,7 +99,7 @@ class StaleDataBanner extends StatelessWidget {
           const Expanded(
             child: Text(
               'Could not refresh. Showing the last loaded list.',
-              style: TextStyle(color: AppColors.ink, fontSize: 13),
+              style: TextStyle(color: AppColors.ink, fontSize: AppType.body),
             ),
           ),
           AppButton(

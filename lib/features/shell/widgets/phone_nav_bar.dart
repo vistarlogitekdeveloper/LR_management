@@ -6,6 +6,8 @@ import '../../../core/router/nav_items.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/leave_guard.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// The pages a phone user opens most, in the order they sit on the bar.
 const phoneBarIds = ['dashboard', 'lrs', 'create', 'tracking'];
@@ -50,12 +52,12 @@ class PhoneNavBar extends ConsumerWidget {
 
     return NavigationBarTheme(
       data: NavigationBarThemeData(
-        height: 62,
-        backgroundColor: AppColors.white,
+        height: 64,
+        backgroundColor: Glass.card,
         indicatorColor: AppColors.plum.withValues(alpha: 0.12),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (s) => TextStyle(
-            fontSize: 11.5,
+            fontSize: AppType.small,
             fontWeight: s.contains(WidgetState.selected)
                 ? FontWeight.w800
                 : FontWeight.w600,
@@ -66,7 +68,7 @@ class PhoneNavBar extends ConsumerWidget {
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (s) => IconThemeData(
-            size: 22,
+            size: 24,
             color: s.contains(WidgetState.selected)
                 ? AppColors.plum
                 : AppColors.slate,
@@ -75,7 +77,7 @@ class PhoneNavBar extends ConsumerWidget {
       ),
       child: DecoratedBox(
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.line)),
+          border: Border(top: BorderSide(color: Glass.line)),
         ),
         child: NavigationBar(
           selectedIndex: index < 0 ? items.length : index,

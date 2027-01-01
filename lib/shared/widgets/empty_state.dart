@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_type.dart';
 
 /// "Nothing here" that says why and what to do next: a tinted icon, a short
 /// title, one line of help and, when there is one, the next step as a button.
@@ -33,7 +34,7 @@ class EmptyState extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: 16,
-            vertical: compact ? 20 : 32,
+            vertical: compact ? 24 : 32,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -43,7 +44,7 @@ class EmptyState extends StatelessWidget {
                 height: box,
                 decoration: BoxDecoration(
                   color: AppColors.plum.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(compact ? 14 : 20),
+                  borderRadius: BorderRadius.circular(compact ? 16 : 24),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
@@ -52,32 +53,29 @@ class EmptyState extends StatelessWidget {
                   color: AppColors.plum,
                 ),
               ),
-              SizedBox(height: compact ? 10 : 14),
+              SizedBox(height: compact ? 8 : 16),
               Text(
                 title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: compact ? 15 : 16,
+                  fontSize: AppType.title,
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),
               ),
               if (message != null) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                   message!,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.body,
                     height: 1.4,
                     color: AppColors.slate,
                   ),
                 ),
               ],
-              if (action != null) ...[
-                SizedBox(height: compact ? 12 : 16),
-                action!,
-              ],
+              if (action != null) ...[SizedBox(height: 16), action!],
             ],
           ),
         ),

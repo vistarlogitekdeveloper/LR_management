@@ -1,3 +1,4 @@
+import '../../../shared/widgets/popup.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,8 @@ import '../../../shared/widgets/searchable_field.dart';
 import '../providers/master_providers.dart';
 import '../utils/transporter_kyc.dart';
 import 'master_actions.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// Transporter create/edit form. Unlike the other masters this needs bank
 /// details plus a blank-cheque / passbook upload, so it has its own dialog
@@ -32,10 +35,10 @@ class TransporterFormDialog extends ConsumerStatefulWidget {
     Transporter? existing,
     String? initialName,
   }) {
-    return showDialog<Transporter>(
+    return showAppDialog<Transporter>(
       context: context,
       builder: (_) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         insetPadding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720, maxHeight: 760),
@@ -379,7 +382,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
         _header(),
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(24),
             child: Form(
               key: _formKey,
               child: LayoutBuilder(
@@ -389,7 +392,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
                   final w = (c.maxWidth - spacing * (cols - 1)) / cols;
                   return Wrap(
                     spacing: spacing,
-                    runSpacing: 14,
+                    runSpacing: 16,
                     children: [
                       SizedBox(
                         width: w,
@@ -507,30 +510,9 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
     );
   }
 
-  Widget _header() => Container(
-    padding: const EdgeInsets.all(20),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: AppColors.line)),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            _existing == null ? 'New Transporter' : 'Edit Transporter',
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppColors.ink,
-            ),
-          ),
-        ),
-        IconButton(
-          tooltip: 'Close',
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.close_outlined, color: AppColors.slate),
-        ),
-      ],
-    ),
+  Widget _header() => PopupHeader(
+    title: Text(_existing == null ? 'New Transporter' : 'Edit Transporter'),
+    onClose: () => Navigator.pop(context),
   );
 
   Widget _text(
@@ -621,7 +603,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
                 icon: Icons.upload_file_outlined,
                 onPressed: _saving ? null : _pickFile,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 16),
               Expanded(
                 child: Text(
                   picked != null
@@ -634,7 +616,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppColors.slate,
-                    fontSize: 12.5,
+                    fontSize: AppType.small,
                   ),
                 ),
               ),
@@ -689,7 +671,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
             icon: Icons.upload_file_outlined,
             onPressed: _saving ? null : () => _pickKyc(pan: pan),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 16),
           Expanded(
             child: Text(
               picked != null
@@ -698,7 +680,10 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
                   ? (storedName.isEmpty ? 'Document on file' : storedName)
                   : 'JPG, PNG, WEBP or PDF',
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.slate, fontSize: 12.5),
+              style: const TextStyle(
+                color: AppColors.slate,
+                fontSize: AppType.small,
+              ),
             ),
           ),
           if (picked == null && hasExisting)
@@ -745,7 +730,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
             icon: Icons.upload_file_outlined,
             onPressed: _saving ? null : _pickTds,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 16),
           Expanded(
             child: Text(
               picked != null
@@ -756,7 +741,10 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
                         : _existing!.tdsFileName)
                   : 'JPG, PNG, WEBP or PDF',
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.slate, fontSize: 12.5),
+              style: const TextStyle(
+                color: AppColors.slate,
+                fontSize: AppType.small,
+              ),
             ),
           ),
           if (picked == null && hasExisting)
@@ -792,8 +780,8 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
       animation: Listenable.merge([_ifsc, _accNo]),
       builder: (context, _) {
         return Container(
-          margin: const EdgeInsets.only(top: 10),
-          padding: const EdgeInsets.all(10),
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: AppColors.plum.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(8),
@@ -809,12 +797,12 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
                     size: 16,
                     color: AppColors.plum,
                   ),
-                  SizedBox(width: 6),
+                  SizedBox(width: 8),
                   Text(
                     'Cheque OCR check',
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 12,
+                      fontSize: AppType.small,
                       color: AppColors.ink,
                     ),
                   ),
@@ -837,10 +825,13 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
   Widget _ocrLine(String label, String ocrValue, bool? match) {
     if (ocrValue.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.only(top: 2),
+        padding: const EdgeInsets.only(top: 4),
         child: Text(
           '$label not detected on the cheque image',
-          style: const TextStyle(color: AppColors.slate, fontSize: 11.5),
+          style: const TextStyle(
+            color: AppColors.slate,
+            fontSize: AppType.small,
+          ),
         ),
       );
     }
@@ -860,13 +851,16 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
         ? '$label differs — cheque shows $ocrValue'
         : '$label on cheque: $ocrValue';
     return Padding(
-      padding: const EdgeInsets.only(top: 2),
+      padding: const EdgeInsets.only(top: 4),
       child: Row(
         children: [
           Icon(icon, size: 16, color: color),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Expanded(
-            child: Text(msg, style: TextStyle(color: color, fontSize: 11.5)),
+            child: Text(
+              msg,
+              style: TextStyle(color: color, fontSize: AppType.small),
+            ),
           ),
         ],
       ),
@@ -874,7 +868,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
   }
 
   Widget _footer() => Container(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(24),
     decoration: const BoxDecoration(
       border: Border(top: BorderSide(color: AppColors.line)),
     ),
@@ -886,7 +880,7 @@ class _TransporterFormDialogState extends ConsumerState<TransporterFormDialog> {
           kind: BtnKind.ghost,
           onPressed: () => Navigator.pop(context),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         AppButton(
           label: _saving ? 'Saving…' : 'Save',
           icon: Icons.save_outlined,

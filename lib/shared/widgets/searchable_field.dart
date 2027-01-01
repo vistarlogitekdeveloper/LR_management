@@ -1,7 +1,10 @@
+import '../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_type.dart';
+import '../../core/theme/glass.dart';
 
 /// A form-field-styled selector that opens a searchable, alphabetically-sorted
 /// picker dialog. A "smart search" drop-in replacement for
@@ -55,9 +58,9 @@ class SearchableField<T> extends StatelessWidget {
     final hasValue = value != null;
     final text = hasValue ? labelOf(value as T) : hintText;
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: () async {
-        final result = await showDialog<_PickResult<T>>(
+        final result = await showAppDialog<_PickResult<T>>(
           context: context,
           builder: (_) => _SearchPicker<T>(
             title: dialogTitle ?? hintText,
@@ -91,7 +94,7 @@ class SearchableField<T> extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: AppType.body,
             color: hasValue ? AppColors.ink : AppColors.slate,
           ),
         ),
@@ -171,7 +174,7 @@ class _SearchPickerState<T> extends State<_SearchPicker<T>> {
       value,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontSize: 11.5),
+      style: const TextStyle(fontSize: AppType.small),
     );
   }
 
@@ -342,7 +345,7 @@ class _SearchPickerState<T> extends State<_SearchPicker<T>> {
         if (filtered.isEmpty) {
           rows.add(
             const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
               child: Text(
                 'No matches',
                 style: TextStyle(color: AppColors.slate),
@@ -360,20 +363,15 @@ class _SearchPickerState<T> extends State<_SearchPicker<T>> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            PopupHeader(
+              title: Text(widget.title),
+              onClose: () => Navigator.pop(context),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    widget.title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
                   // Keyboard: type to filter, Up / Down to move, Enter to
                   // pick, Esc to close (the dialog's own). Focus stays in the
                   // search box the whole time.
@@ -413,7 +411,7 @@ class _SearchPickerState<T> extends State<_SearchPicker<T>> {
             Flexible(
               child: filtered.isEmpty && !widget.clearable && addLabel == null
                   ? const Padding(
-                      padding: EdgeInsets.all(28),
+                      padding: EdgeInsets.all(32),
                       child: Center(
                         child: Text(
                           'No matches',

@@ -46,10 +46,10 @@ void main() {
     });
   });
 
-  test('page spacing is 8, 12 and 16 by screen width', () {
-    expect(AppSpacing.pageOf(360), 8);
-    expect(AppSpacing.pageOf(768), 12);
-    expect(AppSpacing.pageOf(1920), 16);
+  test('page spacing is 16, and 24 on desktop', () {
+    expect(AppSpacing.pageOf(360), 16);
+    expect(AppSpacing.pageOf(768), 16);
+    expect(AppSpacing.pageOf(1920), 24);
   });
 
   testWidgets('Debouncer runs once, after typing pauses', (tester) async {

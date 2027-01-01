@@ -10,6 +10,8 @@ import '../../../core/utils/debouncer.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/table_scroll.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 class MasterRow {
   final String id;
@@ -114,7 +116,7 @@ class _MasterPageState extends State<MasterPage> {
     final pad = AppSpacing.page(context);
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -135,7 +137,8 @@ class _MasterPageState extends State<MasterPage> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.all(pad),
                 child: AppCard(
-                  padding: EdgeInsets.all(isMobile ? 12 : 16),
+                  panel: true,
+                  padding: EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -165,20 +168,20 @@ class _MasterPageState extends State<MasterPage> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 16),
                           Text(
                             widget.loading && widget.rows.isEmpty
                                 ? 'Loading…'
                                 : '${filtered.length} of ${widget.rows.length}',
                             style: const TextStyle(
                               color: AppColors.slate,
-                              fontSize: 12.5,
+                              fontSize: AppType.small,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
                       ),
-                      SizedBox(height: isMobile ? 10 : 14),
+                      SizedBox(height: isMobile ? 8 : 16),
                       LayoutBuilder(
                         builder: (context, c) {
                           // First load with nothing yet → shimmer, not "No
@@ -245,11 +248,11 @@ class _MasterPageState extends State<MasterPage> {
   Widget _mobileCard(MasterRow row) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.line),
+        color: Glass.tile,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Glass.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,7 +262,7 @@ class _MasterPageState extends State<MasterPage> {
             children: [
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     row.cells.isNotEmpty ? row.cells.first : '',
                     maxLines: 2,
@@ -267,7 +270,7 @@ class _MasterPageState extends State<MasterPage> {
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       color: AppColors.ink,
-                      fontSize: 13.5,
+                      fontSize: AppType.body,
                     ),
                   ),
                 ),
@@ -315,7 +318,7 @@ class _MasterPageState extends State<MasterPage> {
           )
             if (row.cells[i].trim().isNotEmpty && row.cells[i] != '—')
               Padding(
-                padding: const EdgeInsets.only(top: 2),
+                padding: const EdgeInsets.only(top: 4),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -325,7 +328,7 @@ class _MasterPageState extends State<MasterPage> {
                         widget.columns[i],
                         style: const TextStyle(
                           color: AppColors.slate,
-                          fontSize: 11.5,
+                          fontSize: AppType.small,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -335,7 +338,7 @@ class _MasterPageState extends State<MasterPage> {
                         row.cells[i],
                         style: const TextStyle(
                           color: AppColors.ink,
-                          fontSize: 12,
+                          fontSize: AppType.small,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -382,7 +385,7 @@ class _MasterPageState extends State<MasterPage> {
               style: const TextStyle(
                 fontWeight: FontWeight.w800,
                 color: AppColors.ink,
-                fontSize: 12.5,
+                fontSize: AppType.small,
                 letterSpacing: 0.3,
               ),
             ),

@@ -9,6 +9,7 @@ import 'widgets/app_sidebar.dart';
 import 'widgets/app_topbar.dart';
 import 'widgets/phone_nav_bar.dart';
 import '../../core/theme/breakpoints.dart';
+import '../../core/theme/glass.dart';
 
 /// Chrome around the routed content: sidebar (or drawer on mobile), topbar,
 /// and a hairline progress bar over the top edge of the content area.
@@ -29,58 +30,61 @@ class AppShell extends ConsumerWidget {
     final isWide = width >= Breakpoints.wide;
     final isPhone = width < Breakpoints.phone;
 
-    return Scaffold(
-      backgroundColor: AppColors.mist,
-      drawer: isWide
-          ? null
-          : Drawer(
-              backgroundColor: AppColors.white,
-              width: 224,
-              child: AppSidebar(currentLocation: location, compact: true),
-            ),
-      appBar: isWide
-          ? null
-          : AppBar(
-              backgroundColor: AppColors.white,
-              foregroundColor: AppColors.ink,
-              elevation: 0,
-              shape: const Border(bottom: BorderSide(color: AppColors.line)),
-              // The page's own title, moved up from a row of its own (the
-              // logo stays at the top of the menu).
-              centerTitle: false,
-              titleSpacing: 0,
-              title: const ShellBarTitle(fallback: BrandLogo(height: 30)),
-            ),
-      // Phones: the main pages one tap away at the bottom; "More" opens the
-      // full menu.
-      bottomNavigationBar: isPhone ? PhoneNavBar(location: location) : null,
-      body: Row(
-        children: [
-          if (isWide) AppSidebar(currentLocation: location),
-          Expanded(
-            child: ClipRect(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: isWide
-                        ? navigationShell
-                        : ShellTitleScope(child: navigationShell),
-                  ),
-                  // Overlay so page layout doesn't reflow when the bar shows —
-                  // it just fades in/out over the top edge. Isolated in its
-                  // own consumer so a busy-count flip doesn't rebuild the
-                  // sidebar / drawer / topbar with it.
-                  const Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: _TopProgressBar(),
-                  ),
-                ],
+    return AmbientBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        drawer: isWide
+            ? null
+            : Drawer(
+                backgroundColor: Glass.sheet,
+                width: 240,
+                child: AppSidebar(currentLocation: location, compact: true),
+              ),
+        appBar: isWide
+            ? null
+            : AppBar(
+                backgroundColor: Glass.bar,
+                scrolledUnderElevation: 0,
+                foregroundColor: AppColors.ink,
+                elevation: 0,
+                shape: const Border(bottom: BorderSide(color: Glass.line)),
+                // The page's own title, moved up from a row of its own (the
+                // logo stays at the top of the menu).
+                centerTitle: false,
+                titleSpacing: 0,
+                title: const ShellBarTitle(fallback: BrandLogo(height: 30)),
+              ),
+        // Phones: the main pages one tap away at the bottom; "More" opens the
+        // full menu.
+        bottomNavigationBar: isPhone ? PhoneNavBar(location: location) : null,
+        body: Row(
+          children: [
+            if (isWide) AppSidebar(currentLocation: location),
+            Expanded(
+              child: ClipRect(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: isWide
+                          ? navigationShell
+                          : ShellTitleScope(child: navigationShell),
+                    ),
+                    // Overlay so page layout doesn't reflow when the bar shows —
+                    // it just fades in/out over the top edge. Isolated in its
+                    // own consumer so a busy-count flip doesn't rebuild the
+                    // sidebar / drawer / topbar with it.
+                    const Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: _TopProgressBar(),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

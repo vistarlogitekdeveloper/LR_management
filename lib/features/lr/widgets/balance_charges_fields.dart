@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Detention / express charges sent with the balance POD (migration 222).
 /// Only for users the super admin allowed (AppUser.canAddExtraCharges); the
@@ -75,16 +76,16 @@ class _BalanceChargesFieldsState extends State<BalanceChargesFields> {
         const Text(
           'Extra charges (optional)',
           style: TextStyle(
-            fontSize: 12,
+            fontSize: AppType.small,
             fontWeight: FontWeight.w700,
             color: AppColors.slate,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Row(
           children: [
             _box('Detention', _detention, const ValueKey('balance-detention')),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             _box('Express', _express, const ValueKey('balance-express')),
           ],
         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/trip_record.dart';
 import 'halt_timeline.dart';
+import '../../../core/theme/app_type.dart';
 
 /// A finished trip's numbers on its History row (server: /tracking/history):
 /// how long it took, the route distance, its halts (red when one was alerted),
@@ -45,16 +46,16 @@ class TripMetrics extends StatelessWidget {
     ];
     if (chips.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Wrap(spacing: 6, runSpacing: 4, children: chips),
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(spacing: 8, runSpacing: 4, children: chips),
     );
   }
 
   Widget _chip(IconData icon, String text, Color c) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: c.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(8),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -63,7 +64,11 @@ class TripMetrics extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           text,
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c),
+          style: TextStyle(
+            fontSize: AppType.small,
+            fontWeight: FontWeight.w700,
+            color: c,
+          ),
         ),
       ],
     ),

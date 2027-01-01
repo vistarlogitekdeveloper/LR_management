@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_type.dart';
 
 class LabeledField extends StatelessWidget {
   final String label;
@@ -26,14 +27,14 @@ class LabeledField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.only(bottom: 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppType.small,
                   fontWeight: FontWeight.w700,
                   color: AppColors.slate,
                 ),
@@ -41,8 +42,10 @@ class LabeledField extends StatelessWidget {
               if (required)
                 const Text(
                   ' *',
+                  // The label's own size: a bigger star pushes the field down.
                   style: TextStyle(
-                    color: AppColors.red,
+                    fontSize: AppType.small,
+                    color: AppColors.danger,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -52,19 +55,23 @@ class LabeledField extends StatelessWidget {
         child,
         if (hasError)
           Padding(
-            padding: const EdgeInsets.only(top: 5, left: 2),
+            padding: const EdgeInsets.only(top: 4, left: 4),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.error_outline, size: 16, color: AppColors.red),
+                const Icon(
+                  Icons.error_outline,
+                  size: 16,
+                  color: AppColors.danger,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     errorText!,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.small,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.red,
+                      color: AppColors.danger,
                     ),
                   ),
                 ),

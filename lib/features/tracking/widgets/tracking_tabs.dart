@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/trip_history.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Segmented switch between the live fleet map and finished-trip history.
 ///
@@ -88,7 +89,7 @@ class _TabPill extends StatelessWidget {
           // A mist track on the white topbar, so the unselected segment reads
           // as the groove the selected one sits in.
           color: AppColors.mist,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.line),
         ),
         child: Row(
@@ -140,32 +141,32 @@ class _Segment extends StatelessWidget {
       child: Semantics(
         selected: selected,
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
             constraints: const BoxConstraints(minHeight: 44),
-            padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 16),
             decoration: BoxDecoration(
               color: selected ? AppColors.plum : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(icon, size: 16, color: fg),
-                const SizedBox(width: 7),
+                const SizedBox(width: 8),
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.body,
                     fontWeight: FontWeight.w800,
                     color: fg,
                   ),
                 ),
                 if (count != null) ...[
-                  const SizedBox(width: 7),
+                  const SizedBox(width: 8),
                   _CountBadge(count: count!, selected: selected),
                 ],
               ],
@@ -185,7 +186,7 @@ class _CountBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: selected
             ? AppColors.white.withValues(alpha: 0.22)
@@ -195,7 +196,7 @@ class _CountBadge extends StatelessWidget {
       child: Text(
         '$count',
         style: TextStyle(
-          fontSize: 11,
+          fontSize: AppType.small,
           fontWeight: FontWeight.w800,
           color: selected ? AppColors.white : AppColors.slate,
         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../data/tracking_repository.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Every halt of the trip as a timeline, newest first (30 Oct 2026): when it
 /// began and ended, how long, where, whether it was alerted, and the reason
@@ -23,7 +24,7 @@ class HaltTimeline extends StatelessWidget {
     if (halts.isEmpty) {
       return Text(
         'No halts of $recordedFrom or more on this trip.',
-        style: const TextStyle(fontSize: 12.5, color: AppColors.slate),
+        style: const TextStyle(fontSize: AppType.small, color: AppColors.slate),
       );
     }
     final total = halts.fold<double>(0, (s, h) => s + h.hours);
@@ -34,7 +35,7 @@ class HaltTimeline extends StatelessWidget {
           '${halts.length} halt${halts.length == 1 ? '' : 's'} · '
           '${haltHoursLabel(total)} standing in all',
           style: const TextStyle(
-            fontSize: 12,
+            fontSize: AppType.small,
             fontWeight: FontWeight.w700,
             color: AppColors.slate,
           ),
@@ -88,7 +89,7 @@ class _HaltEntry extends StatelessWidget {
                   'H$index',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 10,
+                    fontSize: AppType.small,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -102,15 +103,15 @@ class _HaltEntry extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.only(bottom: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Wrap(
-                    spacing: 6,
+                    spacing: 8,
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
@@ -118,7 +119,7 @@ class _HaltEntry extends StatelessWidget {
                         h.durationLabel,
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontSize: 13.5,
+                          fontSize: AppType.body,
                           color: color,
                         ),
                       ),
@@ -131,29 +132,32 @@ class _HaltEntry extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   Text(
                     range,
-                    style: const TextStyle(fontSize: 12, color: AppColors.ink),
+                    style: const TextStyle(
+                      fontSize: AppType.small,
+                      color: AppColors.ink,
+                    ),
                   ),
                   if (place.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 2),
+                      padding: const EdgeInsets.only(top: 4),
                       child: Text(
                         place,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppType.small,
                           color: AppColors.slate,
                         ),
                       ),
                     ),
                   if ((h.ackNote ?? '').isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 2),
+                      padding: const EdgeInsets.only(top: 4),
                       child: Text(
                         '“${h.ackNote}”',
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppType.small,
                           fontStyle: FontStyle.italic,
                           color: AppColors.slate,
                         ),
@@ -169,14 +173,18 @@ class _HaltEntry extends StatelessWidget {
   }
 
   Widget _tag(String text, Color c) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: c.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(4),
     ),
     child: Text(
       text,
-      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: c),
+      style: TextStyle(
+        fontSize: AppType.small,
+        fontWeight: FontWeight.w800,
+        color: c,
+      ),
     ),
   );
 }
@@ -220,7 +228,7 @@ class HaltPin extends StatelessWidget {
         'H$index',
         style: const TextStyle(
           color: Colors.white,
-          fontSize: 10,
+          fontSize: AppType.small,
           fontWeight: FontWeight.w800,
         ),
       ),

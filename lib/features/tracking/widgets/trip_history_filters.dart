@@ -7,6 +7,7 @@ import '../../../shared/widgets/searchable_field.dart';
 import '../data/trip_history.dart';
 import '../providers/tracking_providers.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Search + period + outcome narrowing for the History tab, with a live result
 /// count. Every control filters an already-loaded list, so results land on the
@@ -38,7 +39,7 @@ class TripHistoryFilters extends ConsumerWidget {
                 padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 0),
                 child: Wrap(
                   spacing: 8,
-                  runSpacing: 6,
+                  runSpacing: 8,
                   children: [
                     FilterChip(
                       key: const ValueKey('history-special'),
@@ -63,7 +64,7 @@ class TripHistoryFilters extends ConsumerWidget {
               ),
               if (count != null)
                 Padding(
-                  padding: EdgeInsets.fromLTRB(gutter, 10, gutter, 0),
+                  padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 0),
                   child: _ResultLine(
                     count: count,
                     filtered: !filter.isUnfiltered,
@@ -108,9 +109,9 @@ class _FilterRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(flex: 6, child: _SearchField(compact: false)),
-        SizedBox(width: 12),
+        SizedBox(width: 16),
         Expanded(flex: 3, child: _PeriodField()),
-        SizedBox(width: 12),
+        SizedBox(width: 16),
         Expanded(flex: 3, child: _OutcomeField()),
       ],
     );
@@ -163,10 +164,7 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
 
     return TextField(
       controller: _controller,
-      style: TextStyle(
-        fontSize: widget.compact ? 13 : 14,
-        color: AppColors.ink,
-      ),
+      style: TextStyle(fontSize: AppType.body, color: AppColors.ink),
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         isDense: widget.compact,
@@ -256,7 +254,7 @@ class _ResultLine extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: AppType.small,
               fontWeight: FontWeight.w700,
               color: AppColors.slate,
             ),
@@ -270,10 +268,10 @@ class _ResultLine extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: AppColors.plum,
               textStyle: const TextStyle(
-                fontSize: 12,
+                fontSize: AppType.small,
                 fontWeight: FontWeight.w800,
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               minimumSize: const Size(0, 36),
               tapTargetSize: MaterialTapTargetSize.padded,
             ),

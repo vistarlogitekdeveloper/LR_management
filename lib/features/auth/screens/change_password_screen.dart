@@ -128,9 +128,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
-    final gap = isMobile ? 10.0 : 14.0;
+    final gap = isMobile ? 8.0 : 16.0;
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -152,7 +152,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 520),
                   child: AppCard(
-                    padding: EdgeInsets.all(isMobile ? 12 : 20),
+                    padding: EdgeInsets.all(isMobile ? 16 : 24),
                     child: Form(
                       key: _formKey,
                       child: Column(
@@ -214,7 +214,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                               return null;
                             },
                           ),
-                          SizedBox(height: isMobile ? 16 : 22),
+                          SizedBox(height: isMobile ? 16 : 24),
                           AppButton(
                             label: _saving ? 'Updating…' : 'Update password',
                             icon: Icons.save_outlined,

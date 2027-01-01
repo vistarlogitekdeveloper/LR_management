@@ -1,3 +1,4 @@
+import '../../../core/theme/glass.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,7 @@ import '../data/trip_eta.dart';
 import 'halt_widgets.dart';
 import 'tracking_common.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Fleet map + the side list of every actively-tracked vehicle. Tapping either
 /// a marker or a tile opens that vehicle's trail at /tracking/lr/:id.
@@ -266,10 +268,13 @@ class _FleetMapState extends State<_FleetMap>
               const credit = ColoredBox(
                 color: Color(0xCCFFFFFF),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                   child: Text(
                     '© OpenStreetMap',
-                    style: TextStyle(fontSize: 9, color: AppColors.slate),
+                    style: TextStyle(
+                      fontSize: AppType.small,
+                      color: AppColors.slate,
+                    ),
                   ),
                 ),
               );
@@ -386,7 +391,7 @@ class _ClusterPin extends StatelessWidget {
         style: const TextStyle(
           color: AppColors.white,
           fontWeight: FontWeight.w800,
-          fontSize: 15,
+          fontSize: AppType.title,
         ),
       ),
     );
@@ -406,7 +411,7 @@ class _TruckCard extends StatelessWidget {
     return Material(
       color: AppColors.white,
       elevation: 6,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
         child: Column(
@@ -518,7 +523,7 @@ class _TruckPin extends StatelessWidget {
           right: -4,
           top: -4,
           child: Container(
-            padding: const EdgeInsets.all(1.5),
+            padding: const EdgeInsets.all(4.0),
             decoration: const BoxDecoration(
               color: SpecialVehiclePill.color,
               shape: BoxShape.circle,
@@ -585,6 +590,7 @@ class _MapWithSheetState extends State<_MapWithSheet> {
           snapSizes: const [_half],
           builder: (context, controller) => DecoratedBox(
             decoration: const BoxDecoration(
+              // Over the map: the pins must not show through the list.
               color: AppColors.mist,
               borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
               boxShadow: [
@@ -605,13 +611,13 @@ class _MapWithSheetState extends State<_MapWithSheet> {
               ).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
               child: ListView(
                 controller: controller,
-                padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                 children: [
                   InkWell(
                     onTap: _toggle,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
+                      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
                       child: Column(
                         children: [
                           Container(
@@ -619,15 +625,15 @@ class _MapWithSheetState extends State<_MapWithSheet> {
                             height: 4,
                             decoration: BoxDecoration(
                               color: AppColors.line,
-                              borderRadius: BorderRadius.circular(2),
+                              borderRadius: BorderRadius.circular(4),
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                           Text(
                             '${vehicles.length} '
                             '${vehicles.length == 1 ? 'truck' : 'trucks'} · drag up or tap for the list',
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: AppType.small,
                               color: AppColors.slate,
                             ),
                           ),
@@ -640,7 +646,7 @@ class _MapWithSheetState extends State<_MapWithSheet> {
                   else
                     for (final v in locatedFirst(vehicles)) ...[
                       _VehicleTile(v: v),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                     ],
                 ],
               ),
@@ -682,9 +688,9 @@ class _FleetList extends StatelessWidget {
     if (vehicles.isEmpty) return empty ?? const _NoVehicles();
     final sorted = locatedFirst(vehicles);
     return ListView.separated(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(8),
       itemCount: sorted.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 6),
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (_, i) => _VehicleTile(v: sorted[i]),
     );
   }
@@ -698,13 +704,13 @@ class _VehicleTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = v.location;
     return Material(
-      color: AppColors.white,
-      borderRadius: BorderRadius.circular(12),
+      color: Glass.card,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         onTap: () => context.go('/tracking/lr/${v.lrId}'),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -716,18 +722,18 @@ class _VehicleTile extends StatelessWidget {
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         color: AppColors.ink,
-                        fontSize: 13.5,
+                        fontSize: AppType.body,
                       ),
                     ),
                   ),
                   if (v.isSpecial) ...[
                     const SpecialVehiclePill(compact: true),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                   ],
                   ConsentBadge(status: v.consentStatus),
                 ],
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               Text(
                 [
                   if (v.truckNumber != null && v.truckNumber!.isNotEmpty)
@@ -735,16 +741,19 @@ class _VehicleTile extends StatelessWidget {
                   if (v.driverName != null && v.driverName!.isNotEmpty)
                     v.driverName,
                 ].join(' · '),
-                style: const TextStyle(fontSize: 12, color: AppColors.slate),
+                style: const TextStyle(
+                  fontSize: AppType.small,
+                  color: AppColors.slate,
+                ),
                 overflow: TextOverflow.ellipsis,
               ),
               if ((v.fromCity ?? '').isNotEmpty || (v.toCity ?? '').isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     '${v.fromCity ?? '?'} → ${v.toCity ?? '?'}',
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.small,
                       color: AppColors.slate,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -767,7 +776,7 @@ class _VehicleTile extends StatelessWidget {
                           ? '${loc.city ?? 'Located'} · ${relTime(loc.at)}'
                           : 'Awaiting first fix',
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: AppType.small,
                         color: AppColors.slate,
                       ),
                       overflow: TextOverflow.ellipsis,
@@ -778,12 +787,12 @@ class _VehicleTile extends StatelessWidget {
               ),
               if (v.signal == FleetSignal.noSignal)
                 Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     '${staleFor(v)} — mark the LR Delivered to stop '
                     'tracking.',
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.small,
                       fontWeight: FontWeight.w700,
                       color: AppColors.danger,
                     ),
@@ -797,7 +806,7 @@ class _VehicleTile extends StatelessWidget {
                         ? 'Late ~${minutesLabel(v.eta!.lateByMin)} · ETA ${formatDateTime(v.eta!.etaAt!)}'
                         : 'ETA ~${formatDateTime(v.eta!.etaAt!)} · ${v.eta!.remainingKm?.round() ?? '?'} km to go',
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.small,
                       fontWeight: FontWeight.w700,
                       color: v.late ? AppColors.danger : AppColors.ok,
                     ),
@@ -857,7 +866,7 @@ class MapLegend extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: AppColors.white.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.line),
         ),
         child: Row(
@@ -867,13 +876,13 @@ class MapLegend extends StatelessWidget {
               Container(
                 width: 8,
                 height: 8,
-                margin: const EdgeInsets.only(right: 3),
+                margin: const EdgeInsets.only(right: 4),
                 decoration: BoxDecoration(color: color, shape: BoxShape.circle),
               ),
-            const SizedBox(width: 3),
+            const SizedBox(width: 4),
             const Text(
               'Pin colours',
-              style: TextStyle(fontSize: 11, color: AppColors.ink),
+              style: TextStyle(fontSize: AppType.small, color: AppColors.ink),
             ),
           ],
         ),
@@ -883,7 +892,7 @@ class MapLegend extends StatelessWidget {
 
   Widget _full() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.white.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(8),
@@ -895,7 +904,7 @@ class MapLegend extends StatelessWidget {
         children: [
           for (final (color, label) in _items)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 1),
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -907,18 +916,21 @@ class MapLegend extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   Text(
                     label,
-                    style: const TextStyle(fontSize: 11, color: AppColors.ink),
+                    style: const TextStyle(
+                      fontSize: AppType.small,
+                      color: AppColors.ink,
+                    ),
                   ),
                 ],
               ),
             ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
           const Text(
             'Ring: green = SIM consent given',
-            style: TextStyle(fontSize: 10, color: AppColors.slate),
+            style: TextStyle(fontSize: AppType.small, color: AppColors.slate),
           ),
         ],
       ),

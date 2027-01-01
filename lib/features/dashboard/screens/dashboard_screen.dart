@@ -22,6 +22,8 @@ import '../../shell/widgets/app_topbar.dart';
 import '../models/role_flow.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -65,9 +67,10 @@ class DashboardScreen extends ConsumerWidget {
     final topFour = summary?.topCustomers ?? const <TopCustomer>[];
     final maxCust = topFour.isEmpty ? 1.0 : topFour.first.freight;
     final margin = summary?.marginMtd;
+    final gap = AppSpacing.page(context);
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -99,21 +102,17 @@ class DashboardScreen extends ConsumerWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: AppSpacing.pageInsets(context),
                 child: firstLoading
-                    ? const ShimmerCards(cards: 6)
+                    ? DashboardSkeleton(tiles: canViewTransporterRate ? 7 : 6)
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (flow != null) ...[
-                            _RoleFlowStrip(flow: flow),
-                            const SizedBox(height: 14),
-                          ],
                           if (summary == null && !withheld) ...[
                             LoadErrorCard(
                               what: 'the figures',
                               error: summaryLoad.error ?? 'No data',
                               onRetry: reload,
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 16),
                           ],
                           if (summary != null)
                             LayoutBuilder(
@@ -128,7 +127,7 @@ class DashboardScreen extends ConsumerWidget {
                                     : 4;
                                 final spacing = c.maxWidth < Breakpoints.phone
                                     ? 8.0
-                                    : 12.0;
+                                    : 16.0;
                                 // Each tile drills into the matching filtered view. The
                                 // LR-list filter is reset to only the relevant criterion
                                 // so the destination shows exactly what the tile counts.
@@ -151,6 +150,9 @@ class DashboardScreen extends ConsumerWidget {
                                 // backlog tiles headline Total, because "pending" is a
                                 // standing figure — the ₹ still owed across every open LR
                                 // is the number being watched, not just today's slice.
+                                //
+                                // Colour carries the meaning: orange on the road, green
+                                // done, plum everything else.
                                 final stats = <_StatTile>[
                                   _StatTile(
                                     icon: Icons.description_outlined,
@@ -193,7 +195,7 @@ class DashboardScreen extends ConsumerWidget {
                                   ),
                                   _StatTile(
                                     icon: Icons.alt_route_outlined,
-                                    tint: AppColors.amber,
+                                    tint: AppColors.orange,
                                     label: 'Trips in Transit',
                                     metric: metrics['trips_in_transit'],
                                     headline: MetricScope.total,
@@ -217,7 +219,7 @@ class DashboardScreen extends ConsumerWidget {
                                   ),
                                   _StatTile(
                                     icon: Icons.schedule_outlined,
-                                    tint: AppColors.amber,
+                                    tint: AppColors.plum,
                                     label: 'Pending Delivery',
                                     // Booked + In Transit — everything not yet delivered,
                                     // deliberately wider than Trips in Transit.
@@ -235,7 +237,7 @@ class DashboardScreen extends ConsumerWidget {
                                     _StatTile(
                                       icon:
                                           Icons.account_balance_wallet_outlined,
-                                      tint: AppColors.red,
+                                      tint: AppColors.plum,
                                       label: 'Pending Freight',
                                       metric: metrics['pending_freight'],
                                       headline: MetricScope.total,
@@ -256,23 +258,34 @@ class DashboardScreen extends ConsumerWidget {
                                 final effCols = stats.length < cols
                                     ? stats.length
                                     : cols;
+                                final tile =
+                                    (c.maxWidth - spacing * (effCols - 1)) /
+                                    effCols;
+                                // The last tile takes up what its row leaves
+                                // over, so no slot stays empty.
+                                final left = stats.length % effCols;
+                                final span = left == 0 ? 1 : effCols - left + 1;
                                 return Wrap(
                                   spacing: spacing,
                                   runSpacing: spacing,
                                   children: [
-                                    for (final s in stats)
+                                    for (final (i, s) in stats.indexed)
                                       SizedBox(
-                                        width:
-                                            (c.maxWidth -
-                                                spacing * (effCols - 1)) /
-                                            effCols,
+                                        width: i == stats.length - 1
+                                            ? tile * span + spacing * (span - 1)
+                                            : tile,
                                         child: s,
                                       ),
                                   ],
                                 );
                               },
                             ),
-                          if (summary != null) const SizedBox(height: 14),
+                          // The figures first, then the shortcuts.
+                          if (summary != null) SizedBox(height: gap),
+                          if (flow != null) ...[
+                            _RoleFlowStrip(flow: flow),
+                            SizedBox(height: gap),
+                          ],
                           LayoutBuilder(
                             builder: (context, c) {
                               // Side by side from a tablet in landscape up.
@@ -354,7 +367,7 @@ class DashboardScreen extends ConsumerWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(flex: 3, child: left),
-                                    const SizedBox(width: 16),
+                                    SizedBox(width: gap),
                                     Expanded(flex: 2, child: right),
                                   ],
                                 );
@@ -362,7 +375,7 @@ class DashboardScreen extends ConsumerWidget {
                               return Column(
                                 children: [
                                   left,
-                                  const SizedBox(height: 16),
+                                  SizedBox(height: gap),
                                   right,
                                 ],
                               );
@@ -402,7 +415,7 @@ class _RoleFlowStrip extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   for (var i = 0; i < flow.steps.length; i++) ...[
-                    if (i > 0) SizedBox(width: wide ? 2 : 6),
+                    if (i > 0) SizedBox(width: wide ? 4 : 8),
                     Expanded(
                       child: _FlowStepCard(
                         step: flow.steps[i],
@@ -412,7 +425,7 @@ class _RoleFlowStrip extends StatelessWidget {
                     ),
                     if (wide && i < flow.steps.length - 1)
                       const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 2),
+                        padding: EdgeInsets.symmetric(horizontal: 4),
                         child: Icon(
                           Icons.chevron_right_outlined,
                           color: AppColors.line,
@@ -445,14 +458,14 @@ class _FlowStepCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(compact ? 12 : 14),
+        borderRadius: BorderRadius.circular(16),
         onTap: () => context.go(step.path),
         child: Container(
-          padding: EdgeInsets.all(compact ? 6 : 14),
+          padding: EdgeInsets.all(compact ? 8 : 16),
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: AppColors.line),
-            borderRadius: BorderRadius.circular(compact ? 12 : 14),
+            color: Glass.tile,
+            border: Border.all(color: Glass.line),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: compact ? _compact() : _full(),
         ),
@@ -460,57 +473,24 @@ class _FlowStepCard extends StatelessWidget {
     );
   }
 
-  // Tiny card for phones: icon + step-number badge over a 2-line title.
+  // Icon over a title. The steps read left to right, so they carry no number.
   Widget _compact() {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 32,
-          height: 32,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Center(
-                child: Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: step.tint.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(step.icon, size: 16, color: step.tint),
-                ),
-              ),
-              Positioned(
-                top: -2,
-                right: -2,
-                child: Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    color: step.tint,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '$index',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 8,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: step.tint.withValues(alpha: 0.12),
+            shape: BoxShape.circle,
           ),
+          alignment: Alignment.center,
+          child: Icon(step.icon, size: 20, color: step.tint),
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: 8),
         SizedBox(
-          height: 24,
+          height: 32,
           child: Center(
             child: Text(
               step.title,
@@ -520,8 +500,8 @@ class _FlowStepCard extends StatelessWidget {
               style: const TextStyle(
                 fontWeight: FontWeight.w700,
                 color: AppColors.ink,
-                fontSize: 9.5,
-                height: 1.1,
+                fontSize: AppType.small,
+                height: 1.3,
               ),
             ),
           ),
@@ -549,7 +529,7 @@ class _FlowStepCard extends StatelessWidget {
                 '$index',
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 12,
+                  fontSize: AppType.small,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -560,20 +540,20 @@ class _FlowStepCard extends StatelessWidget {
               height: 32,
               decoration: BoxDecoration(
                 color: step.tint.withValues(alpha: 0.11),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
               child: Icon(step.icon, size: 20, color: step.tint),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Text(
           step.title,
           style: const TextStyle(
             fontWeight: FontWeight.w800,
             color: AppColors.ink,
-            fontSize: 14.5,
+            fontSize: AppType.body,
           ),
         ),
         const SizedBox(height: 4),
@@ -581,7 +561,7 @@ class _FlowStepCard extends StatelessWidget {
           step.desc,
           style: const TextStyle(
             color: AppColors.slate,
-            fontSize: 12.5,
+            fontSize: AppType.small,
             height: 1.4,
           ),
         ),
@@ -643,77 +623,85 @@ class _StatTile extends StatelessWidget {
     final m = metric;
     final rest = MetricScope.values.where((s) => s != headline).toList();
 
-    return Material(
-      color: AppColors.white,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Ink(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: tint.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                alignment: Alignment.center,
-                child: Icon(icon, color: tint, size: 16),
-              ),
-              const SizedBox(height: 6),
-              // Headline value. Money figures (₹79,69,378) are far wider than
-              // counts, so it scales down rather than overflowing the tile.
-              SizedBox(
-                width: double.infinity,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    m == null ? '—' : _fmt(headline.read(m)),
-                    maxLines: 1,
-                    style: const TextStyle(
-                      color: AppColors.ink,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 17,
-                      letterSpacing: -0.4,
+    return GlassShadow(
+      radius: AppRadius.md,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Ink(
+            padding: const EdgeInsets.all(16),
+            decoration: Glass.tinted(tint),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: tint.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(icon, color: tint, size: 16),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    // Beside its icon, so the tile stays low. Money is far
+                    // wider than a count: it scales down, never overflows.
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          m == null ? '—' : _fmt(headline.read(m)),
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: AppColors.ink,
+                            fontWeight: FontWeight.w800,
+                            fontSize: AppType.display,
+                            letterSpacing: -0.5,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      headline.label,
+                      style: const TextStyle(
+                        color: AppColors.slate,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppType.small,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 2),
-              SizedBox(
-                height: 24,
-                child: Text(
-                  '$label · ${headline.label}',
-                  maxLines: 2,
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: AppColors.slate,
+                    color: AppColors.ink,
                     fontWeight: FontWeight.w600,
-                    fontSize: 9,
-                    height: 1.1,
+                    fontSize: AppType.small,
                   ),
                 ),
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 6),
-                child: Divider(height: 1, thickness: 1, color: AppColors.line),
-              ),
-              for (final s in rest)
-                _ScopeRow(
-                  label: s.label,
-                  value: m == null ? '—' : _fmt(s.read(m)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Divider(height: 1, thickness: 1, color: Glass.line),
                 ),
-            ],
+                for (final s in rest)
+                  _ScopeRow(
+                    label: s.label,
+                    value: m == null ? '—' : _fmt(s.read(m)),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -730,7 +718,7 @@ class _ScopeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.only(bottom: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -739,7 +727,7 @@ class _ScopeRow extends StatelessWidget {
             style: const TextStyle(
               color: AppColors.slate,
               fontWeight: FontWeight.w600,
-              fontSize: 9,
+              fontSize: AppType.small,
             ),
           ),
           const SizedBox(width: 4),
@@ -755,7 +743,7 @@ class _ScopeRow extends StatelessWidget {
                 style: const TextStyle(
                   color: AppColors.ink,
                   fontWeight: FontWeight.w700,
-                  fontSize: 10.5,
+                  fontSize: AppType.small,
                 ),
               ),
             ),
@@ -775,10 +763,10 @@ class _RecentLrRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cleared = lr.freight.balance <= 0;
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: () => context.go('/lrs/${lr.id}?from=/dashboard'),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -787,7 +775,7 @@ class _RecentLrRow extends StatelessWidget {
               height: 36,
               decoration: BoxDecoration(
                 color: AppColors.plum.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
               child: const Icon(
@@ -796,7 +784,7 @@ class _RecentLrRow extends StatelessWidget {
                 color: AppColors.plum,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             // Left zone flexes: number / parties / date stacked so the number
             // never gets crushed into a one-character-per-line column.
             Expanded(
@@ -811,38 +799,38 @@ class _RecentLrRow extends StatelessWidget {
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       color: AppColors.ink,
-                      fontSize: 13.5,
+                      fontSize: AppType.body,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Text(
                     '${lr.consignor.name} → ${lr.consignee.name}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppColors.slate,
-                      fontSize: 12,
+                      fontSize: AppType.small,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Text(
                     formatDate(lr.date),
                     style: const TextStyle(
                       color: AppColors.slate,
-                      fontSize: 11.5,
+                      fontSize: AppType.small,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             // Right zone stays compact: status over the balance.
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
                 StatusPill(status: lr.status),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                   !canViewTransporterRate
                       ? '—'
@@ -850,8 +838,8 @@ class _RecentLrRow extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: cleared ? AppColors.ok : AppColors.red,
-                    fontSize: 12.5,
+                    color: cleared ? AppColors.ok : AppColors.danger,
+                    fontSize: AppType.small,
                   ),
                 ),
               ],
@@ -888,7 +876,7 @@ class _TopCustomerRow extends StatelessWidget {
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     color: AppColors.ink,
-                    fontSize: 13,
+                    fontSize: AppType.body,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -898,16 +886,16 @@ class _TopCustomerRow extends StatelessWidget {
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
                   color: AppColors.slate,
-                  fontSize: 12.5,
+                  fontSize: AppType.small,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Container(
             height: 8,
             decoration: BoxDecoration(
-              color: AppColors.mist,
+              color: Glass.tile,
               borderRadius: BorderRadius.circular(999),
             ),
             child: LayoutBuilder(
@@ -944,7 +932,7 @@ class _MarginCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -958,7 +946,7 @@ class _MarginCard extends StatelessWidget {
             'Vistar Margin (MTD)',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.85),
-              fontSize: 12.5,
+              fontSize: AppType.small,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -967,7 +955,7 @@ class _MarginCard extends StatelessWidget {
             inr(margin),
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 24,
+              fontSize: AppType.display,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
             ),
@@ -977,7 +965,7 @@ class _MarginCard extends StatelessWidget {
             'Across $consignments consignments this month',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.8),
-              fontSize: 12,
+              fontSize: AppType.small,
             ),
           ),
         ],

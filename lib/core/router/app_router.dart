@@ -55,6 +55,7 @@ import '../../features/warehouse/screens/warehouse_screen.dart';
 import '../../shared/models/user.dart';
 import '../../shared/widgets/refresh_gate.dart';
 import '../telemetry/telemetry.dart';
+import '../theme/glass.dart';
 
 // Each top-level nav destination gets its own branch so its widget tree is
 // mounted once, on first visit, and preserved forever after. Switching
@@ -195,10 +196,16 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     refreshListenable: _AuthListenable(ref),
     routes: [
+      // Where the Home button of the "Page Not Found" screen goes.
+      GoRoute(path: '/', redirect: (_, _) => '/dashboard'),
       GoRoute(
         path: '/splash',
-        builder: (context, state) =>
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
+        builder: (context, state) => const AmbientBackground(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: Center(child: CircularProgressIndicator()),
+          ),
+        ),
       ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(

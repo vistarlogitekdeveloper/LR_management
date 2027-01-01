@@ -10,6 +10,7 @@ import '../providers/lr_providers.dart';
 import '../utils/manual_lr_entry.dart';
 import '../utils/manual_lr_number.dart';
 import 'manual_lr_status_line.dart';
+import '../../../core/theme/app_type.dart';
 
 /// The LR number at the top of the form. Editing: the LR's number. Creating:
 /// the automatic preview, or — after "Enter manually" — a field for a number
@@ -146,10 +147,10 @@ class _LrNumberBannerState extends ConsumerState<LrNumberBanner> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: BoxDecoration(
         color: AppColors.plum.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.plum.withValues(alpha: 0.18)),
       ),
       // Manual: the field gets the full width under the header, so it fits a
@@ -169,7 +170,7 @@ class _LrNumberBannerState extends ConsumerState<LrNumberBanner> {
                     height: 38,
                     decoration: BoxDecoration(
                       color: AppColors.plum.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
                     child: Icon(
@@ -180,7 +181,7 @@ class _LrNumberBannerState extends ConsumerState<LrNumberBanner> {
                       size: 20,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 16),
                   Expanded(child: _manual ? _manualTitle() : _autoNumber()),
                   if (showSwitch && !narrow) ...[
                     const SizedBox(width: 8),
@@ -190,7 +191,7 @@ class _LrNumberBannerState extends ConsumerState<LrNumberBanner> {
               ),
               if (showSwitch && narrow)
                 Align(alignment: Alignment.centerRight, child: _modeSwitch()),
-              if (_manual) ...[const SizedBox(height: 10), _manualField()],
+              if (_manual) ...[const SizedBox(height: 8), _manualField()],
             ],
           );
         },
@@ -202,7 +203,7 @@ class _LrNumberBannerState extends ConsumerState<LrNumberBanner> {
     'LR Number (manual)',
     style: TextStyle(
       color: AppColors.slate,
-      fontSize: 11.5,
+      fontSize: AppType.small,
       fontWeight: FontWeight.w700,
     ),
   );
@@ -216,11 +217,11 @@ class _LrNumberBannerState extends ConsumerState<LrNumberBanner> {
           widget.isEdit ? 'LR Number' : 'LR Number (preview)',
           style: const TextStyle(
             color: AppColors.slate,
-            fontSize: 11.5,
+            fontSize: AppType.small,
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         Text(
           n.isEmpty ? 'Assigned automatically on save' : n,
           maxLines: 1,
@@ -228,7 +229,7 @@ class _LrNumberBannerState extends ConsumerState<LrNumberBanner> {
           style: TextStyle(
             color: n.isEmpty ? AppColors.slate : AppColors.ink,
             fontWeight: FontWeight.w800,
-            fontSize: n.isEmpty ? 13.5 : 18,
+            fontSize: n.isEmpty ? AppType.body : AppType.title,
             letterSpacing: -0.3,
           ),
         ),
@@ -254,7 +255,7 @@ class _LrNumberBannerState extends ConsumerState<LrNumberBanner> {
           ],
           style: const TextStyle(
             fontWeight: FontWeight.w800,
-            fontSize: 16,
+            fontSize: AppType.title,
             color: AppColors.ink,
           ),
           decoration: const InputDecoration(
@@ -262,14 +263,14 @@ class _LrNumberBannerState extends ConsumerState<LrNumberBanner> {
             prefixText: manualLrPrefix,
             prefixStyle: TextStyle(
               fontWeight: FontWeight.w800,
-              fontSize: 16,
+              fontSize: AppType.title,
               color: AppColors.plum,
             ),
             hintText: 'PUN/0001',
             border: OutlineInputBorder(),
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         ManualLrStatusLine(entry: _entry),
       ],
     );
@@ -289,7 +290,10 @@ class _LrNumberBannerState extends ConsumerState<LrNumberBanner> {
               if (widget.number.isNotEmpty)
                 const Text(
                   'confirmed on save',
-                  style: TextStyle(color: AppColors.slate, fontSize: 10.5),
+                  style: TextStyle(
+                    color: AppColors.slate,
+                    fontSize: AppType.small,
+                  ),
                 ),
               TextButton.icon(
                 onPressed: () => _setManual(true),

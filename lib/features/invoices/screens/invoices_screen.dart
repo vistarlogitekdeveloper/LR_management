@@ -1,3 +1,4 @@
+import '../../../core/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,7 @@ import '../providers/invoice_providers.dart';
 import '../widgets/invoice_detail_dialog.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 /// The invoices landing screen: filter by customer, invoice-date range and
 /// status, scan the headers, open one for the full document.
@@ -39,7 +41,7 @@ class InvoicesScreen extends ConsumerWidget {
     final pad = AppSpacing.page(context);
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -130,67 +132,70 @@ class _FiltersCard extends ConsumerWidget {
         ref.read(invoiceListFilterProvider.notifier).state = next;
 
     return AppCard(
-      padding: const EdgeInsets.all(14),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          SizedBox(
-            width: 240,
-            child: SearchableField<Party>(
-              value: selected,
-              options: customers,
-              labelOf: (p) => p.name,
-              subtitleOf: (p) => p.gst.isNotEmpty ? p.gst : p.city,
-              hintText: 'All customers',
-              dialogTitle: 'Customer',
-              clearable: true,
-              onChanged: (p) => setFilter(
-                p == null
-                    ? filter.copyWith(clearCustomer: true)
-                    : filter.copyWith(customerId: p.id),
+      padding: const EdgeInsets.all(16),
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: 240,
+              child: SearchableField<Party>(
+                value: selected,
+                options: customers,
+                labelOf: (p) => p.name,
+                subtitleOf: (p) => p.gst.isNotEmpty ? p.gst : p.city,
+                hintText: 'All customers',
+                dialogTitle: 'Customer',
+                clearable: true,
+                onChanged: (p) => setFilter(
+                  p == null
+                      ? filter.copyWith(clearCustomer: true)
+                      : filter.copyWith(customerId: p.id),
+                ),
               ),
             ),
-          ),
-          _DateRangeChip(
-            range: range,
-            onTap: () async {
-              final now = DateTime.now();
-              final picked = await showDateRangePicker(
-                context: context,
-                firstDate: DateTime(2020),
-                lastDate: DateTime(now.year + 1, 12, 31),
-                initialDateRange: range,
-                helpText: 'Filter by invoice date',
-                saveText: 'Apply',
-              );
-              // The picker is a route of its own — this screen can be gone by
-              // the time it closes, and touching ref then throws.
-              if (picked == null || !context.mounted) return;
-              setFilter(filter.copyWith(from: picked.start, to: picked.end));
-            },
-            onClear: () => setFilter(filter.copyWith(clearDates: true)),
-          ),
-          for (final option in _statusOptions)
-            _FilterChip(
-              label: option.$2,
-              selected: filter.status == option.$1,
-              onTap: () => setFilter(
-                option.$1 == null
-                    ? filter.copyWith(clearStatus: true)
-                    : filter.copyWith(status: option.$1),
+            _DateRangeChip(
+              range: range,
+              onTap: () async {
+                final now = DateTime.now();
+                final picked = await showDateRangePicker(
+                  context: context,
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime(now.year + 1, 12, 31),
+                  initialDateRange: range,
+                  helpText: 'Filter by invoice date',
+                  saveText: 'Apply',
+                );
+                // The picker is a route of its own — this screen can be gone by
+                // the time it closes, and touching ref then throws.
+                if (picked == null || !context.mounted) return;
+                setFilter(filter.copyWith(from: picked.start, to: picked.end));
+              },
+              onClear: () => setFilter(filter.copyWith(clearDates: true)),
+            ),
+            for (final option in _statusOptions)
+              _FilterChip(
+                label: option.$2,
+                selected: filter.status == option.$1,
+                onTap: () => setFilter(
+                  option.$1 == null
+                      ? filter.copyWith(clearStatus: true)
+                      : filter.copyWith(status: option.$1),
+                ),
               ),
-            ),
-          if (!filter.isEmpty)
-            AppButton(
-              label: 'Clear',
-              icon: Icons.filter_alt_off_outlined,
-              kind: BtnKind.ghost,
-              small: true,
-              onPressed: () => setFilter(const InvoiceListFilter()),
-            ),
-        ],
+            if (!filter.isEmpty)
+              AppButton(
+                label: 'Clear',
+                icon: Icons.filter_alt_off_outlined,
+                kind: BtnKind.ghost,
+                small: true,
+                onPressed: () => setFilter(const InvoiceListFilter()),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -222,7 +227,7 @@ class _InvoiceList extends StatelessWidget {
     return ListView.separated(
       padding: EdgeInsets.all(padding),
       itemCount: invoices.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, i) {
         final invoice = invoices[i];
         return _InvoiceRow(
@@ -266,19 +271,22 @@ class _InvoiceRow extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 14.5,
+            fontSize: AppType.body,
             fontWeight: FontWeight.w800,
             color: cancelled ? AppColors.slate : AppColors.ink,
             decoration: cancelled ? TextDecoration.lineThrough : null,
             decorationColor: AppColors.danger,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         Text(
           formatDate(invoice.invoiceDate),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12, color: AppColors.slate),
+          style: const TextStyle(
+            fontSize: AppType.small,
+            color: AppColors.slate,
+          ),
         ),
       ],
     );
@@ -288,7 +296,7 @@ class _InvoiceRow extends StatelessWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 13.5,
+        fontSize: AppType.body,
         fontWeight: FontWeight.w600,
         color: cancelled ? AppColors.slate : AppColors.ink,
       ),
@@ -316,15 +324,15 @@ class _InvoiceRow extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: cancelled
                 ? AppColors.danger.withValues(alpha: 0.04)
-                : AppColors.white,
-            borderRadius: BorderRadius.circular(14),
+                : Glass.card,
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: cancelled
                   ? AppColors.danger.withValues(alpha: 0.28)
@@ -346,20 +354,20 @@ class _InvoiceRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     customer,
-                    const SizedBox(height: 10),
-                    Wrap(spacing: 18, runSpacing: 8, children: amounts),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 16, runSpacing: 8, children: amounts),
                   ],
                 )
               : Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(flex: 4, child: head),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 16),
                     Expanded(flex: 4, child: customer),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 16),
                     for (final amount in amounts) ...[
                       Expanded(flex: 3, child: amount),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 16),
                     ],
                     InvoiceStatusPill(status: invoice.status),
                   ],
@@ -393,15 +401,18 @@ class _Amount extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 11, color: AppColors.slate),
+          style: const TextStyle(
+            fontSize: AppType.small,
+            color: AppColors.slate,
+          ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         Text(
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: strong ? 14.5 : 13.5,
+            fontSize: strong ? AppType.body : AppType.body,
             fontWeight: strong ? FontWeight.w800 : FontWeight.w700,
             color: muted
                 ? AppColors.slate
@@ -431,7 +442,7 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(28),
+      padding: const EdgeInsets.all(32),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
@@ -443,7 +454,7 @@ class _EmptyState extends StatelessWidget {
                 height: 64,
                 decoration: BoxDecoration(
                   color: AppColors.plum.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(24),
                 ),
                 alignment: Alignment.center,
                 child: const Icon(
@@ -452,19 +463,19 @@ class _EmptyState extends StatelessWidget {
                   color: AppColors.plum,
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Text(
                 filtered
                     ? 'No invoices match these filters'
                     : 'No invoices yet',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: AppType.title,
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 filtered
                     ? 'Try a wider date range, another customer, or clear the '
@@ -472,7 +483,10 @@ class _EmptyState extends StatelessWidget {
                     : 'Pick a customer and a date range, tick the delivered '
                           'LRs to bill, and the invoice is numbered for you.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppColors.slate),
+                style: const TextStyle(
+                  fontSize: AppType.body,
+                  color: AppColors.slate,
+                ),
               ),
               const SizedBox(height: 16),
               if (filtered)
@@ -505,7 +519,7 @@ class _ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(28),
+      padding: const EdgeInsets.all(32),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
@@ -517,7 +531,7 @@ class _ErrorState extends StatelessWidget {
                 height: 56,
                 decoration: BoxDecoration(
                   color: AppColors.danger.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(24),
                 ),
                 alignment: Alignment.center,
                 child: const Icon(
@@ -525,21 +539,24 @@ class _ErrorState extends StatelessWidget {
                   color: AppColors.danger,
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               const Text(
                 'Could not load invoices',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: AppType.title,
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppColors.slate),
+                style: const TextStyle(
+                  fontSize: AppType.body,
+                  color: AppColors.slate,
+                ),
               ),
               const SizedBox(height: 16),
               AppButton(
@@ -581,7 +598,7 @@ class _DateRangeChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
             color: active ? AppColors.plum : AppColors.white,
             borderRadius: BorderRadius.circular(999),
@@ -595,13 +612,13 @@ class _DateRangeChip extends StatelessWidget {
                 size: 16,
                 color: active ? AppColors.white : AppColors.slate,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Text(
                 label,
                 style: TextStyle(
                   color: active ? AppColors.white : AppColors.ink,
                   fontWeight: FontWeight.w700,
-                  fontSize: 12.5,
+                  fontSize: AppType.small,
                 ),
               ),
               if (active) ...[
@@ -610,7 +627,7 @@ class _DateRangeChip extends StatelessWidget {
                   onTap: onClear,
                   borderRadius: BorderRadius.circular(999),
                   child: const Padding(
-                    padding: EdgeInsets.all(1),
+                    padding: EdgeInsets.all(4),
                     child: Icon(
                       Icons.close_outlined,
                       size: 16,
@@ -646,7 +663,7 @@ class _FilterChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
             color: selected
                 ? AppColors.plum
@@ -663,7 +680,7 @@ class _FilterChip extends StatelessWidget {
             style: TextStyle(
               color: selected ? AppColors.white : AppColors.plum,
               fontWeight: FontWeight.w700,
-              fontSize: 12.5,
+              fontSize: AppType.small,
             ),
           ),
         ),

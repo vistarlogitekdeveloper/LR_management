@@ -1,3 +1,4 @@
+import '../../../shared/widgets/popup.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,8 @@ import '../../../shared/widgets/labeled_field.dart';
 import '../providers/master_providers.dart';
 import '../utils/transporter_kyc.dart';
 import 'master_actions.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// Driver create/edit form. Drivers now carry an Aadhaar / PAN number and a
 /// scan of each, and the generic MasterFormDialog has no file support — its
@@ -40,10 +43,10 @@ class DriverFormDialog extends ConsumerStatefulWidget {
     Driver? existing,
     String? initialName,
   }) {
-    return showDialog<Driver>(
+    return showAppDialog<Driver>(
       context: context,
       builder: (_) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         insetPadding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720, maxHeight: 760),
@@ -288,7 +291,7 @@ class _DriverFormDialogState extends ConsumerState<DriverFormDialog> {
         ),
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(24),
             child: Form(
               key: _formKey,
               child: LayoutBuilder(
@@ -298,7 +301,7 @@ class _DriverFormDialogState extends ConsumerState<DriverFormDialog> {
                   final w = (c.maxWidth - spacing * (cols - 1)) / cols;
                   return Wrap(
                     spacing: spacing,
-                    runSpacing: 14,
+                    runSpacing: 16,
                     children: [
                       SizedBox(
                         width: w,
@@ -429,31 +432,8 @@ class _Header extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(20),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: AppColors.line)),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppColors.ink,
-            ),
-          ),
-        ),
-        IconButton(
-          tooltip: 'Close',
-          onPressed: onClose,
-          icon: const Icon(Icons.close_outlined, color: AppColors.slate),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      PopupHeader(title: Text(title), onClose: onClose);
 }
 
 class _Footer extends StatelessWidget {
@@ -469,7 +449,7 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(24),
     decoration: const BoxDecoration(
       border: Border(top: BorderSide(color: AppColors.line)),
     ),
@@ -477,7 +457,7 @@ class _Footer extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         AppButton(label: 'Cancel', kind: BtnKind.ghost, onPressed: onCancel),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         AppButton(
           label: saving ? 'Saving…' : 'Save',
           icon: Icons.save_outlined,
@@ -604,7 +584,7 @@ class _DocumentField extends StatelessWidget {
             icon: Icons.upload_file_outlined,
             onPressed: enabled ? onPick : null,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 16),
           Expanded(
             child: Text(
               file != null
@@ -613,7 +593,10 @@ class _DocumentField extends StatelessWidget {
                   ? (storedName.isEmpty ? 'Document on file' : storedName)
                   : 'JPG, PNG, WEBP or PDF',
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.slate, fontSize: 12.5),
+              style: const TextStyle(
+                color: AppColors.slate,
+                fontSize: AppType.small,
+              ),
             ),
           ),
           if (file == null && hasExisting)

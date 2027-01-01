@@ -4,6 +4,8 @@ import '../../../core/theme/app_colors.dart';
 import '../data/ledger_row.dart';
 import 'ledger_documents.dart';
 import 'ledger_table.dart' show kEmptyCell;
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// One ledger row as a stacked card, for viewports too narrow for fourteen
 /// columns. Carries exactly the same fields as the table in the same order —
@@ -17,18 +19,18 @@ class LedgerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.line),
+        color: Glass.tile,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Glass.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _CardHeader(row: row, serial: serial),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           _LedgerLine(
             label: 'Contact Number',
             value: row.personMobile,
@@ -75,21 +77,21 @@ class _CardHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.mist,
-            borderRadius: BorderRadius.circular(6),
+            color: Glass.tile,
+            borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
             '$serial',
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: AppType.small,
               fontWeight: FontWeight.w800,
               color: AppColors.slate,
             ),
           ),
         ),
-        const SizedBox(width: 9),
+        const SizedBox(width: 8),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,7 +102,7 @@ class _CardHeader extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: AppType.body,
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),
@@ -116,7 +118,7 @@ class _CardHeader extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: AppType.small,
                     fontWeight: FontWeight.w700,
                     color: AppColors.slate,
                   ),
@@ -126,7 +128,7 @@ class _CardHeader extends StatelessWidget {
         ),
         if (row.lrCount > 1)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: AppColors.plum.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(999),
@@ -134,7 +136,7 @@ class _CardHeader extends StatelessWidget {
             child: Text(
               '${row.lrCount} LRs',
               style: const TextStyle(
-                fontSize: 10.5,
+                fontSize: AppType.small,
                 fontWeight: FontWeight.w800,
                 color: AppColors.plum,
               ),
@@ -153,13 +155,13 @@ class _CardDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 5),
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
       child: Row(
         children: [
           Text(
             title.toUpperCase(),
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: AppType.small,
               fontWeight: FontWeight.w800,
               color: AppColors.plum,
               letterSpacing: 0.4,
@@ -197,7 +199,10 @@ class _LedgerLine extends StatelessWidget {
             width: 128,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 12, color: AppColors.slate),
+              style: const TextStyle(
+                fontSize: AppType.small,
+                color: AppColors.slate,
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -205,7 +210,7 @@ class _LedgerLine extends StatelessWidget {
             child: Text(
               shown.isEmpty ? kEmptyCell : shown,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.small,
                 fontWeight: FontWeight.w600,
                 color: shown.isEmpty ? AppColors.slate : AppColors.ink,
                 fontFeatures: mono

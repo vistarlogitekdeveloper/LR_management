@@ -7,6 +7,7 @@ import '../../../shared/models/lr_models.dart';
 import '../../../shared/widgets/load_error.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../providers/lr_providers.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Builds its content from every LR the user may see, and until they are all
 /// here says so instead of showing figures made from a part of them.
@@ -68,7 +69,7 @@ class _PartNotice extends StatelessWidget {
     return Container(
       width: double.infinity,
       color: AppColors.warn.withValues(alpha: 0.1),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
           Expanded(
@@ -77,7 +78,10 @@ class _PartNotice extends StatelessWidget {
                   ? 'Only the newest $count LRs could be loaded.'
                   : 'The newest $count LRs. Older ones are still loading, '
                         'so the counts will grow.',
-              style: const TextStyle(color: AppColors.ink, fontSize: 13),
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: AppType.body,
+              ),
             ),
           ),
           if (failed)

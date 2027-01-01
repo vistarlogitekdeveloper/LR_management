@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// One section of a long form, as shown in [FormStepsBar].
 class FormStep {
@@ -70,12 +72,12 @@ class _FormStepsBarState extends State<FormStepsBar> {
     final required = widget.steps.where((s) => !s.optional).length;
     return Container(
       decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(bottom: BorderSide(color: AppColors.line)),
+        color: Glass.bar,
+        border: Border(bottom: BorderSide(color: Glass.line)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
             Padding(
@@ -83,7 +85,7 @@ class _FormStepsBarState extends State<FormStepsBar> {
               child: Text(
                 '$done of $required done',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: AppType.small,
                   fontWeight: FontWeight.w700,
                   color: AppColors.slate,
                 ),
@@ -92,7 +94,7 @@ class _FormStepsBarState extends State<FormStepsBar> {
             for (var i = 0; i < widget.steps.length; i++)
               Padding(
                 key: _keys[i],
-                padding: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.only(right: 8),
                 child: _StepChip(
                   number: i + 1,
                   step: widget.steps[i],
@@ -123,7 +125,7 @@ class _StepChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (Color badge, Widget mark) = step.hasError
         ? (
-            AppColors.red,
+            AppColors.danger,
             const Icon(Icons.priority_high, size: 13, color: Colors.white),
           )
         : step.done
@@ -136,7 +138,7 @@ class _StepChip extends StatelessWidget {
             Text(
               '$number',
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: AppType.small,
                 fontWeight: FontWeight.w800,
                 color: Colors.white,
               ),
@@ -163,7 +165,7 @@ class _StepChip extends StatelessWidget {
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
+            padding: const EdgeInsets.fromLTRB(8, 4, 16, 4),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -177,14 +179,14 @@ class _StepChip extends StatelessWidget {
                   ),
                   child: mark,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Text(
                   step.optional ? '${step.label} (optional)' : step.label,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppType.small,
                     fontWeight: current ? FontWeight.w800 : FontWeight.w600,
                     color: step.hasError
-                        ? AppColors.red
+                        ? AppColors.danger
                         : (current ? AppColors.plum : AppColors.ink),
                   ),
                 ),

@@ -1,3 +1,4 @@
+import '../../../shared/widgets/loading_shimmer.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -18,6 +19,7 @@ import '../widgets/tracking_common.dart';
 import '../widgets/tracking_tabs.dart';
 import '../widgets/trip_history_view.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Tracking home: a live fleet map of everything on the road, and a searchable
 /// history of finished trips. Both tabs open the same per-LR trail screen at
@@ -138,7 +140,7 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -210,7 +212,7 @@ class _ActivePanel extends ConsumerWidget {
     return ref
         .watch(activeVehiclesProvider)
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const MapPageSkeleton(),
           error: (e, _) => TrackingErrorBox(
             message: 'Could not load tracking.\n${friendlyErrorMessage(e)}',
             onRetry: () => ref.invalidate(activeVehiclesProvider),
@@ -320,7 +322,7 @@ class _RefreshPill extends StatelessWidget {
         style: TextButton.styleFrom(
           foregroundColor: AppColors.plum,
           visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           shape: const StadiumBorder(side: BorderSide(color: AppColors.line)),
         ),
         icon: busy
@@ -332,7 +334,10 @@ class _RefreshPill extends StatelessWidget {
             : const Icon(Icons.refresh_outlined, size: 16),
         label: Text(
           label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontSize: AppType.small,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );

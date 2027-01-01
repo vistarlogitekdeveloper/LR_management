@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../telemetry/telemetry.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_type.dart';
 
 /// Severity for [report]. Release builds drop anything below [LogLevel.warn]
 /// so a chatty debug path costs nothing in production (CLAUDE.md §10).
@@ -140,22 +141,22 @@ class _ReleaseErrorPanel extends StatelessWidget {
             size: 32,
             color: AppColors.warn,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           const Text(
             "This section couldn't be displayed",
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: AppType.title,
               fontWeight: FontWeight.w700,
               color: AppColors.ink,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           const Text(
             'Please reload the page. If it keeps happening, report it to your '
             'administrator.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: AppColors.slate),
+            style: TextStyle(fontSize: AppType.body, color: AppColors.slate),
           ),
         ],
       ),

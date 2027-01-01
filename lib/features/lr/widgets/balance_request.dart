@@ -1,3 +1,4 @@
+import '../../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,8 @@ import '../../reports/services/export_service.dart';
 import '../providers/lr_providers.dart';
 import 'balance_charges_fields.dart';
 import 'pod_picker.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 export '../utils/pod_photo.dart' show podExtensions, podMaxBytes, podFileError;
 
@@ -61,7 +64,7 @@ Future<bool> showBalanceRequestDialog(
   LorryReceipt lr,
 ) async {
   // The dialog pops with the LR as the server now has it, null if cancelled.
-  final after = await showDialog<LorryReceipt>(
+  final after = await showAppDialog<LorryReceipt>(
     context: context,
     builder: (_) => _BalanceRequestDialog(lr: lr),
   );
@@ -144,7 +147,7 @@ class _BalanceRequestDialogState extends ConsumerState<_BalanceRequestDialog> {
   Widget build(BuildContext context) {
     final requested = lr.isBalanceRequested;
     final f = _file;
-    return AlertDialog(
+    return AppDialog(
       title: Text(
         requested ? 'Replace POD — ${lr.number}' : 'Request balance payment',
       ),
@@ -159,28 +162,34 @@ class _BalanceRequestDialogState extends ConsumerState<_BalanceRequestDialog> {
                 'LR ${lr.number}. Take a photo of the POD (proof of '
                 'delivery) or upload a photo / PDF. Accounts will see it under '
                 '"Balance Requested" and pay the transporter balance.',
-                style: const TextStyle(fontSize: 13, color: AppColors.ink),
+                style: const TextStyle(
+                  fontSize: AppType.body,
+                  color: AppColors.ink,
+                ),
               )
             else ...[
               Text(
                 'Balance requested on ${formatDate(lr.balanceRequestedAt!)}. '
                 'Uploading a new POD replaces the current one; Accounts is '
                 'told again.',
-                style: const TextStyle(fontSize: 13, color: AppColors.ink),
+                style: const TextStyle(
+                  fontSize: AppType.body,
+                  color: AppColors.ink,
+                ),
               ),
               const SizedBox(height: 8),
               PodButtons(lr: lr, small: true),
             ],
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             const Text(
               'POD (required)',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppType.small,
                 fontWeight: FontWeight.w700,
                 color: AppColors.slate,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             PodPicker(
               lrNumber: lr.number,
               file: f,
@@ -190,17 +199,20 @@ class _BalanceRequestDialogState extends ConsumerState<_BalanceRequestDialog> {
             ),
             if (ref.watch(currentUserProvider)?.canAddExtraCharges ??
                 false) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               BalanceChargesFields(
                 enabled: !_sending,
                 onChanged: (c) => _charges = c,
               ),
             ],
             if (_error != null) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Text(
                 _error!,
-                style: const TextStyle(fontSize: 12.5, color: AppColors.danger),
+                style: const TextStyle(
+                  fontSize: AppType.small,
+                  color: AppColors.danger,
+                ),
               ),
             ],
           ],
@@ -273,20 +285,23 @@ class PodButtons extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if ((lr.balanceRequestPodId ?? '').isEmpty) return const SizedBox.shrink();
     return Wrap(
-      spacing: 6,
-      runSpacing: 6,
+      spacing: 8,
+      runSpacing: 8,
       children: [
         TextButton.icon(
           onPressed: () => _view(context, ref),
           icon: const Icon(Icons.visibility_outlined, size: 16),
-          label: Text('View POD', style: TextStyle(fontSize: small ? 12 : 13)),
+          label: Text(
+            'View POD',
+            style: TextStyle(fontSize: small ? AppType.small : AppType.body),
+          ),
         ),
         TextButton.icon(
           onPressed: () => _download(context, ref),
           icon: const Icon(Icons.download_outlined, size: 16),
           label: Text(
             'Download POD',
-            style: TextStyle(fontSize: small ? 12 : 13),
+            style: TextStyle(fontSize: small ? AppType.small : AppType.body),
           ),
         ),
       ],

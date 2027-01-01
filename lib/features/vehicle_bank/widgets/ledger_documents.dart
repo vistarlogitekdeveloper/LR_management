@@ -8,6 +8,7 @@ import '../../masters/providers/master_providers.dart';
 import '../../masters/widgets/master_actions.dart';
 import '../data/ledger_row.dart';
 import 'ledger_table.dart' show kEmptyCell;
+import '../../../core/theme/app_type.dart';
 
 /// The "Upload Document" cell: one chip per document on file (PAN, Aadhaar,
 /// Cheque, TDS). A chip the caller may open is a button that opens the file
@@ -22,7 +23,7 @@ class LedgerDocumentChips extends ConsumerWidget {
     if (documents.isEmpty) {
       return const Text(
         kEmptyCell,
-        style: TextStyle(fontSize: 12.5, color: AppColors.slate),
+        style: TextStyle(fontSize: AppType.small, color: AppColors.slate),
       );
     }
     return Wrap(
@@ -60,10 +61,10 @@ class _DocChip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final color = doc.viewable ? AppColors.plum : AppColors.slate;
     final chip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(
@@ -80,7 +81,7 @@ class _DocChip extends ConsumerWidget {
           Text(
             doc.label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppType.small,
               fontWeight: FontWeight.w700,
               color: color,
             ),
@@ -102,7 +103,7 @@ class _DocChip extends ConsumerWidget {
           'Open ${doc.label}'
           '${doc.fileName.isEmpty ? '' : ' (${doc.fileName})'}',
       child: InkWell(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
         onTap: () => _open(context, ref),
         child: chip,
       ),

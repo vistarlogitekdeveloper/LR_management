@@ -24,6 +24,8 @@ import '../../../core/utils/debouncer.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/table_scroll.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// Confirm + delete an LR from the list. Calls the same notifier.remove ->
 /// DELETE /lrs/:id used by the detail screen; the list refreshes from state.
@@ -112,10 +114,9 @@ class LrListScreen extends ConsumerWidget {
         (user?.canCreateLr ?? false) ||
         (user?.canEditLr ?? false) ||
         (user?.canAdmin ?? false);
-    final mobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -139,12 +140,13 @@ class LrListScreen extends ConsumerWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: AppSpacing.pageInsets(context),
                 child: AppCard(
-                  padding: EdgeInsets.all(mobile ? 12 : 16),
+                  panel: true,
+                  padding: EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _FilterBar(filter: filter),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                       if (loadError != null && lrs.isNotEmpty)
                         StaleDataBanner(onRetry: retry, retrying: loading),
                       // A search or filter being answered: the old rows stay
@@ -214,7 +216,7 @@ class _FilterBar extends ConsumerWidget {
       builder: (context, c) {
         final mobile = c.maxWidth < Breakpoints.phone;
         final fieldStyle = TextStyle(
-          fontSize: mobile ? 13 : 14,
+          fontSize: AppType.body,
           color: AppColors.ink,
         );
 
@@ -328,33 +330,28 @@ class _FilterBar extends ConsumerWidget {
         );
 
         if (mobile) {
-          // Search + dropdown filters share one row; the date range gets its
-          // own full-width row beneath so nothing is cramped on narrow screens.
+          // Two to a row, so each filter has room to show what it is set to.
+          Widget pair(Widget a, Widget b) => Row(
+            children: [
+              Expanded(child: a),
+              const SizedBox(width: 8),
+              Expanded(child: b),
+            ],
+          );
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Expanded(flex: 5, child: search),
-                  const SizedBox(width: 8),
-                  Expanded(flex: 4, child: status),
-                  const SizedBox(width: 8),
-                  Expanded(flex: 4, child: route),
-                  if (hasRegions) ...[
-                    const SizedBox(width: 8),
-                    Expanded(flex: 4, child: region),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(child: dateRange),
+                  Expanded(child: search),
                   const SizedBox(width: 8),
                   special,
                 ],
               ),
+              const SizedBox(height: 8),
+              pair(status, route),
+              const SizedBox(height: 8),
+              if (hasRegions) pair(region, dateRange) else dateRange,
             ],
           );
         }
@@ -366,17 +363,17 @@ class _FilterBar extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(flex: 5, child: search),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Expanded(flex: 3, child: status),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Expanded(flex: 3, child: route),
             if (hasRegions) ...[
-              const SizedBox(width: 12),
+              const SizedBox(width: 16),
               Expanded(flex: 3, child: region),
             ],
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Expanded(flex: 4, child: dateRange),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             special,
           ],
         );
@@ -405,7 +402,7 @@ class _DateRangeField extends StatelessWidget {
         ? '${formatDate(from!)} – ${formatDate(to!)}'
         : 'All dates';
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: () async {
         final now = DateTime.now();
         final picked = await showDateRangePicker(
@@ -447,7 +444,7 @@ class _DateRangeField extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: AppType.body,
             color: hasValue ? AppColors.ink : AppColors.slate,
           ),
         ),
@@ -618,7 +615,7 @@ class _LrTableState extends State<_LrTable> {
             thumbVisibility: true,
             child: TableScroll(
               controller: _hController,
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: 16),
               child: DataTable(
                 sortColumnIndex: sortIndex,
                 sortAscending: sort?.ascending ?? true,
@@ -738,7 +735,7 @@ class _LrTableState extends State<_LrTable> {
                                 ),
                               ),
                               if (lr.isSpecialVehicle) ...[
-                                const SizedBox(width: 6),
+                                const SizedBox(width: 8),
                                 const SpecialVehiclePill(compact: true),
                               ],
                             ],
@@ -791,13 +788,15 @@ class _ListEnd extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!pages.hasMore) return const SizedBox.shrink();
+    // The next rows, where they will appear.
+    if (pages.loadingMore) return const ShimmerRows(rows: 3);
     final failed = pages.moreError != null;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Wrap(
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 12,
+        spacing: 16,
         children: [
           Text(
             failed
@@ -805,20 +804,13 @@ class _ListEnd extends StatelessWidget {
                 : 'Showing ${pages.rows.length} of ${pages.total}',
             style: TextStyle(
               color: failed ? AppColors.danger : AppColors.slate,
-              fontSize: 12.5,
+              fontSize: AppType.small,
             ),
           ),
-          if (pages.loadingMore)
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          else
-            TextButton(
-              onPressed: pages.loading ? null : () => onMore(retry: failed),
-              child: Text(failed ? 'Retry' : 'Load more'),
-            ),
+          TextButton(
+            onPressed: pages.loading ? null : () => onMore(retry: failed),
+            child: Text(failed ? 'Retry' : 'Load more'),
+          ),
         ],
       ),
     );
@@ -848,15 +840,15 @@ class _LrMobileCard extends StatelessWidget {
       if (lr.route.isNotEmpty) lr.route,
     ].join(' · ');
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       onTap: () => context.go('/lrs/${lr.id}'),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(12),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.line),
+          color: Glass.tile,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Glass.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -871,7 +863,7 @@ class _LrMobileCard extends StatelessWidget {
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       color: AppColors.ink,
-                      fontSize: 14,
+                      fontSize: AppType.body,
                     ),
                   ),
                 ),
@@ -927,12 +919,15 @@ class _LrMobileCard extends StatelessWidget {
               '${lr.consignor.name} → ${lr.consignee.name}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.slate, fontSize: 12.5),
+              style: const TextStyle(
+                color: AppColors.slate,
+                fontSize: AppType.small,
+              ),
             ),
             const SizedBox(height: 8),
             Wrap(
-              spacing: 6,
-              runSpacing: 6,
+              spacing: 8,
+              runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 StatusPill(status: lr.status),
@@ -950,7 +945,7 @@ class _LrMobileCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppColors.slate,
-                      fontSize: 11.5,
+                      fontSize: AppType.small,
                     ),
                   ),
                 ),
@@ -960,7 +955,7 @@ class _LrMobileCard extends StatelessWidget {
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: cleared ? AppColors.ok : AppColors.ink,
-                    fontSize: 13,
+                    fontSize: AppType.body,
                   ),
                 ),
               ],

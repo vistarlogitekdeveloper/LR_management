@@ -1,3 +1,4 @@
+import '../../../shared/widgets/popup.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -57,6 +58,8 @@ import '../utils/lr_date_rules.dart';
 import '../utils/lr_driver_rules.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/ewb_number.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 class CreateLrScreen extends ConsumerStatefulWidget {
   final String? editId;
@@ -1479,9 +1482,9 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 
   Future<void> _saveAsTemplate() async {
     final ctrl = TextEditingController(text: _appliedTemplate?.title ?? '');
-    final title = await showDialog<String>(
+    final title = await showAppDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         title: const Text('Save as template'),
         content: TextField(
           controller: ctrl,
@@ -1516,18 +1519,18 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   }
 
   Future<void> _manageTemplates() async {
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (ctx) => Consumer(
         builder: (ctx, dialogRef, _) {
           final templates = dialogRef.watch(templatesProvider);
-          return AlertDialog(
+          return AppDialog(
             title: const Text('Manage templates'),
             content: SizedBox(
               width: 420,
               child: templates.isEmpty
                   ? const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 20),
+                      padding: EdgeInsets.symmetric(vertical: 24),
                       child: Text('No templates yet. Use “Save as template”.'),
                     )
                   : Column(
@@ -1612,9 +1615,9 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 
   Future<void> _renameTemplate(LrTemplate t) async {
     final ctrl = TextEditingController(text: t.title);
-    final title = await showDialog<String>(
+    final title = await showAppDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         title: const Text('Rename template'),
         content: TextField(controller: ctrl, autofocus: true),
         actions: [
@@ -1659,7 +1662,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                     : Icons.check_circle_outline,
                 color: Colors.white,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   message,
@@ -1861,7 +1864,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       child: Text(
         inr(value),
         style: const TextStyle(
-          fontSize: 14,
+          fontSize: AppType.body,
           color: AppColors.slate,
           fontWeight: FontWeight.w700,
         ),
@@ -2035,7 +2038,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     required ValueChanged<DateTime?> onChanged,
   }) {
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: () async {
         final now = DateTime.now();
         final date = await showDatePicker(
@@ -2071,7 +2074,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
         child: Text(
           value == null ? 'Pick date & time' : _fmtDateTime(value),
           style: TextStyle(
-            fontSize: 14,
+            fontSize: AppType.body,
             color: value == null ? AppColors.slate : AppColors.ink,
           ),
         ),
@@ -2119,7 +2122,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               : '');
 
     final scaffold = Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Form(
         key: _formKey,
         child: Column(
@@ -2147,7 +2150,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               ],
             ),
             if (_loading)
-              const Expanded(child: PageSkeleton(cards: 5, height: 140))
+              const Expanded(child: PageSkeleton(shape: SkeletonShape.form))
             else
               // Rebuilt as the typed-in fields change, so the ticks keep up
               // (picked fields already rebuild the whole form).
@@ -2191,17 +2194,17 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                             false,
                         onManualChanged: (e) => _manualNumber = e,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       SpecialVehicleToggle(
                         value: _special,
                         onChanged: (v) => setState(() => _special = v),
                       ),
                       const SizedBox(height: 16),
                       _templateBar(),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       _stepMarker(0),
                       _customerCard(),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       _stepMarker(1),
                       AppCard(
                         child: Column(
@@ -2261,7 +2264,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                             // whom the super admin allowed it (migration 222).
                             if (_canTwoPointDelivery ||
                                 _deliveryPoints == 2) ...[
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 16),
                               DeliveryPointsSection(
                                 points: _deliveryPoints,
                                 first: _consignee,
@@ -2290,7 +2293,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       _stepMarker(2),
                       AppCard(
                         child: Column(
@@ -2446,16 +2449,16 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       _stepMarker(3),
                       _invoiceGoodsCard(packageTypes),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       _stepMarker(4),
                       _ewbCard(ewbLoadList),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       _stepMarker(5),
                       _attachmentsCard(),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       _stepMarker(6),
                       AppCard(
                         child: Column(
@@ -2621,7 +2624,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                                 ),
                               ),
                             ]),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 16),
                             LabeledField(
                               label: 'Remarks',
                               child: TextFormField(
@@ -2634,12 +2637,12 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                             ),
                             if (canViewTransporterRate ||
                                 canViewVistarMargin) ...[
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 16),
                               Container(
-                                padding: const EdgeInsets.all(14),
+                                padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
                                   color: AppColors.plum.withValues(alpha: 0.05),
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: Column(
                                   children: [
@@ -2658,7 +2661,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                                         'Balance',
                                         inr(_balance),
                                         emphasis: true,
-                                        color: AppColors.red,
+                                        color: AppColors.danger,
                                       ),
                                     ],
                                   ],
@@ -2672,7 +2675,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                                 title: 'Incentive Charges (from Client)',
                               ),
                               const Padding(
-                                padding: EdgeInsets.only(top: 2, bottom: 10),
+                                padding: EdgeInsets.only(top: 4, bottom: 8),
                                 child: Text(
                                   'Extra amount the client pays as an incentive. '
                                   'Enter the total received and the share for the '
@@ -2680,7 +2683,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                                   'share is paid with the balance (after POD).',
                                   style: TextStyle(
                                     color: AppColors.slate,
-                                    fontSize: 12.5,
+                                    fontSize: AppType.small,
                                   ),
                                 ),
                               ),
@@ -2746,12 +2749,12 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                                     ),
                                   ),
                               ]),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 16),
                               Container(
-                                padding: const EdgeInsets.all(14),
+                                padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
                                   color: AppColors.ok.withValues(alpha: 0.06),
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: Column(
                                   children: [
@@ -2800,7 +2803,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     return LabeledField(
       label: 'LR Date',
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         onTap: () async {
           final now = DateTime.now();
           // Back-dating is capped at one calendar day — see lrDateFloor. It
@@ -2837,7 +2840,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                       ? '${formatDate(DateTime.now())}  ·  today (auto)'
                       : formatDate(d),
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppType.body,
                     color: d == null ? AppColors.slate : AppColors.ink,
                   ),
                 ),
@@ -2845,9 +2848,9 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               if (d != null)
                 InkWell(
                   onTap: () => setState(() => _lrDate = null),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(24),
                   child: const Padding(
-                    padding: EdgeInsets.all(2),
+                    padding: EdgeInsets.all(4),
                     child: Icon(
                       Icons.close_outlined,
                       size: 16,
@@ -2898,63 +2901,65 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               onPressed: _addCustomerInline,
             ),
           ),
-          _lrDateField(),
-          LabeledField(
-            key: _customerFieldKey,
-            label: 'Customer Name',
-            required: true,
-            errorText: _fieldErrors['customer'],
-            child: SearchableField<Party>(
-              value: selected,
-              options: customers,
-              clearable: true,
-              labelOf: (c) => c.name,
-              subtitleOf: (c) => c.gst.isNotEmpty ? 'GST ${c.gst}' : c.city,
-              hintText: 'Billing / customer name',
-              dialogTitle: 'Select Customer',
-              onChanged: (c) => setState(() {
-                _customer = c;
-                _customerCtrl.text = c?.name ?? '';
-                if (_customerCtrl.text.trim().isNotEmpty) {
-                  _fieldErrors.remove('customer');
-                }
-              }),
-            ),
-          ),
-
-          // Endurance prints a Shipping No on its tax invoice and wants it on
-          // the LR: shown and required only for an Endurance customer.
-          if (isEnduranceCustomer(_customerCtrl.text))
+          _grid(3, [
+            _lrDateField(),
             LabeledField(
-              key: _shippingNoFieldKey,
-              label: 'Shipping No',
+              key: _customerFieldKey,
+              label: 'Customer Name',
               required: true,
-              errorText: _fieldErrors['shippingNo'],
-              child: TextFormField(
-                controller: _shippingNoCtrl,
-                keyboardType: TextInputType.number,
-                maxLength: 10,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  hintText: 'From the Endurance tax invoice',
-                  counterText: '',
-                ),
-                onChanged: (_) {
-                  if (_fieldErrors.containsKey('shippingNo')) {
-                    setState(() => _fieldErrors.remove('shippingNo'));
+              errorText: _fieldErrors['customer'],
+              child: SearchableField<Party>(
+                value: selected,
+                options: customers,
+                clearable: true,
+                labelOf: (c) => c.name,
+                subtitleOf: (c) => c.gst.isNotEmpty ? 'GST ${c.gst}' : c.city,
+                hintText: 'Billing / customer name',
+                dialogTitle: 'Select Customer',
+                onChanged: (c) => setState(() {
+                  _customer = c;
+                  _customerCtrl.text = c?.name ?? '';
+                  if (_customerCtrl.text.trim().isNotEmpty) {
+                    _fieldErrors.remove('customer');
                   }
-                },
+                }),
               ),
             ),
-          LabeledField(
-            label: 'Order No. (Ord. by Mr.)',
-            child: TextFormField(
-              controller: _orderNoCtrl,
-              decoration: const InputDecoration(
-                hintText: 'Customer order / reference no.',
+
+            // Endurance prints a Shipping No on its tax invoice and wants it on
+            // the LR: shown and required only for an Endurance customer.
+            if (isEnduranceCustomer(_customerCtrl.text))
+              LabeledField(
+                key: _shippingNoFieldKey,
+                label: 'Shipping No',
+                required: true,
+                errorText: _fieldErrors['shippingNo'],
+                child: TextFormField(
+                  controller: _shippingNoCtrl,
+                  keyboardType: TextInputType.number,
+                  maxLength: 10,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    hintText: 'From the Endurance tax invoice',
+                    counterText: '',
+                  ),
+                  onChanged: (_) {
+                    if (_fieldErrors.containsKey('shippingNo')) {
+                      setState(() => _fieldErrors.remove('shippingNo'));
+                    }
+                  },
+                ),
+              ),
+            LabeledField(
+              label: 'Order No. (Ord. by Mr.)',
+              child: TextFormField(
+                controller: _orderNoCtrl,
+                decoration: const InputDecoration(
+                  hintText: 'Customer order / reference no.',
+                ),
               ),
             ),
-          ),
+          ]),
         ],
       ),
     );
@@ -2979,8 +2984,8 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
           LayoutBuilder(
             builder: (context, c) {
               return Wrap(
-                spacing: 12,
-                runSpacing: 12,
+                spacing: 16,
+                runSpacing: 16,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   SizedBox(
@@ -3020,7 +3025,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
             const SizedBox(height: 8),
             const Text(
               'No templates yet — fill the form and tap “Save as Template” to reuse it later.',
-              style: TextStyle(color: AppColors.slate, fontSize: 12.5),
+              style: TextStyle(color: AppColors.slate, fontSize: AppType.small),
             ),
           ],
         ],
@@ -3063,7 +3068,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
           for (final (i, e) in _ewbs.indexed)
             Padding(
               key: ObjectKey(e),
-              padding: EdgeInsets.only(top: i == 0 ? 0 : 14),
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 16),
               child: Row(
                 children: [
                   Expanded(
@@ -3138,11 +3143,11 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   Widget _invoiceBlock(int i, List<LookupValue> packageTypes) {
     final inv = _invoices[i];
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.line),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3172,6 +3177,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                 ),
             ],
           ),
+          const SizedBox(height: 8),
           _grid(2, [
             LabeledField(
               label: 'Invoice No',
@@ -3182,7 +3188,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               child: TextFormField(controller: inv.asn),
             ),
           ]),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           for (int j = 0; j < inv.parts.length; j++)
             _partBlock(inv, j, packageTypes),
           Align(
@@ -3248,7 +3254,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
           bottom: 0,
           child: Center(
             child: InkWell(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(8),
               onTap: () => _enterCustomPart(p),
               child: const Padding(
                 padding: EdgeInsets.all(4),
@@ -3267,9 +3273,9 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 
   Future<void> _enterCustomPart(_PartLineForm p) async {
     final ctrl = TextEditingController(text: p.partDescription.text);
-    final result = await showDialog<String>(
+    final result = await showAppDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         title: const Text('Custom Part Description'),
         content: TextField(
           controller: ctrl,
@@ -3300,11 +3306,11 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   Widget _partBlock(_InvoiceForm inv, int j, List<LookupValue> packageTypes) {
     final p = inv.parts[j];
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.mist,
-        borderRadius: BorderRadius.circular(10),
+        color: Glass.tile,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3316,7 +3322,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   color: AppColors.slate,
-                  fontSize: 12.5,
+                  fontSize: AppType.small,
                 ),
               ),
               const Spacer(),
@@ -3335,6 +3341,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                 ),
             ],
           ),
+          const SizedBox(height: 8),
           _grid(3, [
             LabeledField(
               label: 'Part Description',
@@ -3412,11 +3419,11 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
           ),
           if (!hasAny)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
               decoration: BoxDecoration(
-                color: AppColors.mist,
+                color: Glass.tile,
                 border: Border.all(color: AppColors.line),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: const Row(
                 children: [
@@ -3425,11 +3432,14 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                     color: AppColors.slate,
                     size: 20,
                   ),
-                  SizedBox(width: 10),
+                  SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'PDF, JPG, PNG or Excel. Files upload to the server when you save.',
-                      style: TextStyle(color: AppColors.slate, fontSize: 12.5),
+                      style: TextStyle(
+                        color: AppColors.slate,
+                        fontSize: AppType.small,
+                      ),
                     ),
                   ),
                 ],
@@ -3468,10 +3478,10 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.line),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
@@ -3480,7 +3490,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
             size: 20,
             color: AppColors.plum,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3492,14 +3502,14 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                   style: const TextStyle(
                     color: AppColors.ink,
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
+                    fontSize: AppType.body,
                   ),
                 ),
                 Text(
                   subtitle,
                   style: const TextStyle(
                     color: AppColors.slate,
-                    fontSize: 11.5,
+                    fontSize: AppType.small,
                   ),
                 ),
               ],
@@ -3531,10 +3541,10 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 
   Widget _autoFillStrip(String text) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.plum.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
@@ -3543,7 +3553,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
             size: 16,
             color: AppColors.plum,
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
@@ -3551,7 +3561,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: AppColors.plum,
-                fontSize: 12.5,
+                fontSize: AppType.small,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -3568,13 +3578,17 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
         // most 4), so short fields like weight or packages don't stretch to
         // 800 px on a big monitor.
         final fit = (c.maxWidth / 260).floor().clamp(1, 4);
-        final actualCols = c.maxWidth >= 700
+        final most = c.maxWidth >= 700
             ? (fit > cols ? fit : cols)
             : (c.maxWidth >= 480 ? 2 : 1);
-        const spacing = 14.0;
+        // Fewer fields than columns: they share the row, no empty column.
+        final actualCols = children.length < most
+            ? children.length.clamp(1, most)
+            : most;
+        const spacing = AppSpacing.md;
         return Wrap(
           spacing: spacing,
-          runSpacing: 14,
+          runSpacing: 16,
           children: [
             for (final child in children)
               SizedBox(
@@ -3594,7 +3608,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     Color? color,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Expanded(
@@ -3603,7 +3617,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               style: TextStyle(
                 color: AppColors.slate,
                 fontWeight: emphasis ? FontWeight.w800 : FontWeight.w600,
-                fontSize: 13,
+                fontSize: AppType.body,
               ),
             ),
           ),
@@ -3612,7 +3626,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
             style: TextStyle(
               color: color ?? AppColors.ink,
               fontWeight: emphasis ? FontWeight.w800 : FontWeight.w700,
-              fontSize: 14,
+              fontSize: AppType.body,
             ),
           ),
         ],
@@ -3635,24 +3649,24 @@ class _DraftBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
       decoration: BoxDecoration(
         color: const Color(0xFFFFF4E5),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.orange.withValues(alpha: 0.45)),
       ),
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         alignment: WrapAlignment.spaceBetween,
-        spacing: 12,
-        runSpacing: 6,
+        spacing: 16,
+        runSpacing: 8,
         children: [
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.restore_outlined, color: AppColors.plum),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   'You have an LR you did not save, from ${formatDateTime(savedAt)}.',

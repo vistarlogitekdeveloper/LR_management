@@ -1,3 +1,4 @@
+import '../../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,8 @@ import '../../lr/providers/lr_providers.dart';
 import '../../reports/providers/reports_providers.dart';
 import '../../reports/services/export_service.dart';
 import '../data/bulk_payment.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// The bar above the Accounts list: tick all in view, and pay every ticked LR
 /// at once (bulk_payment.dart). Only the LRs in the current view count, so a
@@ -43,13 +46,13 @@ class BulkPaymentBar extends ConsumerWidget {
         ref.read(accountsSelectionProvider.notifier).state = s;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
         color: selected.isEmpty
             ? AppColors.white
             : AppColors.plum.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: selected.isEmpty
               ? AppColors.line
@@ -57,8 +60,8 @@ class BulkPaymentBar extends ConsumerWidget {
         ),
       ),
       child: Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 8,
+        runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Row(
@@ -166,9 +169,9 @@ class BulkPaymentBar extends ConsumerWidget {
     final todo = selected.where((l) => bulkEligible(l, action)).toList();
     final total = todo.fold<double>(0, (s, l) => s + bulkAmount(l, action));
     final ok =
-        await showDialog<bool>(
+        await showAppDialog<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
+          builder: (ctx) => AppDialog(
             title: Text(
               '${action.label} · ${todo.length} LR${todo.length == 1 ? '' : 's'}',
             ),
@@ -183,21 +186,21 @@ class BulkPaymentBar extends ConsumerWidget {
                       'Total to release: ${inr(total)}',
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 15,
+                        fontSize: AppType.title,
                       ),
                     ),
                   if (selected.length > todo.length)
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.only(top: 8),
                       child: Text(
                         '${selected.length - todo.length} selected LR(s) do not need this and will be skipped.',
                         style: const TextStyle(
-                          fontSize: 12.5,
+                          fontSize: AppType.small,
                           color: AppColors.slate,
                         ),
                       ),
                     ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 220),
                     child: ListView(
@@ -205,21 +208,24 @@ class BulkPaymentBar extends ConsumerWidget {
                       children: [
                         for (final l in todo)
                           Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Text(
                               '${l.number} · ${l.transporter.name.isEmpty ? '-' : l.transporter.name}'
                               '${showAmounts ? ' · ${inr(bulkAmount(l, action))}' : ''}',
-                              style: const TextStyle(fontSize: 12.5),
+                              style: const TextStyle(fontSize: AppType.small),
                             ),
                           ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   const Text(
                     'Each LR is paid one by one, exactly as with its own button, and '
                     'each sends its usual notification email.',
-                    style: TextStyle(fontSize: 12, color: AppColors.slate),
+                    style: TextStyle(
+                      fontSize: AppType.small,
+                      color: AppColors.slate,
+                    ),
                   ),
                 ],
               ),
@@ -245,20 +251,20 @@ class BulkPaymentBar extends ConsumerWidget {
 
     final progress = ValueNotifier<(int, int)>((0, todo.length));
     final navigator = Navigator.of(context, rootNavigator: true);
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       barrierDismissible: false,
       useRootNavigator: true,
       builder: (_) => PopScope(
         canPop: false,
-        child: AlertDialog(
+        child: AppDialog(
           content: ValueListenableBuilder<(int, int)>(
             valueListenable: progress,
             builder: (_, p, _) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 LinearProgressIndicator(value: p.$2 == 0 ? null : p.$1 / p.$2),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 Text(
                   'Paying ${p.$1 < p.$2 ? p.$1 + 1 : p.$2} of ${p.$2}… please keep this open.',
                 ),
@@ -291,9 +297,9 @@ class BulkPaymentBar extends ConsumerWidget {
       for (final f in result.failed) f.lr.id,
     };
     if (!navigator.mounted) return;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: navigator.context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         title: Text(
           result.failed.isEmpty
               ? 'Done'
@@ -317,17 +323,17 @@ class BulkPaymentBar extends ConsumerWidget {
                   Text(
                     '${result.skipped.length} were already paid by someone else and were skipped.',
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppType.small,
                       color: AppColors.slate,
                     ),
                   ),
                 for (final f in result.failed)
                   Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       '✗ ${f.lr.number}: ${f.message}',
                       style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: AppType.small,
                         color: AppColors.danger,
                       ),
                     ),
@@ -337,7 +343,10 @@ class BulkPaymentBar extends ConsumerWidget {
                     padding: EdgeInsets.only(top: 8),
                     child: Text(
                       'The failed LRs are still selected — fix the reason and try again.',
-                      style: TextStyle(fontSize: 12, color: AppColors.slate),
+                      style: TextStyle(
+                        fontSize: AppType.small,
+                        color: AppColors.slate,
+                      ),
                     ),
                   ),
               ],

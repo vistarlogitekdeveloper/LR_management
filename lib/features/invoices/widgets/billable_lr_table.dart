@@ -1,3 +1,4 @@
+import '../../../core/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,6 +10,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../../../shared/widgets/section_title.dart';
 import '../data/invoice_models.dart';
+import '../../../core/theme/app_type.dart';
 
 /// The tickable list of LRs a customer may be billed for.
 ///
@@ -112,7 +114,7 @@ class BillableLrTable extends StatelessWidget {
           ),
           body,
           if (data.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             _SelectionFooter(total: data.length, picked: picked),
           ],
           if (error != null && error.isNotEmpty)
@@ -195,7 +197,7 @@ class _RowLayout extends StatelessWidget {
       children: [
         SizedBox(width: 40, child: leading),
         Expanded(flex: 26, child: number),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         SizedBox(width: 100, child: date),
         Expanded(flex: 20, child: vehicle),
         Expanded(flex: 28, child: route),
@@ -210,7 +212,7 @@ class _HeaderRow extends StatelessWidget {
   const _HeaderRow();
 
   static const _style = TextStyle(
-    fontSize: 11.5,
+    fontSize: AppType.small,
     fontWeight: FontWeight.w800,
     color: AppColors.slate,
     letterSpacing: 0.3,
@@ -219,7 +221,7 @@ class _HeaderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
@@ -248,11 +250,11 @@ class _LrRow extends StatelessWidget {
     return Material(
       color: selected
           ? AppColors.plum.withValues(alpha: 0.05)
-          : AppColors.white,
+          : Colors.transparent,
       child: InkWell(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: const BoxDecoration(
             border: Border(bottom: BorderSide(color: AppColors.line)),
           ),
@@ -269,7 +271,7 @@ class _LrRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: AppType.body,
                 fontWeight: FontWeight.w800,
                 color: AppColors.ink,
               ),
@@ -294,7 +296,7 @@ class _LrRow extends StatelessWidget {
               lr.hasAmount ? inrPaise(lr.billedAmount!) : '—',
               textAlign: TextAlign.right,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: AppType.body,
                 fontWeight: FontWeight.w800,
                 color: AppColors.ink,
               ),
@@ -307,7 +309,7 @@ class _LrRow extends StatelessWidget {
 }
 
 const _cellStyle = TextStyle(
-  fontSize: 12.5,
+  fontSize: AppType.small,
   color: AppColors.slate,
   fontWeight: FontWeight.w600,
 );
@@ -335,10 +337,8 @@ class _LrCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: selected
-            ? AppColors.plum.withValues(alpha: 0.05)
-            : AppColors.white,
-        borderRadius: BorderRadius.circular(12),
+        color: selected ? AppColors.plum.withValues(alpha: 0.05) : Glass.tile,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: selected ? AppColors.plum : AppColors.line,
           width: selected ? 1.4 : 1,
@@ -347,10 +347,10 @@ class _LrCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+            padding: const EdgeInsets.fromLTRB(4, 8, 16, 8),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -369,15 +369,15 @@ class _LrCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 13.5,
+                          fontSize: AppType.body,
                           fontWeight: FontWeight.w800,
                           color: AppColors.ink,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 4),
                       Text(details, style: _cellStyle),
                       if (lr.mode.isNotEmpty) ...[
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         _ModeChip(mode: lr.mode),
                       ],
                     ],
@@ -385,11 +385,11 @@ class _LrCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Padding(
-                  padding: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     lr.hasAmount ? inrPaise(lr.billedAmount!) : '—',
                     style: const TextStyle(
-                      fontSize: 13.5,
+                      fontSize: AppType.body,
                       fontWeight: FontWeight.w800,
                       color: AppColors.ink,
                     ),
@@ -414,7 +414,7 @@ class _ModeChip extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: AppColors.orange.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(999),
@@ -424,7 +424,7 @@ class _ModeChip extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: AppType.small,
             fontWeight: FontWeight.w800,
             color: AppColors.orange,
           ),
@@ -455,10 +455,10 @@ class _SelectionFooter extends StatelessWidget {
     final hidden = picked.any((lr) => !lr.hasAmount);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: BoxDecoration(
-        color: AppColors.mist,
-        borderRadius: BorderRadius.circular(12),
+        color: Glass.tile,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -469,7 +469,7 @@ class _SelectionFooter extends StatelessWidget {
                 child: Text(
                   '${picked.length} of $total selected',
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.body,
                     fontWeight: FontWeight.w700,
                     color: AppColors.ink,
                   ),
@@ -478,7 +478,7 @@ class _SelectionFooter extends StatelessWidget {
               Text(
                 inrPaise(sum),
                 style: const TextStyle(
-                  fontSize: 15,
+                  fontSize: AppType.title,
                   fontWeight: FontWeight.w800,
                   color: AppColors.plum,
                 ),
@@ -486,11 +486,11 @@ class _SelectionFooter extends StatelessWidget {
             ],
           ),
           if (hidden) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             const Text(
               'Every selected LR shows ₹0. If that looks wrong, your account '
               'cannot see rate figures — the server still prices the invoice.',
-              style: TextStyle(fontSize: 11.5, color: AppColors.slate),
+              style: TextStyle(fontSize: AppType.small, color: AppColors.slate),
             ),
           ],
         ],
@@ -507,19 +507,19 @@ class _SelectionError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 8, left: 2),
+      padding: const EdgeInsets.only(top: 8, left: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, size: 16, color: AppColors.red),
-          const SizedBox(width: 5),
+          const Icon(Icons.error_outline, size: 16, color: AppColors.danger),
+          const SizedBox(width: 4),
           Expanded(
             child: Text(
               message,
               style: const TextStyle(
-                fontSize: 11.5,
+                fontSize: AppType.small,
                 fontWeight: FontWeight.w600,
-                color: AppColors.red,
+                color: AppColors.danger,
               ),
             ),
           ),
@@ -550,7 +550,7 @@ class _EmptyState extends StatelessWidget {
               'Their delivered, not-yet-billed LRs will be listed here to tick.';
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
       child: Column(
         children: [
           Container(
@@ -567,24 +567,24 @@ class _EmptyState extends StatelessWidget {
               size: 24,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Text(
             title,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 14.5,
+              fontSize: AppType.body,
               fontWeight: FontWeight.w800,
               color: AppColors.ink,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: Text(
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.small,
                 height: 1.45,
                 color: AppColors.slate,
               ),
@@ -605,7 +605,7 @@ class _ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
       child: Column(
         children: [
           Container(
@@ -622,29 +622,29 @@ class _ErrorState extends StatelessWidget {
               size: 24,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           const Text(
             'Could not load the billable LRs',
             style: TextStyle(
-              fontSize: 14.5,
+              fontSize: AppType.body,
               fontWeight: FontWeight.w800,
               color: AppColors.ink,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: Text(
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.small,
                 height: 1.45,
                 color: AppColors.slate,
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           AppButton(
             label: 'Try again',
             icon: Icons.refresh_outlined,

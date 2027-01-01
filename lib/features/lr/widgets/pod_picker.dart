@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../utils/pod_photo.dart';
+import '../../../core/theme/app_type.dart';
 
 /// A POD ready to upload: from the camera or a chosen file.
 class PodFile {
@@ -164,7 +165,7 @@ class _PodPickerState extends State<PodPicker> {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 12.5,
+            fontSize: AppType.small,
             color: f == null ? AppColors.slate : AppColors.ink,
             fontWeight: f == null ? FontWeight.w500 : FontWeight.w700,
           ),
@@ -182,10 +183,13 @@ class _PodPickerState extends State<PodPicker> {
                 fit: BoxFit.contain,
                 // A HEIC the browser cannot draw is still a valid upload.
                 errorBuilder: (_, _, _) => const Padding(
-                  padding: EdgeInsets.all(12),
+                  padding: EdgeInsets.all(16),
                   child: Text(
                     'Preview not available for this photo.',
-                    style: TextStyle(fontSize: 12, color: AppColors.slate),
+                    style: TextStyle(
+                      fontSize: AppType.small,
+                      color: AppColors.slate,
+                    ),
                   ),
                 ),
               ),
@@ -194,7 +198,7 @@ class _PodPickerState extends State<PodPicker> {
           const SizedBox(height: 4),
           const Text(
             'Check that the POD is clear and complete before sending.',
-            style: TextStyle(fontSize: 11.5, color: AppColors.slate),
+            style: TextStyle(fontSize: AppType.small, color: AppColors.slate),
           ),
         ],
       ],

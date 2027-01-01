@@ -8,6 +8,9 @@ import '../../../shared/models/user.dart';
 import '../../../shared/widgets/brand_logo.dart';
 import '../../../shared/widgets/leave_guard.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
+import '../../../core/theme/app_spacing.dart';
 
 class AppSidebar extends ConsumerWidget {
   final String currentLocation;
@@ -44,8 +47,11 @@ class AppSidebar extends ConsumerWidget {
     ]);
 
     return Container(
-      width: compact ? 224 : 260,
-      color: AppColors.white,
+      width: compact ? 240 : 264,
+      decoration: const BoxDecoration(
+        color: Glass.bar,
+        border: Border(right: BorderSide(color: Glass.line)),
+      ),
       // SafeArea (top + bottom) keeps the logo below the status bar / clock and
       // the profile row above the system nav bar in the mobile drawer.
       child: SafeArea(
@@ -56,33 +62,33 @@ class AppSidebar extends ConsumerWidget {
           children: [
             Container(
               padding: compact
-                  ? const EdgeInsets.fromLTRB(16, 14, 16, 14)
-                  : const EdgeInsets.fromLTRB(20, 22, 20, 18),
+                  ? const EdgeInsets.fromLTRB(16, 16, 16, 16)
+                  : const EdgeInsets.fromLTRB(24, 24, 24, 16),
               decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: AppColors.line)),
+                border: Border(bottom: BorderSide(color: Glass.line)),
               ),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: BrandLogo(height: compact ? 40 : 46),
+                child: BrandLogo(height: compact ? 40 : 48),
               ),
             ),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.symmetric(
-                  vertical: compact ? 4 : 10,
-                  horizontal: compact ? 8 : 12,
+                  vertical: compact ? 4 : 8,
+                  horizontal: compact ? 8 : 16,
                 ),
                 children: [
                   for (final section in visibleSections) ...[
                     Padding(
                       padding: compact
-                          ? const EdgeInsets.fromLTRB(10, 8, 10, 3)
-                          : const EdgeInsets.fromLTRB(10, 14, 10, 6),
+                          ? const EdgeInsets.fromLTRB(8, 8, 8, 4)
+                          : const EdgeInsets.fromLTRB(8, 16, 8, 8),
                       child: Text(
                         section.title.toUpperCase(),
                         style: TextStyle(
                           color: AppColors.slate,
-                          fontSize: compact ? 9.5 : 10.5,
+                          fontSize: AppType.small,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.8,
                         ),
@@ -106,12 +112,12 @@ class AppSidebar extends ConsumerWidget {
               ),
             ),
             Container(
-              padding: EdgeInsets.all(compact ? 10 : 14),
+              padding: EdgeInsets.all(compact ? 8 : 16),
               decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.line)),
+                border: Border(top: BorderSide(color: Glass.line)),
               ),
               child: InkWell(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
                 onTap: () async {
                   if (!await mayLeave(ref)) return;
                   if (!context.mounted) return;
@@ -135,7 +141,7 @@ class AppSidebar extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,7 +150,9 @@ class AppSidebar extends ConsumerWidget {
                               user.name,
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
-                                fontSize: compact ? 12.5 : 13,
+                                fontSize: compact
+                                    ? AppType.small
+                                    : AppType.body,
                                 color: AppColors.ink,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -154,7 +162,7 @@ class AppSidebar extends ConsumerWidget {
                                   ? '${user.role.label} · ${user.regionName}'
                                   : user.role.label,
                               style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: AppType.small,
                                 color: AppColors.slate,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -202,37 +210,44 @@ class _SidebarTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: compact ? 1 : 2),
+      padding: EdgeInsets.symmetric(vertical: 4),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: onTap,
           child: Container(
             padding: EdgeInsets.symmetric(
-              horizontal: compact ? 10 : 12,
-              vertical: compact ? 8 : 10,
+              horizontal: compact ? 8 : 16,
+              vertical: 8,
             ),
             decoration: BoxDecoration(
-              color: active
-                  ? AppColors.plum.withValues(alpha: 0.1)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
+              gradient: active ? AppColors.plumGradient : null,
+              boxShadow: active
+                  ? [
+                      BoxShadow(
+                        color: AppColors.plum.withValues(alpha: 0.24),
+                        offset: const Offset(0, 8),
+                        blurRadius: 16,
+                      ),
+                    ]
+                  : null,
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
               children: [
                 Icon(
                   active ? (item.activeIcon ?? item.icon) : item.icon,
                   size: 20,
-                  color: active ? AppColors.plum : AppColors.slate,
+                  color: active ? AppColors.white : AppColors.slate,
                 ),
-                SizedBox(width: compact ? 10 : 12),
+                SizedBox(width: compact ? 8 : 16),
                 Text(
                   item.label,
                   style: TextStyle(
-                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                    fontSize: compact ? 13 : 13.5,
-                    color: active ? AppColors.plum : AppColors.ink,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    fontSize: AppType.body,
+                    color: active ? AppColors.white : AppColors.ink,
                   ),
                 ),
               ],

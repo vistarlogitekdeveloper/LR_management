@@ -10,6 +10,7 @@ import '../../shell/widgets/app_topbar.dart';
 import '../providers/audit_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/table_scroll.dart';
+import '../../../core/theme/app_type.dart';
 
 class AuditScreen extends ConsumerWidget {
   const AuditScreen({super.key});
@@ -26,7 +27,7 @@ class AuditScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final entriesAsync = ref.watch(auditProvider);
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -51,7 +52,7 @@ class AuditScreen extends ConsumerWidget {
                   if (isMobile) {
                     // Compact mobile cards avoid wide-table overflow.
                     return ListView.separated(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(16),
                       itemCount: entries.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (_, i) => _AuditCard(entry: entries[i]),
@@ -113,7 +114,7 @@ class _AuditCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       radius: 14,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,12 +133,15 @@ class _AuditCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             '${entry.user} · ${formatDateTime(entry.timestamp)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.slate, fontSize: 12),
+            style: const TextStyle(
+              color: AppColors.slate,
+              fontSize: AppType.small,
+            ),
           ),
           if (entry.entityRef != null && entry.entityRef!.isNotEmpty) ...[
             const SizedBox(height: 4),
@@ -145,7 +149,10 @@ class _AuditCard extends StatelessWidget {
               'Ref: ${entry.entityRef}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.slate, fontSize: 12),
+              style: const TextStyle(
+                color: AppColors.slate,
+                fontSize: AppType.small,
+              ),
             ),
           ],
           if (entry.details != null && entry.details!.isNotEmpty) ...[
@@ -154,7 +161,7 @@ class _AuditCard extends StatelessWidget {
               entry.details!,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12.5),
+              style: const TextStyle(fontSize: AppType.small),
             ),
           ],
         ],
@@ -171,7 +178,7 @@ class _ActionBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = AuditScreen._actionColor(action);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
@@ -181,7 +188,7 @@ class _ActionBadge extends StatelessWidget {
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.w800,
-          fontSize: 11.5,
+          fontSize: AppType.small,
           letterSpacing: 0.4,
         ),
       ),

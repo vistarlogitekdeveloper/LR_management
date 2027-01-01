@@ -11,6 +11,8 @@ import '../../../shared/widgets/loading_shimmer.dart';
 import '../../reports/services/export_service.dart';
 import '../data/invoice_models.dart';
 import '../providers/invoice_providers.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// Read-only view of one issued invoice: the parties, the printed lines with
 /// the LRs behind each of them, and the totals — everything Accounts checks
@@ -25,10 +27,10 @@ class InvoiceDetailDialog extends ConsumerStatefulWidget {
   final String invoiceId;
 
   static Future<void> show(BuildContext context, String invoiceId) {
-    return showDialog<void>(
+    return showAppDialog<void>(
       context: context,
       builder: (_) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         insetPadding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 860, maxHeight: 760),
@@ -119,7 +121,7 @@ class _InvoiceDetailDialogState extends ConsumerState<InvoiceDetailDialog> {
         Flexible(
           child: async.when(
             loading: () => const SingleChildScrollView(
-              padding: EdgeInsets.all(20),
+              padding: EdgeInsets.all(24),
               child: ShimmerCards(cards: 4, height: 92),
             ),
             error: (e, _) => _ErrorBody(
@@ -169,10 +171,8 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final inv = invoice;
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.line)),
-      ),
+      padding: const EdgeInsets.fromLTRB(24, 16, 16, 16),
+      decoration: const BoxDecoration(gradient: AppColors.plumGradient),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -185,35 +185,45 @@ class _Header extends StatelessWidget {
                   inv == null
                       ? 'Invoice'
                       : (inv.isTaxInvoice ? 'Tax Invoice' : 'Invoice'),
-                  style: const TextStyle(fontSize: 12, color: AppColors.slate),
+                  style: const TextStyle(
+                    fontSize: AppType.small,
+                    color: Color(0xE0FFFFFF),
+                  ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   inv?.number ?? '…',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: AppType.title,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
+                    color: AppColors.white,
                     letterSpacing: -0.3,
                   ),
                 ),
                 if (inv != null) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Wrap(
-                    spacing: 10,
-                    runSpacing: 6,
+                    spacing: 8,
+                    runSpacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         formatDate(inv.invoiceDate),
                         style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.slate,
+                          fontSize: AppType.body,
+                          color: Color(0xE0FFFFFF),
                         ),
                       ),
-                      InvoiceStatusPill(status: inv.status),
+                      // On white, or its tint would be lost on the plum.
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.white,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: InvoiceStatusPill(status: inv.status),
+                      ),
                     ],
                   ),
                 ],
@@ -223,7 +233,7 @@ class _Header extends StatelessWidget {
           IconButton(
             tooltip: 'Close',
             onPressed: busy ? null : onClose,
-            icon: const Icon(Icons.close_outlined, color: AppColors.slate),
+            icon: const Icon(Icons.close_outlined, color: AppColors.white),
           ),
         ],
       ),
@@ -256,7 +266,7 @@ class _Body extends StatelessWidget {
     );
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -268,39 +278,42 @@ class _Body extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(child: billTo),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 16),
                       Expanded(child: shipTo),
                     ],
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
-                    children: [billTo, const SizedBox(height: 12), shipTo],
+                    children: [billTo, const SizedBox(height: 16), shipTo],
                   ),
           ),
           const SizedBox(height: 16),
           _MetaGrid(invoice: invoice),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           const _SectionLabel('Items'),
           const SizedBox(height: 8),
           for (final line in invoice.lines) ...[
             _LineBlock(line: line),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
           ],
           if (invoice.lines.isEmpty)
             const Text(
               'This invoice has no printed lines.',
-              style: TextStyle(fontSize: 13, color: AppColors.slate),
+              style: TextStyle(fontSize: AppType.body, color: AppColors.slate),
             ),
           const SizedBox(height: 8),
           _Totals(invoice: invoice),
           if (invoice.notes.isNotEmpty) ...[
             const SizedBox(height: 16),
             const _SectionLabel('Notes'),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               invoice.notes,
-              style: const TextStyle(fontSize: 13, color: AppColors.ink),
+              style: const TextStyle(
+                fontSize: AppType.body,
+                color: AppColors.ink,
+              ),
             ),
           ],
         ],
@@ -333,10 +346,10 @@ class _PartyBlock extends StatelessWidget {
       if (stateCode.isNotEmpty) 'Code $stateCode',
     ].join(' · ');
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.mist,
-        borderRadius: BorderRadius.circular(12),
+        color: Glass.tile,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.line),
       ),
       child: Column(
@@ -346,17 +359,17 @@ class _PartyBlock extends StatelessWidget {
           Text(
             title.toUpperCase(),
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: AppType.small,
               fontWeight: FontWeight.w800,
               color: AppColors.slate,
               letterSpacing: 0.6,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             name.isEmpty ? '—' : name,
             style: const TextStyle(
-              fontSize: 14,
+              fontSize: AppType.body,
               fontWeight: FontWeight.w800,
               color: AppColors.ink,
             ),
@@ -365,7 +378,10 @@ class _PartyBlock extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               address,
-              style: const TextStyle(fontSize: 12.5, color: AppColors.slate),
+              style: const TextStyle(
+                fontSize: AppType.small,
+                color: AppColors.slate,
+              ),
             ),
           ],
           if (gstin.isNotEmpty) ...[
@@ -373,17 +389,20 @@ class _PartyBlock extends StatelessWidget {
             Text(
               'GSTIN  $gstin',
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.small,
                 fontWeight: FontWeight.w700,
                 color: AppColors.ink,
               ),
             ),
           ],
           if (stateLine.isNotEmpty) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             Text(
               stateLine,
-              style: const TextStyle(fontSize: 12.5, color: AppColors.slate),
+              style: const TextStyle(
+                fontSize: AppType.small,
+                color: AppColors.slate,
+              ),
             ),
           ],
         ],
@@ -426,8 +445,8 @@ class _MetaGrid extends StatelessWidget {
     ];
 
     return Wrap(
-      spacing: 22,
-      runSpacing: 12,
+      spacing: 24,
+      runSpacing: 16,
       children: [
         for (final entry in entries)
           SizedBox(width: 170, child: _KeyValue(entry.$1, entry.$2)),
@@ -450,13 +469,16 @@ class _KeyValue extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: AppColors.slate),
+          style: const TextStyle(
+            fontSize: AppType.small,
+            color: AppColors.slate,
+          ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         Text(
           value,
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: AppType.body,
             fontWeight: FontWeight.w700,
             color: AppColors.ink,
           ),
@@ -482,11 +504,11 @@ class _LineBlock extends StatelessWidget {
     ].join('   ·   ');
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.line),
+        color: Glass.tile,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Glass.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -501,17 +523,17 @@ class _LineBlock extends StatelessWidget {
                       ? '${line.srNo}.  ${line.title}'
                       : (line.title.isEmpty ? 'Line' : line.title),
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: AppType.body,
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Text(
                 inrPaise(line.amount),
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: AppType.body,
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),
@@ -521,10 +543,13 @@ class _LineBlock extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             meta,
-            style: const TextStyle(fontSize: 12, color: AppColors.slate),
+            style: const TextStyle(
+              fontSize: AppType.small,
+              color: AppColors.slate,
+            ),
           ),
           if (line.lrs.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             const Divider(height: 1, color: AppColors.line),
             const SizedBox(height: 8),
             for (final lr in line.lrs) _LrRow(lr: lr),
@@ -543,7 +568,7 @@ class _LrRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -554,14 +579,17 @@ class _LrRow extends StatelessWidget {
           Expanded(
             child: Text(
               lr.description.isEmpty ? lr.lrNumber : lr.description,
-              style: const TextStyle(fontSize: 12.5, color: AppColors.ink),
+              style: const TextStyle(
+                fontSize: AppType.small,
+                color: AppColors.ink,
+              ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Text(
             inrPaise(lr.amount),
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: AppType.small,
               fontWeight: FontWeight.w700,
               color: AppColors.slate,
             ),
@@ -594,10 +622,10 @@ class _Totals extends StatelessWidget {
     ];
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.plum.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.plum.withValues(alpha: 0.16)),
       ),
       child: Column(
@@ -623,7 +651,7 @@ class _Totals extends StatelessWidget {
             Text(
               invoice.amountInWords,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.small,
                 fontStyle: FontStyle.italic,
                 color: AppColors.slate,
               ),
@@ -649,7 +677,7 @@ class _TotalRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -657,17 +685,17 @@ class _TotalRow extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: strong ? 14 : 13,
+                fontSize: strong ? AppType.body : AppType.body,
                 fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
                 color: strong ? AppColors.ink : AppColors.slate,
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Text(
             value,
             style: TextStyle(
-              fontSize: strong ? 16 : 13,
+              fontSize: strong ? AppType.title : AppType.body,
               fontWeight: FontWeight.w800,
               color: strong ? AppColors.plum : AppColors.ink,
             ),
@@ -688,7 +716,7 @@ class _SectionLabel extends StatelessWidget {
     return Text(
       text.toUpperCase(),
       style: const TextStyle(
-        fontSize: 11,
+        fontSize: AppType.small,
         fontWeight: FontWeight.w800,
         color: AppColors.slate,
         letterSpacing: 0.6,
@@ -711,23 +739,26 @@ class _ErrorBody extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(Icons.cloud_off_outlined, color: AppColors.danger),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           const Text(
             'Could not load this invoice',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: AppType.title,
               fontWeight: FontWeight.w800,
               color: AppColors.ink,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: AppColors.slate),
+            style: const TextStyle(
+              fontSize: AppType.body,
+              color: AppColors.slate,
+            ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           AppButton(
             label: 'Retry',
             icon: Icons.refresh_outlined,
@@ -769,7 +800,7 @@ class _Footer extends StatelessWidget {
       ),
       child: Wrap(
         alignment: WrapAlignment.end,
-        spacing: 10,
+        spacing: 8,
         runSpacing: 8,
         children: [
           AppButton(
@@ -814,7 +845,7 @@ class InvoiceStatusPill extends StatelessWidget {
     final cancelled = status == invoiceStatusCancelled;
     final fg = cancelled ? AppColors.danger : AppColors.ok;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: fg.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
@@ -824,7 +855,7 @@ class InvoiceStatusPill extends StatelessWidget {
         style: TextStyle(
           color: fg,
           fontWeight: FontWeight.w700,
-          fontSize: 11.5,
+          fontSize: AppType.small,
         ),
       ),
     );

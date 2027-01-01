@@ -1,3 +1,5 @@
+import '../../../shared/widgets/loading_shimmer.dart';
+import '../../../shared/widgets/popup.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -31,6 +33,8 @@ import '../widgets/halt_timeline.dart';
 import '../widgets/eta_line.dart';
 import '../widgets/tracking_common.dart'
     show ConsentBadge, consentLabel, relTime;
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// A trip that can still send fixes: anything but none, STOPPED or ENDED.
 bool _tripLive(String? state) {
@@ -166,14 +170,10 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
   /// the driver's number matters at all, and a button that goes to the screen
   /// where it is fixed.
   Future<void> _showCannotTrackDialog(ApiException api) {
-    return showDialog<void>(
+    return showAppDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        icon: const Icon(
-          Icons.person_off_outlined,
-          color: AppColors.warn,
-          size: 24,
-        ),
+      builder: (ctx) => AppDialog(
+        icon: Icons.person_off_outlined,
         title: const Text('Can’t start tracking yet'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -181,14 +181,17 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
           children: [
             Text(
               api.message,
-              style: const TextStyle(fontSize: 14, color: AppColors.ink),
+              style: const TextStyle(
+                fontSize: AppType.body,
+                color: AppColors.ink,
+              ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             const Text(
               'SIM tracking follows the driver’s mobile number, so the LR '
               'needs a driver with a valid 10-digit number before a trip can '
               'start.',
-              style: TextStyle(fontSize: 12.5, color: AppColors.slate),
+              style: TextStyle(fontSize: AppType.small, color: AppColors.slate),
             ),
           ],
         ),
@@ -229,14 +232,10 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
         ? 'the other LR'
         : blocking.join(', ');
 
-    return showDialog<bool>(
+    return showAppDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        icon: const Icon(
-          Icons.sim_card_alert_outlined,
-          color: AppColors.warn,
-          size: 24,
-        ),
+      builder: (ctx) => AppDialog(
+        icon: Icons.sim_card_alert_outlined,
         title: const Text("Can't track this LR yet"),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -244,10 +243,10 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
           children: [
             Text(api.message, style: const TextStyle(height: 1.45)),
             if (canTakeover) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: AppColors.inputBg,
                   borderRadius: BorderRadius.circular(8),
@@ -258,7 +257,7 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
                   'this LR?\n\nThat LR will stop receiving new locations. Its '
                   'existing trail is kept.',
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.body,
                     height: 1.45,
                     color: AppColors.ink,
                   ),
@@ -312,9 +311,9 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
   /// "Stop tracking": asks first, because it ends the trip (and frees the
   /// driver's SIM). It can be restarted from the same panel afterwards.
   Future<void> _stop() async {
-    final agreed = await showDialog<bool>(
+    final agreed = await showAppDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         title: const Text('Stop tracking?'),
         content: const Text(
           'Location updates and halt alerts for this LR will stop. '
@@ -395,9 +394,9 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
   }
 
   Future<void> _showShareDialog(String link) {
-    return showDialog(
+    return showAppDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         title: const Text('Live tracking link'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -406,12 +405,12 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
             const Text(
               'Anyone with this link can watch the truck live — no login needed. '
               'Share it with the customer or consignee.',
-              style: TextStyle(fontSize: 13, color: AppColors.slate),
+              style: TextStyle(fontSize: AppType.body, color: AppColors.slate),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: AppColors.inputBg,
                 borderRadius: BorderRadius.circular(8),
@@ -419,7 +418,10 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
               ),
               child: SelectableText(
                 link,
-                style: const TextStyle(fontSize: 12, color: AppColors.ink),
+                style: const TextStyle(
+                  fontSize: AppType.small,
+                  color: AppColors.ink,
+                ),
               ),
             ),
           ],
@@ -451,7 +453,7 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
     // Reloading in the background (auto-refresh / manual) while data is shown.
     final refreshing = async.isLoading && async.hasValue;
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -469,10 +471,13 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
                         height: 13,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
-                      SizedBox(width: 6),
+                      SizedBox(width: 8),
                       Text(
                         'Updating…',
-                        style: TextStyle(fontSize: 12, color: AppColors.slate),
+                        style: TextStyle(
+                          fontSize: AppType.small,
+                          color: AppColors.slate,
+                        ),
                       ),
                     ],
                   ),
@@ -499,7 +504,7 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
             child: async.when(
               skipLoadingOnReload: true,
               skipLoadingOnRefresh: true,
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const MapPageSkeleton(),
               error: (e, _) => Center(
                 child: Text(
                   'Could not load tracking.\n${friendlyErrorMessage(e)}',
@@ -577,7 +582,7 @@ class _Body extends StatelessWidget {
               SizedBox(
                 width: 360,
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(16),
                   child: panel,
                 ),
               ),
@@ -588,7 +593,7 @@ class _Body extends StatelessWidget {
           child: Column(
             children: [
               SizedBox(height: 320, child: map),
-              Padding(padding: const EdgeInsets.all(14), child: panel),
+              Padding(padding: const EdgeInsets.all(16), child: panel),
             ],
           ),
         );
@@ -686,7 +691,7 @@ class _ReplayableTrailMapState extends State<_ReplayableTrailMap>
                 return Material(
                   color: AppColors.white,
                   elevation: 6,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
                     child: Row(
@@ -707,13 +712,13 @@ class _ReplayableTrailMapState extends State<_ReplayableTrailMap>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Padding(
-                                padding: const EdgeInsets.only(left: 12),
+                                padding: const EdgeInsets.only(left: 16),
                                 child: Text(
                                   '${formatDateTime(f.time)}$place',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 12.5,
+                                    fontSize: AppType.small,
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.ink,
                                   ),
@@ -950,7 +955,7 @@ class _TrailMap extends StatelessWidget {
                     point: dest,
                     width: 30,
                     height: 30,
-                    child: const _DotPin(color: AppColors.red, label: 'D'),
+                    child: const _DotPin(color: AppColors.danger, label: 'D'),
                   ),
                 // Where the driver changed.
                 for (final c in t.driverChanges)
@@ -1011,7 +1016,7 @@ class _TrailMap extends StatelessWidget {
                       preferBelow: false,
                       textAlign: TextAlign.center,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
+                        horizontal: 8,
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
@@ -1020,7 +1025,7 @@ class _TrailMap extends StatelessWidget {
                       ),
                       textStyle: const TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
+                        fontSize: AppType.small,
                       ),
                       child: const _PulsingTruck(),
                     ),
@@ -1035,10 +1040,13 @@ class _TrailMap extends StatelessWidget {
           child: ColoredBox(
             color: Color(0xCCFFFFFF),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
               child: Text(
                 '© OpenStreetMap',
-                style: TextStyle(fontSize: 9, color: AppColors.slate),
+                style: TextStyle(
+                  fontSize: AppType.small,
+                  color: AppColors.slate,
+                ),
               ),
             ),
           ),
@@ -1122,10 +1130,10 @@ class _RouteLegend extends StatelessWidget {
     if (rows.isEmpty) return const SizedBox.shrink();
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
         color: const Color(0xF2FFFFFF),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.line),
       ),
       child: Column(
@@ -1137,7 +1145,7 @@ class _RouteLegend extends StatelessWidget {
   }
 
   Widget _row(Color c, String label, String detail) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
+    padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1146,22 +1154,25 @@ class _RouteLegend extends StatelessWidget {
           height: 4,
           decoration: BoxDecoration(
             color: c,
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.circular(4),
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 8),
         Text(
           label,
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: AppType.small,
             fontWeight: FontWeight.w800,
             color: AppColors.ink,
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 8),
         Text(
           detail,
-          style: const TextStyle(fontSize: 11, color: AppColors.slate),
+          style: const TextStyle(
+            fontSize: AppType.small,
+            color: AppColors.slate,
+          ),
         ),
       ],
     ),
@@ -1276,7 +1287,7 @@ class _DotPin extends StatelessWidget {
         label,
         style: const TextStyle(
           color: Colors.white,
-          fontSize: 12,
+          fontSize: AppType.small,
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -1301,7 +1312,7 @@ class _DriverNote extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lrId = GoRouterState.of(context).pathParameters['id'];
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: AppColors.warn.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(8),
@@ -1318,11 +1329,14 @@ class _DriverNote extends ConsumerWidget {
                 size: 16,
                 color: AppColors.warn,
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   message,
-                  style: const TextStyle(fontSize: 12, color: AppColors.ink),
+                  style: const TextStyle(
+                    fontSize: AppType.small,
+                    color: AppColors.ink,
+                  ),
                 ),
               ),
             ],
@@ -1360,7 +1374,7 @@ class _InfoNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: AppColors.inputBg,
         borderRadius: BorderRadius.circular(8),
@@ -1370,11 +1384,14 @@ class _InfoNote extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 16, color: AppColors.slate),
-          const SizedBox(width: 7),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(fontSize: 12, color: AppColors.slate),
+              style: const TextStyle(
+                fontSize: AppType.small,
+                color: AppColors.slate,
+              ),
             ),
           ),
         ],
@@ -1397,21 +1414,21 @@ class _DriverRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           const SizedBox(
             width: 74,
             child: Text(
               'Driver',
-              style: TextStyle(fontSize: 12, color: AppColors.slate),
+              style: TextStyle(fontSize: AppType.small, color: AppColors.slate),
             ),
           ),
           Expanded(
             child: Text(
               name,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.small,
                 fontWeight: FontWeight.w700,
                 color: AppColors.ink,
               ),
@@ -1428,7 +1445,7 @@ class _DriverRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 minimumSize: const Size(0, 28),
                 textStyle: const TextStyle(
-                  fontSize: 12,
+                  fontSize: AppType.small,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -1445,7 +1462,7 @@ class _NoStartPermissionNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: AppColors.inputBg,
         borderRadius: BorderRadius.circular(8),
@@ -1455,13 +1472,13 @@ class _NoStartPermissionNote extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.lock_outline, size: 16, color: AppColors.slate),
-          SizedBox(width: 7),
+          SizedBox(width: 8),
           Expanded(
             child: Text(
               'Tracking has not been started for this LR. Ask an administrator '
               'to start it, or to grant you the "Start SIM tracking" '
               'permission.',
-              style: TextStyle(fontSize: 12, color: AppColors.slate),
+              style: TextStyle(fontSize: AppType.small, color: AppColors.slate),
             ),
           ),
         ],
@@ -1521,7 +1538,7 @@ class _Panel extends ConsumerWidget {
             halt: halt,
             onChangeDriver: canChangeDriver ? onChangeDriver : null,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
         ],
         // Consent card.
         AppCard(
@@ -1544,12 +1561,15 @@ class _Panel extends ConsumerWidget {
               if ((t.consentSuggestion ?? '').isNotEmpty) ...[
                 Text(
                   'Ask the driver to:',
-                  style: const TextStyle(fontSize: 12, color: AppColors.slate),
+                  style: const TextStyle(
+                    fontSize: AppType.small,
+                    color: AppColors.slate,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: AppColors.inputBg,
                     borderRadius: BorderRadius.circular(8),
@@ -1561,7 +1581,7 @@ class _Panel extends ConsumerWidget {
                         child: Text(
                           t.consentSuggestion!,
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: AppType.body,
                             fontWeight: FontWeight.w700,
                             color: AppColors.ink,
                           ),
@@ -1582,13 +1602,16 @@ class _Panel extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
               ] else
                 const Padding(
-                  padding: EdgeInsets.only(bottom: 10),
+                  padding: EdgeInsets.only(bottom: 8),
                   child: Text(
                     'Consent must be approved by the driver before location fixes arrive.',
-                    style: TextStyle(fontSize: 12, color: AppColors.slate),
+                    style: TextStyle(
+                      fontSize: AppType.small,
+                      color: AppColors.slate,
+                    ),
                   ),
                 ),
               // No SCT trip yet (driver assigned after the LR was created) —
@@ -1684,7 +1707,7 @@ class _Panel extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         // Trip meta.
         AppCard(
           padding: const EdgeInsets.all(16),
@@ -1695,7 +1718,7 @@ class _Panel extends ConsumerWidget {
               const SizedBox(height: 8),
               if (t.isSpecial)
                 const Padding(
-                  padding: EdgeInsets.only(bottom: 6),
+                  padding: EdgeInsets.only(bottom: 8),
                   child: SpecialVehiclePill(),
                 ),
               _kv('LR', t.lrNumber ?? '—'),
@@ -1734,7 +1757,7 @@ class _Panel extends ConsumerWidget {
               if (cur?.source != null)
                 _kv('Source', cur!.source!.toUpperCase()),
               _kv('Fixes', '${t.history.length}'),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               // Set expectations: SIM fixes are periodic, not real-time GPS — so a
               // gap between updates is normal, not a stall.
               Row(
@@ -1745,12 +1768,12 @@ class _Panel extends ConsumerWidget {
                     size: 16,
                     color: AppColors.slate,
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
                       'SIM location updates about every 15–20 min. This map refreshes on its own.',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: AppType.small,
                         color: AppColors.slate,
                         height: 1.3,
                       ),
@@ -1763,7 +1786,7 @@ class _Panel extends ConsumerWidget {
         ),
         // Who drove this trip, when the driver changed.
         if (t.driverChanges.isNotEmpty) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           AppCard(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -1781,7 +1804,7 @@ class _Panel extends ConsumerWidget {
         ],
         // Every halt of 2 h or more on this trip.
         if (t.haltsSupported) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           AppCard(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -1816,20 +1839,20 @@ class _Panel extends ConsumerWidget {
       label = 'Updated ${relTime(at)}';
     }
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          const SizedBox(width: 74),
+          const SizedBox(width: 72),
           Container(
             width: 8,
             height: 8,
             decoration: BoxDecoration(color: c, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppType.small,
               color: c,
               fontWeight: FontWeight.w700,
             ),
@@ -1840,7 +1863,7 @@ class _Panel extends ConsumerWidget {
   }
 
   Widget _kv(String k, String v) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 3),
+    padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1848,14 +1871,17 @@ class _Panel extends ConsumerWidget {
           width: 74,
           child: Text(
             k,
-            style: const TextStyle(fontSize: 12, color: AppColors.slate),
+            style: const TextStyle(
+              fontSize: AppType.small,
+              color: AppColors.slate,
+            ),
           ),
         ),
         Expanded(
           child: Text(
             v,
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: AppType.small,
               fontWeight: FontWeight.w700,
               color: AppColors.ink,
             ),

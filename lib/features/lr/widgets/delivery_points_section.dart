@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/models/party.dart';
 import '../../../shared/widgets/labeled_field.dart';
 import '../../../shared/widgets/searchable_field.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Create LR's delivery points (migration 222): single point — the consignee —
 /// is the default; "Two-point" adds a second consignee from the master, whose
@@ -61,7 +62,7 @@ class DeliveryPointsSection extends StatelessWidget {
           ),
         ),
         if (points == 2) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           LabeledField(
             label: 'Second Consignee (2nd delivery point)',
             required: true,
@@ -77,14 +78,17 @@ class DeliveryPointsSection extends StatelessWidget {
               onChanged: onSecondChanged,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             second == null
                 ? 'Accounts and Management are emailed when a two-point LR is '
                       'saved. Add the extra drop charge under Extra Point Delivery.'
                 : 'Second drop: ${second!.city.isEmpty ? second!.name : second!.city}. '
                       'Accounts and Management are emailed when this LR is saved.',
-            style: const TextStyle(fontSize: 12, color: AppColors.slate),
+            style: const TextStyle(
+              fontSize: AppType.small,
+              color: AppColors.slate,
+            ),
           ),
         ],
       ],

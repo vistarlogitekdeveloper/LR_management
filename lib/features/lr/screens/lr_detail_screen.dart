@@ -1,3 +1,4 @@
+import '../../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import 'package:flutter/services.dart';
@@ -24,6 +25,8 @@ import '../utils/lr_summary_text.dart';
 import '../widgets/balance_request.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 class LrDetailScreen extends ConsumerWidget {
   final String id;
@@ -55,16 +58,16 @@ class LrDetailScreen extends ConsumerWidget {
 
     return asyncLr.when(
       loading: () => const Scaffold(
-        backgroundColor: AppColors.mist,
+        backgroundColor: Colors.transparent,
         body: Column(
           children: [
             AppTopbar(title: 'LR Detail'),
-            Expanded(child: PageSkeleton(cards: 4, height: 150)),
+            Expanded(child: PageSkeleton(shape: SkeletonShape.detail)),
           ],
         ),
       ),
       error: (e, _) => Scaffold(
-        backgroundColor: AppColors.mist,
+        backgroundColor: Colors.transparent,
         body: Column(
           children: [
             const AppTopbar(title: 'LR Detail'),
@@ -78,7 +81,7 @@ class LrDetailScreen extends ConsumerWidget {
                       size: 48,
                       color: AppColors.slate,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     Text(
                       MasterActions.messageFor(e),
                       style: const TextStyle(color: AppColors.slate),
@@ -120,7 +123,7 @@ class LrDetailScreen extends ConsumerWidget {
 
   Widget _accessDenied(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           const AppTopbar(title: 'LR Detail'),
@@ -134,7 +137,7 @@ class LrDetailScreen extends ConsumerWidget {
                     size: 48,
                     color: AppColors.slate,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   const Text(
                     "You don't have access to this Lorry Receipt.",
                     style: TextStyle(color: AppColors.slate),
@@ -207,7 +210,7 @@ class LrDetailScreen extends ConsumerWidget {
                           ? AppColors.danger
                           : AppColors.plum,
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 16),
                     Text(
                       a.label,
                       style: TextStyle(
@@ -222,10 +225,10 @@ class LrDetailScreen extends ConsumerWidget {
           ],
           child: Container(
             constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
               color: AppColors.plum.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
@@ -258,7 +261,7 @@ class LrDetailScreen extends ConsumerWidget {
     bool isSuperAdmin,
   ) {
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -360,7 +363,7 @@ class LrDetailScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(flex: 3, child: left),
-                                const SizedBox(width: 20),
+                                const SizedBox(width: 24),
                                 Expanded(flex: 2, child: right),
                               ],
                             )
@@ -368,7 +371,7 @@ class LrDetailScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 left,
-                                SizedBox(height: mobile ? 12 : 20),
+                                SizedBox(height: mobile ? 16 : 24),
                                 right,
                               ],
                             ),
@@ -420,31 +423,35 @@ class LrDetailScreen extends ConsumerWidget {
     LorryReceipt lr,
   ) async {
     final options = lr.status.nextStatuses(admin: _statusAdmin(ref));
-    final next = await showDialog<LrStatus>(
+    final next = await showAppDialog<LrStatus>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Change status'),
+        titlePadding: EdgeInsets.zero,
+        title: const PopupHeader(
+          icon: Icons.flag_outlined,
+          title: Text('Change status'),
+        ),
         children: [
           for (final s in options)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(ctx, s),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   children: [
                     StatusPill(status: s),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Flexible(child: Text('Mark as ${s.label}')),
                   ],
                 ),
               ),
             ),
           const Padding(
-            padding: EdgeInsets.fromLTRB(24, 10, 24, 4),
+            padding: EdgeInsets.fromLTRB(24, 8, 24, 4),
             child: Text(
               'Automatic: In Transit once the truck is 10 km past the origin; '
               'Delivered when the POD is uploaded.',
-              style: TextStyle(fontSize: 12, color: AppColors.slate),
+              style: TextStyle(fontSize: AppType.small, color: AppColors.slate),
             ),
           ),
         ],
@@ -514,9 +521,9 @@ class LrDetailScreen extends ConsumerWidget {
     // route is gone, so the controller is no longer attached to any TextField.
     final ctrl = TextEditingController();
     try {
-      return await showDialog<String>(
+      return await showAppDialog<String>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => AppDialog(
           title: const Text('Cancellation reason'),
           content: TextField(
             controller: ctrl,
@@ -575,8 +582,8 @@ class _LeftColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardPad = EdgeInsets.all(mobile ? 12 : 20);
-    final gap = SizedBox(height: mobile ? 12 : 20);
+    final cardPad = EdgeInsets.all(mobile ? 16 : 24);
+    final gap = SizedBox(height: mobile ? 16 : 24);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -717,7 +724,7 @@ class _RightColumn extends StatelessWidget {
         ? Icons.check_circle_outline
         : Icons.schedule_send_outlined;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
@@ -726,13 +733,13 @@ class _RightColumn extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 16, color: color),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Flexible(
             child: Text(
               label,
               style: TextStyle(
                 color: color,
-                fontSize: 12,
+                fontSize: AppType.small,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -744,7 +751,7 @@ class _RightColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardPad = EdgeInsets.all(mobile ? 12 : 20);
+    final cardPad = EdgeInsets.all(mobile ? 16 : 24);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -769,9 +776,9 @@ class _RightColumn extends StatelessWidget {
                   ],
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               _paymentSentChip(),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               _KeyValueGrid(
                 items: [
                   ('Delivery Type', lr.deliveryType.label),
@@ -788,7 +795,7 @@ class _RightColumn extends StatelessWidget {
             ],
           ),
         ),
-        SizedBox(height: mobile ? 12 : 20),
+        SizedBox(height: mobile ? 16 : 24),
         AppCard(
           padding: cardPad,
           child: Column(
@@ -851,14 +858,14 @@ class _RightColumn extends StatelessWidget {
                 label: 'Balance (after POD)',
                 value: lr.freight.transporterBalance,
                 emphasis: true,
-                color: AppColors.red,
+                color: AppColors.danger,
                 hidden: !canViewTransporterRate,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               Container(
-                padding: EdgeInsets.all(mobile ? 12 : 14),
+                padding: EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -866,14 +873,15 @@ class _RightColumn extends StatelessWidget {
                   ),
                 ),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(
+                    Flexible(
                       child: Text(
                         'Vistar Margin',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.9),
                           fontWeight: FontWeight.w700,
-                          fontSize: 13,
+                          fontSize: AppType.body,
                         ),
                       ),
                     ),
@@ -889,7 +897,7 @@ class _RightColumn extends StatelessWidget {
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
-                            fontSize: 18,
+                            fontSize: AppType.title,
                           ),
                         ),
                       ),
@@ -897,7 +905,7 @@ class _RightColumn extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               _KeyValueGrid(
                 items: [
                   if (canViewTransporterRate)
@@ -919,7 +927,7 @@ class _RightColumn extends StatelessWidget {
               // client total → driver share (paid with balance) + Vistar margin.
               if (canViewTransporterRate &&
                   lr.freight.clientIncentiveTotal > 0) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 _SectionHeader(
                   icon: Icons.volunteer_activism_outlined,
                   title: 'Incentive Charges (from Client)',
@@ -977,7 +985,7 @@ class _RightColumn extends StatelessWidget {
 }
 
 // Compact section header; on mobile shrinks the icon badge and title.
-class _SectionHeader extends StatelessWidget {
+class _SectionHeader extends StatelessWidget implements CardHeading {
   final IconData icon;
   final String title;
   final bool mobile;
@@ -991,7 +999,7 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!mobile) return SectionTitle(icon: icon, title: title);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
           Container(
@@ -1009,7 +1017,7 @@ class _SectionHeader extends StatelessWidget {
             child: Text(
               title,
               style: const TextStyle(
-                fontSize: 14,
+                fontSize: AppType.body,
                 fontWeight: FontWeight.w800,
                 color: AppColors.ink,
                 letterSpacing: -0.2,
@@ -1042,7 +1050,7 @@ class _KeyValueGrid extends StatelessWidget {
             : 1;
         return Wrap(
           spacing: 16,
-          runSpacing: mobile ? 8 : 12,
+          runSpacing: mobile ? 8 : 16,
           children: [
             for (final item in items)
               SizedBox(
@@ -1054,18 +1062,18 @@ class _KeyValueGrid extends StatelessWidget {
                       item.$1,
                       style: const TextStyle(
                         color: AppColors.slate,
-                        fontSize: 11.5,
+                        fontSize: AppType.small,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.4,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Text(
                       item.$2,
                       style: TextStyle(
                         color: AppColors.ink,
                         fontWeight: FontWeight.w600,
-                        fontSize: mobile ? 13 : 13.5,
+                        fontSize: AppType.body,
                       ),
                     ),
                   ],
@@ -1086,11 +1094,11 @@ class _ItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: EdgeInsets.only(bottom: mobile ? 8 : 10),
-      padding: EdgeInsets.all(mobile ? 10 : 12),
+      margin: EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.all(mobile ? 8 : 16),
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.line),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1110,19 +1118,25 @@ class _ItemRow extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 formatDate(item.invoiceDate),
-                style: const TextStyle(color: AppColors.slate, fontSize: 12.5),
+                style: const TextStyle(
+                  color: AppColors.slate,
+                  fontSize: AppType.small,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             item.partDescription,
-            style: const TextStyle(color: AppColors.slate, fontSize: 13),
+            style: const TextStyle(
+              color: AppColors.slate,
+              fontSize: AppType.body,
+            ),
           ),
-          SizedBox(height: mobile ? 8 : 10),
+          SizedBox(height: 8),
           Wrap(
             spacing: 16,
-            runSpacing: 6,
+            runSpacing: 8,
             children: [
               _miniInfo('Packages', '${item.packages} ${item.packageType}'),
               _miniInfo('Qty', '${item.quantity}'),
@@ -1142,14 +1156,17 @@ class _ItemRow extends StatelessWidget {
       children: [
         Text(
           '$label: ',
-          style: const TextStyle(color: AppColors.slate, fontSize: 12.5),
+          style: const TextStyle(
+            color: AppColors.slate,
+            fontSize: AppType.small,
+          ),
         ),
         Text(
           value,
           style: const TextStyle(
             color: AppColors.ink,
             fontWeight: FontWeight.w700,
-            fontSize: 12.5,
+            fontSize: AppType.small,
           ),
         ),
       ],
@@ -1176,7 +1193,7 @@ class _FreightRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Expanded(
@@ -1185,7 +1202,7 @@ class _FreightRow extends StatelessWidget {
               style: TextStyle(
                 color: AppColors.slate,
                 fontWeight: emphasis ? FontWeight.w800 : FontWeight.w600,
-                fontSize: 13,
+                fontSize: AppType.body,
               ),
             ),
           ),
@@ -1194,7 +1211,7 @@ class _FreightRow extends StatelessWidget {
             style: TextStyle(
               color: color ?? AppColors.ink,
               fontWeight: emphasis ? FontWeight.w800 : FontWeight.w700,
-              fontSize: 14,
+              fontSize: AppType.body,
             ),
           ),
         ],
@@ -1235,10 +1252,10 @@ class _AttachmentTileState extends ConsumerState<_AttachmentTile> {
     final a = widget.attachment;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.line),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
@@ -1247,7 +1264,7 @@ class _AttachmentTileState extends ConsumerState<_AttachmentTile> {
             size: 20,
             color: AppColors.plum,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1261,14 +1278,14 @@ class _AttachmentTileState extends ConsumerState<_AttachmentTile> {
                   style: const TextStyle(
                     color: AppColors.ink,
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
+                    fontSize: AppType.body,
                   ),
                 ),
                 Text(
                   '${a.sizeLabel} · ${formatDate(a.uploadedAt)}',
                   style: const TextStyle(
                     color: AppColors.slate,
-                    fontSize: 11.5,
+                    fontSize: AppType.small,
                   ),
                 ),
               ],

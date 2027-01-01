@@ -1,7 +1,9 @@
+import '../../../core/theme/glass.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/pills.dart';
+import '../../../core/theme/app_type.dart';
 
 /// The "Special vehicle" switch at the top of Create LR (migration 254). A
 /// special vehicle is badged on every LR screen and the print, filterable in
@@ -21,18 +23,18 @@ class SpecialVehicleToggle extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       decoration: BoxDecoration(
-        color: value ? c.withValues(alpha: 0.08) : AppColors.white,
-        borderRadius: BorderRadius.circular(12),
+        color: value ? c.withValues(alpha: 0.08) : Glass.card,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: value ? c : AppColors.line,
+          color: value ? c : Glass.rim,
           width: value ? 1.6 : 1,
         ),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         onTap: () => onChanged(!value),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
               Icon(
@@ -40,7 +42,7 @@ class SpecialVehicleToggle extends StatelessWidget {
                 color: value ? c : AppColors.slate,
                 size: 24,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,15 +51,18 @@ class SpecialVehicleToggle extends StatelessWidget {
                       'Special vehicle',
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 14,
+                        fontSize: AppType.body,
                         color: value ? c : AppColors.ink,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     const Text(
                       'Track this trip closely: marked on every screen and the '
                       'print, and a halt of 1 hour or more is emailed.',
-                      style: TextStyle(fontSize: 12, color: AppColors.slate),
+                      style: TextStyle(
+                        fontSize: AppType.small,
+                        color: AppColors.slate,
+                      ),
                     ),
                   ],
                 ),

@@ -1,9 +1,11 @@
+import '../../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../masters/widgets/master_actions.dart';
 import '../../masters/widgets/master_page.dart';
 import '../providers/vehicle_types_provider.dart';
+import '../../../core/theme/glass.dart';
 
 /// Admin screen for the Vehicle Types used in Masters → Vehicles and on
 /// routes. The organisation's own types can be added, renamed and removed
@@ -21,9 +23,9 @@ class VehicleTypesScreen extends ConsumerWidget {
   }) async {
     final ctrl = TextEditingController(text: initial);
     try {
-      return await showDialog<String>(
+      return await showAppDialog<String>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => AppDialog(
           title: Text(initial.isEmpty ? 'Add Vehicle Type' : 'Rename Type'),
           content: TextField(
             controller: ctrl,
