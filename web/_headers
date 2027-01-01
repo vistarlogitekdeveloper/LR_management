@@ -16,9 +16,8 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 # Same reasoning — /canvaskit/canvaskit.js is a stable path whose contents move
-# with the Flutter engine. (Currently dead config: flutter_bootstrap.js has no
-# useLocalCanvasKit, so the engine is fetched from the versioned gstatic URL and
-# this folder is never requested. Kept correct in case that is switched on.)
+# with the Flutter engine. Used where Google cannot be reached: index.html takes
+# the engine from the versioned gstatic URL first, and from this folder if not.
 /canvaskit/*
   Cache-Control: public, max-age=0, must-revalidate
 
