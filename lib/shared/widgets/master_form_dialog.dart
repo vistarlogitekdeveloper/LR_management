@@ -234,7 +234,7 @@ class _MasterFormDialogState extends State<MasterFormDialog> {
                 child: Text(
                   'Required',
                   style: TextStyle(
-                    color: AppColors.red,
+                    color: AppColors.danger,
                     fontSize: AppType.small,
                   ),
                 ),

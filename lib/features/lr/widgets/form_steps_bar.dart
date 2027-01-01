@@ -125,7 +125,7 @@ class _StepChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (Color badge, Widget mark) = step.hasError
         ? (
-            AppColors.red,
+            AppColors.danger,
             const Icon(Icons.priority_high, size: 13, color: Colors.white),
           )
         : step.done
@@ -186,7 +186,7 @@ class _StepChip extends StatelessWidget {
                     fontSize: AppType.small,
                     fontWeight: current ? FontWeight.w800 : FontWeight.w600,
                     color: step.hasError
-                        ? AppColors.red
+                        ? AppColors.danger
                         : (current ? AppColors.plum : AppColors.ink),
                   ),
                 ),

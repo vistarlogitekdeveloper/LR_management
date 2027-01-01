@@ -954,7 +954,7 @@ class _TrailMap extends StatelessWidget {
                     point: dest,
                     width: 30,
                     height: 30,
-                    child: const _DotPin(color: AppColors.red, label: 'D'),
+                    child: const _DotPin(color: AppColors.danger, label: 'D'),
                   ),
                 // Where the driver changed.
                 for (final c in t.driverChanges)

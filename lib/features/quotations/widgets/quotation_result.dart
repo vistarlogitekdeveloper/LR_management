@@ -16,7 +16,7 @@ Color quotationStatusColor(QuotationStatus s) => switch (s) {
   QuotationStatus.draft => AppColors.slate,
   QuotationStatus.sent => AppColors.orange,
   QuotationStatus.won => AppColors.ok,
-  QuotationStatus.noResult => AppColors.red,
+  QuotationStatus.noResult => AppColors.danger,
 };
 
 /// "3 to 2000 characters", same as the server.

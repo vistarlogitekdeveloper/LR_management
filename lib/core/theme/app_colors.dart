@@ -12,14 +12,14 @@ class AppColors {
   static const red = Color(0xFFE8342A);
 
   static const ink = Color(0xFF241726);
-  static const slate = Color(0xFF6B6473);
+  static const slate = Color(0xFF5E5766);
   static const mist = Color(0xFFF7F4F9);
-  static const line = Color(0xFFECE6F0);
+  static const line = Color(0x297A1F6E);
 
   static const white = Color(0xFFFFFFFF);
-  static const ok = Color(0xFF1F9D6B);
-  static const warn = Color(0xFFCF8A1E);
-  static const danger = Color(0xFFD6453B);
+  static const ok = Color(0xFF11694A);
+  static const warn = Color(0xFF8A5200);
+  static const danger = Color(0xFFB3281F);
 
   static const inputBg = Color(0xFFFCFBFD);
 

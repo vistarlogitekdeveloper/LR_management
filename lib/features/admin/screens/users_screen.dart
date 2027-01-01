@@ -504,7 +504,7 @@ class _RoleBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (role) {
-      UserRole.superAdmin => AppColors.red,
+      UserRole.superAdmin => AppColors.danger,
       UserRole.admin => AppColors.plum,
       UserRole.operator => AppColors.orange,
       UserRole.accounts => AppColors.ok,

@@ -16,7 +16,7 @@ abstract final class Glass {
   static const bar = Color(0x8FFFFFFF);
 
   /// Level 2: cards. Solid enough for text and tables to read clearly.
-  static const card = Color(0xC7FFFFFF);
+  static const card = Color(0xA6FFFFFF);
 
   /// A card's outer pane when a white [panel] holds its content.
   /// Tinted plum, like the LR number strip on the Create LR page.
@@ -25,13 +25,12 @@ abstract final class Glass {
   /// The edge of a [frost] pane.
   static const frostLine = Color(0x2E7A1F6E);
 
-  /// The white panel inside a card.
+  /// The panel inside a card: milky glass, so the plum shows through and the
+  /// white does not glare. No shadow, which would show through as grey.
   static final panel = BoxDecoration(
-    color: const Color(0xFAFFFFFF),
+    color: const Color(0x8CFFFFFF),
     borderRadius: BorderRadius.circular(AppRadius.md),
-    boxShadow: const [
-      BoxShadow(color: Color(0x0F5E1654), offset: Offset(0, 4), blurRadius: 8),
-    ],
+    border: Border.all(color: const Color(0x80FFFFFF)),
   );
 
   /// Level 3: tiles and fields on a card.
@@ -67,6 +66,18 @@ abstract final class Glass {
         ? Border.all(color: frostLine)
         : Border.all(color: rim, width: 1.5),
   );
+
+  /// A small pane that carries a meaning in its colour, such as a dashboard
+  /// tile: [tint] over milky glass, pale enough for grey labels to read.
+  static BoxDecoration tinted(Color tint, {double radius = AppRadius.md}) =>
+      BoxDecoration(
+        color: Color.alphaBlend(
+          tint.withValues(alpha: 0.13),
+          const Color(0x80FFFFFF),
+        ),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: tint.withValues(alpha: 0.4)),
+      );
 }
 
 /// Paints [shadows] around a rounded box but not under it.

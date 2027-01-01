@@ -44,7 +44,7 @@ class AdminScreen extends ConsumerWidget {
         subtitle: 'Header, terms, footer & optional fields',
         icon: Icons.description_outlined,
         path: '/admin/lr-format',
-        tint: AppColors.red,
+        tint: AppColors.danger,
       ),
       const _AdminTile(
         title: 'Vehicle Capacity',

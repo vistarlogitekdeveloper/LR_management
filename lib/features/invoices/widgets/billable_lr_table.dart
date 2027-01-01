@@ -513,7 +513,7 @@ class _SelectionError extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, size: 16, color: AppColors.red),
+          const Icon(Icons.error_outline, size: 16, color: AppColors.danger),
           const SizedBox(width: 4),
           Expanded(
             child: Text(
@@ -521,7 +521,7 @@ class _SelectionError extends StatelessWidget {
               style: const TextStyle(
                 fontSize: AppType.small,
                 fontWeight: FontWeight.w600,
-                color: AppColors.red,
+                color: AppColors.danger,
               ),
             ),
           ),

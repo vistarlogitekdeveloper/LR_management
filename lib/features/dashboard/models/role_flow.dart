@@ -86,7 +86,7 @@ class RoleFlows {
           icon: Icons.add_outlined,
           title: 'Create LR',
           desc: 'Generate a new Lorry Receipt',
-          tint: AppColors.red,
+          tint: AppColors.danger,
           path: '/lrs/new',
         ),
         FlowStep(
@@ -134,7 +134,7 @@ class RoleFlows {
           icon: Icons.add_outlined,
           title: 'Create LR',
           desc: 'Start a new Lorry Receipt',
-          tint: AppColors.red,
+          tint: AppColors.danger,
           path: '/lrs/new',
         ),
         FlowStep(
@@ -164,7 +164,7 @@ class RoleFlows {
           icon: Icons.account_balance_wallet_outlined,
           title: 'Accounts & Billing',
           desc: 'Pending freight & advances',
-          tint: AppColors.red,
+          tint: AppColors.danger,
           path: '/accounts',
         ),
         FlowStep(

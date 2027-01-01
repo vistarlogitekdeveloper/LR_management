@@ -150,6 +150,9 @@ class DashboardScreen extends ConsumerWidget {
                                 // backlog tiles headline Total, because "pending" is a
                                 // standing figure — the ₹ still owed across every open LR
                                 // is the number being watched, not just today's slice.
+                                //
+                                // Colour carries the meaning: orange on the road, green
+                                // done, plum everything else.
                                 final stats = <_StatTile>[
                                   _StatTile(
                                     icon: Icons.description_outlined,
@@ -192,7 +195,7 @@ class DashboardScreen extends ConsumerWidget {
                                   ),
                                   _StatTile(
                                     icon: Icons.alt_route_outlined,
-                                    tint: AppColors.amber,
+                                    tint: AppColors.orange,
                                     label: 'Trips in Transit',
                                     metric: metrics['trips_in_transit'],
                                     headline: MetricScope.total,
@@ -216,7 +219,7 @@ class DashboardScreen extends ConsumerWidget {
                                   ),
                                   _StatTile(
                                     icon: Icons.schedule_outlined,
-                                    tint: AppColors.amber,
+                                    tint: AppColors.plum,
                                     label: 'Pending Delivery',
                                     // Booked + In Transit — everything not yet delivered,
                                     // deliberately wider than Trips in Transit.
@@ -234,7 +237,7 @@ class DashboardScreen extends ConsumerWidget {
                                     _StatTile(
                                       icon:
                                           Icons.account_balance_wallet_outlined,
-                                      tint: AppColors.red,
+                                      tint: AppColors.plum,
                                       label: 'Pending Freight',
                                       metric: metrics['pending_freight'],
                                       headline: MetricScope.total,
@@ -629,7 +632,7 @@ class _StatTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: Ink(
             padding: const EdgeInsets.all(16),
-            decoration: Glass.pane(radius: AppRadius.md),
+            decoration: Glass.tinted(tint),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -678,7 +681,6 @@ class _StatTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const SizedBox(height: 4),
                 Text(
                   label,
                   maxLines: 1,
@@ -836,7 +838,7 @@ class _RecentLrRow extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: cleared ? AppColors.ok : AppColors.red,
+                    color: cleared ? AppColors.ok : AppColors.danger,
                     fontSize: AppType.small,
                   ),
                 ),

@@ -45,7 +45,7 @@ class LabeledField extends StatelessWidget {
                   // The label's own size: a bigger star pushes the field down.
                   style: TextStyle(
                     fontSize: AppType.small,
-                    color: AppColors.red,
+                    color: AppColors.danger,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -59,7 +59,11 @@ class LabeledField extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.error_outline, size: 16, color: AppColors.red),
+                const Icon(
+                  Icons.error_outline,
+                  size: 16,
+                  color: AppColors.danger,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -67,7 +71,7 @@ class LabeledField extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: AppType.small,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.red,
+                      color: AppColors.danger,
                     ),
                   ),
                 ),

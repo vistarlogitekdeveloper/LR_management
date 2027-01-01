@@ -2661,7 +2661,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                                         'Balance',
                                         inr(_balance),
                                         emphasis: true,
-                                        color: AppColors.red,
+                                        color: AppColors.danger,
                                       ),
                                     ],
                                   ],

@@ -352,7 +352,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                             label: 'Pending Balance',
                             value: whole ? inr(totalPending) : '…',
                             icon: Icons.pending_actions_outlined,
-                            color: AppColors.red,
+                            color: AppColors.danger,
                             compact: mobile,
                           ),
                         _MiniTile(
@@ -949,7 +949,7 @@ class _LrPaymentCard extends ConsumerWidget {
             else if (lr.isBalanceRequested)
               const _BadgePill(text: 'Balance Requested', fg: AppColors.plum)
             else
-              const _BadgePill(text: 'Awaiting Balance', fg: AppColors.red),
+              const _BadgePill(text: 'Awaiting Balance', fg: AppColors.danger),
           ],
         ),
         // The operator's balance request: when, and the POD to check before
@@ -1022,7 +1022,7 @@ class _LrPaymentCard extends ConsumerWidget {
         _Amount(
           label: 'Balance (after POD)',
           value: transBalance,
-          color: hasBalance ? AppColors.red : AppColors.ok,
+          color: hasBalance ? AppColors.danger : AppColors.ok,
           emphasis: true,
           hidden: !canT,
         ),
@@ -1406,7 +1406,7 @@ class _LrPaymentCard extends ConsumerWidget {
     final anyChecked =
         t.ifscMatchesOcr() != null || t.accountMatchesOcr() != null;
     if (!mismatch && !anyChecked) return const SizedBox.shrink();
-    final color = mismatch ? AppColors.red : AppColors.ok;
+    final color = mismatch ? AppColors.danger : AppColors.ok;
     final icon = mismatch
         ? Icons.warning_amber_outlined
         : Icons.verified_outlined;

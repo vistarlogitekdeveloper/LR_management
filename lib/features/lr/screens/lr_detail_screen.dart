@@ -858,7 +858,7 @@ class _RightColumn extends StatelessWidget {
                 label: 'Balance (after POD)',
                 value: lr.freight.transporterBalance,
                 emphasis: true,
-                color: AppColors.red,
+                color: AppColors.danger,
                 hidden: !canViewTransporterRate,
               ),
               const SizedBox(height: 16),
