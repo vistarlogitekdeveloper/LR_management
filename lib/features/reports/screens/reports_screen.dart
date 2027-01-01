@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/lr_number_format.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -42,11 +43,13 @@ final _misSentProvider = StateProvider<bool?>((ref) => null);
 // MIS: special vehicles only (migration 254).
 final _misSpecialProvider = StateProvider<bool>((ref) => false);
 
-// Profit & Loss filters: region, year, and an optional month. A null month means
-// the whole financial year (Apr year – Mar year+1); a month means that calendar
-// month. Options for the P&L card in the Accounts tab.
+// Profit & Loss filters: region, financial year (2026: Apr 2026 – Mar 2027), and
+// an optional month of that year. A null month means the whole year. Options for
+// the P&L card in the Accounts tab.
 final _plRegionProvider = StateProvider<String?>((ref) => null);
-final _plYearProvider = StateProvider<int>((ref) => DateTime.now().year);
+final _plYearProvider = StateProvider<int>(
+  (ref) => financialYearStart(ref.watch(reportsTodayProvider)),
+);
 final _plMonthProvider = StateProvider<int?>((ref) => null);
 // Optional custom inclusive date range. When set it OVERRIDES year/month, so the
 // user can pull an arbitrary span (e.g. 15 May – 15 Jun). null = use year/month.
@@ -67,6 +70,10 @@ const _plMonthNames = [
   'December',
 ];
 String _plMonthName(int m) => _plMonthNames[(m - 1).clamp(0, 11)];
+
+/// The calendar year of month [m] in the financial year that starts in [fy]:
+/// January to March come after the turn of the year.
+int _plMonthYear(int fy, int m) => m >= 4 ? fy : fy + 1;
 
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
@@ -491,8 +498,8 @@ class _AccountsTab extends ConsumerWidget {
     final plMonth = ref.watch(_plMonthProvider);
     final plYear = ref.watch(_plYearProvider);
     final plRange = ref.watch(_plRangeProvider);
-    final plNowYear = DateTime.now().year;
-    final plYears = [for (var y = plNowYear + 1; y >= plNowYear - 3; y--) y];
+    final plNowYear = financialYearStart(ref.watch(reportsTodayProvider));
+    final plYears = [for (var y = plNowYear; y >= plNowYear - 3; y--) y];
     // The MIS filter options: the regions and the people the LRs are from.
     final misRegions = {
       for (final r
@@ -761,7 +768,8 @@ class _AccountsTab extends ConsumerWidget {
                                 'Apr $plYear – Mar ${plYear + 1} — sales, transport cost, '
                                 'gross & net profit per customer, a monthly summary, and '
                                 'a separate detailed sheet for each month.'
-                          : 'Profit & Loss (Excel) for ${_plMonthName(plMonth)} $plYear — '
+                          : 'Profit & Loss (Excel) for ${_plMonthName(plMonth)} '
+                                '${_plMonthYear(plYear, plMonth)} — '
                                 'sales, transport cost, gross & net profit per customer.',
                       style: const TextStyle(
                         color: AppColors.slate,
@@ -820,13 +828,14 @@ class _AccountsTab extends ConsumerWidget {
                         // Year / Month are ignored while a custom range is set.
                         if (plRange == null) ...[
                           SizedBox(
-                            width: 120,
+                            width: 140,
                             child: SearchableField<int>(
                               value: plYear,
                               options: plYears,
-                              labelOf: (y) => '$y',
-                              hintText: 'Year',
-                              dialogTitle: 'Year',
+                              labelOf: (y) =>
+                                  '$y–${'${(y + 1) % 100}'.padLeft(2, '0')}',
+                              hintText: 'Financial year',
+                              dialogTitle: 'Financial year',
                               onChanged: (v) {
                                 if (v != null) {
                                   ref.read(_plYearProvider.notifier).state = v;
@@ -852,7 +861,9 @@ class _AccountsTab extends ConsumerWidget {
                                 11,
                                 12,
                               ],
-                              labelOf: _plMonthName,
+                              labelOf: (m) =>
+                                  '${_plMonthName(m)} '
+                                  '${_plMonthYear(plYear, m)}',
                               hintText: 'Full year (FY)',
                               dialogTitle: 'Month',
                               clearable: true,
@@ -903,7 +914,8 @@ class _AccountsTab extends ConsumerWidget {
                                         : null,
                                     to: range != null ? ymd(range.end) : null,
                                     month: range == null && m != null
-                                        ? '$y-${m.toString().padLeft(2, '0')}'
+                                        ? '${_plMonthYear(y, m)}-'
+                                              '${m.toString().padLeft(2, '0')}'
                                         : null,
                                     year: range == null && m == null
                                         ? '$y'

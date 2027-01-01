@@ -32,6 +32,9 @@ final dashboardSummaryProvider = FutureProvider.autoDispose<DashboardSummary>((
   return ref.watch(reportsRepositoryProvider).dashboard();
 });
 
+/// Today, for the periods the Reports screen starts with. A test sets it.
+final reportsTodayProvider = Provider<DateTime>((ref) => DateTime.now());
+
 String _ymd(DateTime d) =>
     '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 

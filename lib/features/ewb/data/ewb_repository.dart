@@ -54,8 +54,4 @@ class EwbRepository {
     final rows = await fetchAllPages(_api, '/ewb');
     return rows.map(EwbRecord.fromJson).toList();
   }
-
-  Future<void> validate(String id) async {
-    await _api.dio.post('/ewb/$id/validate');
-  }
 }
