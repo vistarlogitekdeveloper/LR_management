@@ -2150,7 +2150,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
               ],
             ),
             if (_loading)
-              const Expanded(child: PageSkeleton(cards: 5, height: 140))
+              const Expanded(child: PageSkeleton(shape: SkeletonShape.form))
             else
               // Rebuilt as the typed-in fields change, so the ticks keep up
               // (picked fields already rebuild the whole form).

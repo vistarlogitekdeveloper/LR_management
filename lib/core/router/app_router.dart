@@ -196,6 +196,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     refreshListenable: _AuthListenable(ref),
     routes: [
+      // Where the Home button of the "Page Not Found" screen goes.
+      GoRoute(path: '/', redirect: (_, _) => '/dashboard'),
       GoRoute(
         path: '/splash',
         builder: (context, state) => const AmbientBackground(

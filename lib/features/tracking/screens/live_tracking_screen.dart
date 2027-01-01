@@ -1,3 +1,4 @@
+import '../../../shared/widgets/loading_shimmer.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -211,7 +212,7 @@ class _ActivePanel extends ConsumerWidget {
     return ref
         .watch(activeVehiclesProvider)
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const MapPageSkeleton(),
           error: (e, _) => TrackingErrorBox(
             message: 'Could not load tracking.\n${friendlyErrorMessage(e)}',
             onRetry: () => ref.invalidate(activeVehiclesProvider),

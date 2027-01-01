@@ -1,3 +1,4 @@
+import '../../../shared/widgets/loading_shimmer.dart';
 import '../../../core/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,7 +41,7 @@ class _PrintLrScreenState extends ConsumerState<PrintLrScreen> {
         body: Column(
           children: [
             AppTopbar(title: 'Print LR'),
-            Expanded(child: Center(child: CircularProgressIndicator())),
+            Expanded(child: PageSkeleton(shape: SkeletonShape.document)),
           ],
         ),
       ),
@@ -113,8 +114,8 @@ class _PrintLrScreenState extends ConsumerState<PrintLrScreen> {
                   canChangePageFormat: false,
                   canDebug: false,
                   scrollViewDecoration: const BoxDecoration(color: Glass.tile),
-                  loadingWidget: const Center(
-                    child: CircularProgressIndicator(),
+                  loadingWidget: const PageSkeleton(
+                    shape: SkeletonShape.document,
                   ),
                 ),
               ),

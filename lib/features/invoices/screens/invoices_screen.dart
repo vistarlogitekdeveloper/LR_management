@@ -1,3 +1,4 @@
+import '../../../core/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -330,7 +331,7 @@ class _InvoiceRow extends StatelessWidget {
           decoration: BoxDecoration(
             color: cancelled
                 ? AppColors.danger.withValues(alpha: 0.04)
-                : AppColors.white,
+                : Glass.card,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: cancelled

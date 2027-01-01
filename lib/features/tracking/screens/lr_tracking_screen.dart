@@ -1,3 +1,4 @@
+import '../../../shared/widgets/loading_shimmer.dart';
 import '../../../shared/widgets/popup.dart';
 import 'dart:async';
 
@@ -503,7 +504,7 @@ class _LrTrackingScreenState extends ConsumerState<LrTrackingScreen> {
             child: async.when(
               skipLoadingOnReload: true,
               skipLoadingOnRefresh: true,
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const MapPageSkeleton(),
               error: (e, _) => Center(
                 child: Text(
                   'Could not load tracking.\n${friendlyErrorMessage(e)}',

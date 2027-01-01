@@ -1,3 +1,4 @@
+import '../../../shared/widgets/loading_shimmer.dart';
 import '../../../shared/widgets/popup.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -146,8 +147,8 @@ class _UserPermissionsDialogState extends ConsumerState<UserPermissionsDialog> {
   Widget _body() {
     if (_loading) {
       return const Padding(
-        padding: EdgeInsets.all(40),
-        child: Center(child: CircularProgressIndicator()),
+        padding: EdgeInsets.all(24),
+        child: ShimmerRows(rows: 6),
       );
     }
     if (_error != null) {

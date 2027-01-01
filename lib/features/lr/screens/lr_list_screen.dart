@@ -788,6 +788,8 @@ class _ListEnd extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!pages.hasMore) return const SizedBox.shrink();
+    // The next rows, where they will appear.
+    if (pages.loadingMore) return const ShimmerRows(rows: 3);
     final failed = pages.moreError != null;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -805,17 +807,10 @@ class _ListEnd extends StatelessWidget {
               fontSize: AppType.small,
             ),
           ),
-          if (pages.loadingMore)
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          else
-            TextButton(
-              onPressed: pages.loading ? null : () => onMore(retry: failed),
-              child: Text(failed ? 'Retry' : 'Load more'),
-            ),
+          TextButton(
+            onPressed: pages.loading ? null : () => onMore(retry: failed),
+            child: Text(failed ? 'Retry' : 'Load more'),
+          ),
         ],
       ),
     );

@@ -510,7 +510,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
           ),
           Expanded(
             child: _loading
-                ? const PageSkeleton(cards: 4, height: 120)
+                ? const PageSkeleton(shape: SkeletonShape.form)
                 : _error != null
                 ? Center(child: Text(_error!))
                 : Form(

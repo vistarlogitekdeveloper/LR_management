@@ -1,3 +1,4 @@
+import '../../../core/theme/glass.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -703,7 +704,7 @@ class _VehicleTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = v.location;
     return Material(
-      color: AppColors.white,
+      color: Glass.card,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),

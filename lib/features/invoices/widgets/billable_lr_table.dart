@@ -250,7 +250,7 @@ class _LrRow extends StatelessWidget {
     return Material(
       color: selected
           ? AppColors.plum.withValues(alpha: 0.05)
-          : AppColors.white,
+          : Colors.transparent,
       child: InkWell(
         onTap: onTap,
         child: Container(
@@ -337,9 +337,7 @@ class _LrCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: selected
-            ? AppColors.plum.withValues(alpha: 0.05)
-            : AppColors.white,
+        color: selected ? AppColors.plum.withValues(alpha: 0.05) : Glass.tile,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: selected ? AppColors.plum : AppColors.line,

@@ -1,3 +1,4 @@
+import '../../../shared/widgets/loading_shimmer.dart';
 import '../../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -228,10 +229,7 @@ class _DriverList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return const SizedBox(
-        height: 120,
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const SizedBox(height: 120, child: ShimmerRows(rows: 3));
     }
     if (drivers.isEmpty) {
       return const Padding(

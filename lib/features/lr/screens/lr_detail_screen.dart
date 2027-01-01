@@ -62,7 +62,7 @@ class LrDetailScreen extends ConsumerWidget {
         body: Column(
           children: [
             AppTopbar(title: 'LR Detail'),
-            Expanded(child: PageSkeleton(cards: 4, height: 150)),
+            Expanded(child: PageSkeleton(shape: SkeletonShape.detail)),
           ],
         ),
       ),

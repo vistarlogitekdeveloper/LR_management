@@ -102,7 +102,7 @@ class DashboardScreen extends ConsumerWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: AppSpacing.pageInsets(context),
                 child: firstLoading
-                    ? const ShimmerCards(cards: 6)
+                    ? DashboardSkeleton(tiles: canViewTransporterRate ? 7 : 6)
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [

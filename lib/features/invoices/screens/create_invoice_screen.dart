@@ -1,3 +1,4 @@
+import '../../../core/theme/glass.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -1527,7 +1528,7 @@ class _ChoicePill extends StatelessWidget {
             decoration: BoxDecoration(
               color: selected
                   ? AppColors.plum.withValues(alpha: 0.1)
-                  : AppColors.white,
+                  : Glass.tile,
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
                 color: selected ? AppColors.plum : AppColors.line,

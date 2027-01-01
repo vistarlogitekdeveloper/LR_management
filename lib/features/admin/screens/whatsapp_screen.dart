@@ -1,3 +1,4 @@
+import '../../../shared/widgets/loading_shimmer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -79,8 +80,7 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
                 padding: AppSpacing.pageInsets(context),
                 children: [
                   status.when(
-                    loading: () =>
-                        const AppCard(child: LinearProgressIndicator()),
+                    loading: () => const CardSkeleton(rows: 2),
                     error: (e, _) =>
                         AppCard(child: Text(friendlyErrorMessage(e))),
                     data: (s) => _statusCard(s),
@@ -98,7 +98,7 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
                         ),
                         const SizedBox(height: 8),
                         log.when(
-                          loading: () => const LinearProgressIndicator(),
+                          loading: () => const ShimmerRows(rows: 4),
                           error: (e, _) => Text(friendlyErrorMessage(e)),
                           data: (rows) => rows.isEmpty
                               ? const Text(
