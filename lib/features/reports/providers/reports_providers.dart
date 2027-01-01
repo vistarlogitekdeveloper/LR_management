@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_providers.dart';
+import '../../../shared/models/lr_models.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../lr/data/lr_repository.dart';
 import '../../lr/providers/lr_providers.dart';
 import '../data/reports_repository.dart';
 
@@ -28,3 +31,34 @@ final dashboardSummaryProvider = FutureProvider.autoDispose<DashboardSummary>((
   Timer(const Duration(seconds: 30), link.close);
   return ref.watch(reportsRepositoryProvider).dashboard();
 });
+
+String _ymd(DateTime d) =>
+    '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+
+/// Gets every LR dispatched in a date range (null: every LR), for the files the
+/// app builds itself. Thousands of rows: only on a press of a button.
+final lrsForExportProvider =
+    Provider<Future<List<LorryReceipt>> Function(DateTimeRange? range)>((ref) {
+      final repo = ref.watch(lrRepositoryProvider);
+      return (range) => repo.list(
+        filter: LrFilterParams(
+          fromDate: range == null ? null : _ymd(range.start),
+          toDate: range == null ? null : _ymd(range.end),
+        ),
+      );
+    });
+
+/// How many LRs an export of this range would hold, and how many there are.
+final exportCountProvider = FutureProvider.autoDispose
+    .family<({int inRange, int all}), DateTimeRange?>((ref, range) async {
+      final repo = ref.watch(lrRepositoryProvider);
+      Future<int> count(Map<String, dynamic> query) async =>
+          (await repo.page(query: query, page: 1, limit: 1)).total;
+      final all = count(const {});
+      if (range == null) return (inRange: await all, all: await all);
+      final inRange = count({
+        'from_date': _ymd(range.start),
+        'to_date': _ymd(range.end),
+      });
+      return (inRange: await inRange, all: await all);
+    });

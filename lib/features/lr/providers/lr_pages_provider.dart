@@ -1,16 +1,18 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/debouncer.dart';
 import '../../../shared/models/lr_models.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../data/lr_figures.dart';
 import '../data/lr_repository.dart';
 import 'lr_providers.dart';
 
 // The LR list, one page at a time (23 Dec 2026). The server searches, filters
-// and sorts; the app holds only the rows scrolled to so far. Screens that still
-// need every LR (Accounts, Reports, Warehouse) use lrListProvider.
+// and sorts; the app holds only the rows scrolled to so far. Since January 2027
+// Warehouse and Accounts work the same way, with lists of their own.
 
 /// Columns the list can be sorted by (a tap on the header). The names are the
 /// server's sort keys.
@@ -84,17 +86,32 @@ class LrPages {
 }
 
 class LrPagesNotifier extends StateNotifier<LrPages> {
+  /// [also] is added to the query for what an [LrFilter] cannot say, and
+  /// [matches] is the same condition for a row written in this app.
+  /// [keepRows]: a refresh reads again as many rows as were loaded, for a list
+  /// whose rows can be ticked.
   LrPagesNotifier(
     this._repo,
     this._filter,
     this._sort, {
     Stream<LrChange>? changes,
-  }) : super(const LrPages(loading: true)) {
+    Map<String, dynamic> also = const {},
+    bool Function(LorryReceipt lr)? matches,
+    this.size = pageSize,
+    this.keepRows = false,
+  }) : _also = also,
+       _matches = matches,
+       super(const LrPages(loading: true)) {
     _changes = changes?.listen(_onChange);
     refresh();
   }
 
   static const pageSize = 50;
+
+  /// The most rows the server sends at once. [size] has to divide it.
+  static const maxPageSize = 200;
+  final int size;
+  final bool keepRows;
 
   /// Data younger than this is not fetched again on re-entry.
   static const _freshFor = Duration(seconds: 30);
@@ -102,6 +119,8 @@ class LrPagesNotifier extends StateNotifier<LrPages> {
   final LrRepository _repo;
   LrFilter _filter;
   ({LrSort by, bool ascending})? _sort;
+  Map<String, dynamic> _also;
+  bool Function(LorryReceipt lr)? _matches;
   StreamSubscription<LrChange>? _changes;
 
   /// Groups a burst of changes (a bulk payment) into one reload.
@@ -117,6 +136,83 @@ class LrPagesNotifier extends StateNotifier<LrPages> {
   void setFilter(LrFilter filter) {
     _filter = filter;
     _load(sameQuery: false);
+  }
+
+  /// Another question altogether: filter and condition in one go.
+  void ask(
+    LrFilter filter, {
+    Map<String, dynamic> also = const {},
+    bool Function(LorryReceipt lr)? matches,
+  }) {
+    _filter = filter;
+    _also = also;
+    _matches = matches;
+    _load(sameQuery: false);
+  }
+
+  Future<({List<LorryReceipt> rows, int total})> _read(int page, int limit) =>
+      _repo.page(
+        query: {...lrPageQuery(_filter, _sort), ..._also},
+        page: page,
+        limit: limit,
+      );
+
+  /// The first [want] rows, several large pages at a time.
+  Future<({List<LorryReceipt> rows, int total})> _readFirst(int want) async {
+    if (want <= size) return _read(1, size);
+    final first = await _read(1, maxPageSize);
+    final last = (min(want, first.total) / maxPageSize).ceil();
+    final pages = [first.rows];
+    for (var p = 2; p <= last; p += 4) {
+      pages.addAll([
+        for (final more in await Future.wait([
+          for (var q = p; q < p + 4 && q <= last; q++) _read(q, maxPageSize),
+        ]))
+          more.rows,
+      ]);
+    }
+    // A new LR meanwhile moves rows onto the next page: each only once.
+    final seen = <String>{};
+    return (
+      rows: [
+        for (final page in pages)
+          for (final lr in page)
+            if (seen.add(lr.id)) lr,
+      ],
+      total: first.total,
+    );
+  }
+
+  /// Reads every row that matches, for "select all". Null when it failed (the
+  /// state says why) or when the question changed meanwhile.
+  Future<List<LorryReceipt>?> loadAll() async {
+    if (state.loading || state.loadingMore) return null;
+    if (!state.hasMore) return state.rows;
+    final gen = _gen;
+    _reload.cancel();
+    LrPages now({bool busy = false, Object? failed}) => LrPages(
+      rows: state.rows,
+      total: state.total,
+      hasMore: true,
+      loadingMore: busy,
+      error: state.error,
+      moreError: failed,
+    );
+    state = now(busy: true);
+    try {
+      final all = await _readFirst(state.total);
+      if (!mounted || gen != _gen) return null;
+      _nextPage = (all.rows.length / size).ceil() + 1;
+      state = LrPages(
+        rows: all.rows,
+        total: all.total,
+        hasMore: all.rows.length < all.total,
+      );
+      return state.hasMore ? null : state.rows;
+    } catch (e) {
+      if (mounted && gen == _gen) state = now(failed: e);
+      return null;
+    }
   }
 
   void setSort(({LrSort by, bool ascending})? sort) {
@@ -156,18 +252,16 @@ class LrPagesNotifier extends StateNotifier<LrPages> {
 
   Future<void> _firstPage(int gen, {required bool sameQuery}) async {
     try {
-      final p = await _repo.page(
-        query: lrPageQuery(_filter, _sort),
-        page: 1,
-        limit: pageSize,
+      final p = await _readFirst(
+        keepRows && sameQuery ? state.rows.length : size,
       );
       if (!mounted || gen != _gen) return;
       _lastOk = DateTime.now();
-      _nextPage = 2;
+      _nextPage = max(2, (p.rows.length / size).ceil() + 1);
       state = LrPages(
         rows: p.rows,
         total: p.total,
-        hasMore: pageSize < p.total,
+        hasMore: max(size, p.rows.length) < p.total,
       );
     } catch (e) {
       if (!mounted || gen != _gen) return;
@@ -200,11 +294,7 @@ class LrPagesNotifier extends StateNotifier<LrPages> {
       error: state.error,
     );
     try {
-      final p = await _repo.page(
-        query: lrPageQuery(_filter, _sort),
-        page: page,
-        limit: pageSize,
-      );
+      final p = await _read(page, size);
       if (!mounted || gen != _gen) return;
       // An LR added on the server meanwhile moves rows onto the next page, so
       // some of them may be here already.
@@ -218,7 +308,7 @@ class LrPagesNotifier extends StateNotifier<LrPages> {
             if (!have.contains(lr.id)) lr,
         ],
         total: p.total,
-        hasMore: p.rows.isNotEmpty && (_nextPage - 1) * pageSize < p.total,
+        hasMore: p.rows.isNotEmpty && (_nextPage - 1) * size < p.total,
         error: state.error,
       );
     } catch (e) {
@@ -246,14 +336,16 @@ class LrPagesNotifier extends StateNotifier<LrPages> {
       return;
     }
     if (at < 0) return;
-    if (lr != null && lrMatchesFilter(lr, _filter)) {
+    if (lr != null &&
+        lrMatchesFilter(lr, _filter) &&
+        (_matches?.call(lr) ?? true)) {
       _replaceRows([...state.rows]..[at] = lr, state.total);
       return;
     }
     // Deleted, or changed so it no longer matches: every later row moves up
     // one, so the page after the loaded rows is read again from there.
     final rows = [...state.rows]..removeAt(at);
-    final next = rows.length ~/ pageSize + 1;
+    final next = rows.length ~/ size + 1;
     if (next < _nextPage) _nextPage = next;
     _replaceRows(rows, state.total > 0 ? state.total - 1 : 0);
   }
@@ -308,6 +400,47 @@ final lrPagesProvider = StateNotifierProvider<LrPagesNotifier, LrPages>((ref) {
   ref.listen(lrSortProvider, (_, s) => notifier.setSort(s));
   return notifier;
 });
+
+/// One column of the Warehouse screen: the LRs in [status], newest first.
+final warehousePagesProvider =
+    StateNotifierProvider.family<LrPagesNotifier, LrPages, LrStatus>((
+      ref,
+      status,
+    ) {
+      ref.watch(currentUserProvider.select((u) => u?.id));
+      return LrPagesNotifier(
+        ref.watch(lrRepositoryProvider),
+        LrFilter(status: status),
+        null,
+        changes: ref.watch(lrChangesProvider).stream,
+        size: 25,
+      );
+    });
+
+/// The sums of the Reports screen and of Accounts & Billing. Read again after
+/// any write.
+final lrFiguresProvider = FutureProvider.autoDispose<LrFigures>((ref) {
+  ref.watch(currentUserProvider.select((u) => u?.id));
+  invalidateOnLrChange(ref);
+  return ref.watch(lrRepositoryProvider).figures();
+});
+final paymentsSummaryProvider = FutureProvider.autoDispose<PaymentsSummary>((
+  ref,
+) {
+  ref.watch(currentUserProvider.select((u) => u?.id));
+  invalidateOnLrChange(ref);
+  return ref.watch(lrRepositoryProvider).paymentsSummary();
+});
+
+/// The newest LRs with a special vehicle, and how many there are.
+final specialLrsProvider =
+    FutureProvider.autoDispose<({List<LorryReceipt> rows, int total})>((ref) {
+      ref.watch(currentUserProvider.select((u) => u?.id));
+      invalidateOnLrChange(ref);
+      return ref
+          .watch(lrRepositoryProvider)
+          .page(query: const {'special': 'true'}, page: 1, limit: 10);
+    });
 
 /// Regions the user has LRs in, for the list's region filter.
 final lrRegionsProvider =

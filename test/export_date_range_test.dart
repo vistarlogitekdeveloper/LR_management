@@ -1,51 +1,88 @@
-// Verifies the Reports "Download Excel" date-range filter keeps both ends
-// inclusive (whole days) and that a null range exports every LR.
+// The Reports "Download Excel" date range: both ends are whole days and belong
+// to it, and no range means every LR. The server picks the rows (that both days
+// are in is tested there, lr.integration.test.js); the app has to ask for the
+// right days.
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:lr_management/features/reports/screens/reports_screen.dart';
+import 'package:lr_management/core/network/api_client.dart';
+import 'package:lr_management/core/network/token_storage.dart';
+import 'package:lr_management/features/lr/data/lr_repository.dart';
+import 'package:lr_management/features/lr/providers/lr_providers.dart';
+import 'package:lr_management/features/reports/providers/reports_providers.dart';
 import 'package:lr_management/shared/models/lr_models.dart';
 
-LorryReceipt _lr(String number, String date) =>
-    LorryReceipt.fromJson({'id': number, 'number': number, 'lr_date': date});
+class _MemTokens implements TokenStorage {
+  @override
+  Future<void> clear() async {}
+  @override
+  Future<String?> readAccess() async => 'test';
+  @override
+  Future<String?> readRefresh() async => 'test';
+  @override
+  Future<void> write({required String access, required String refresh}) async {}
+}
+
+class _Repo extends LrRepository {
+  _Repo() : super(ApiClient(_MemTokens()), const {});
+  final exported = <Map<String, dynamic>>[];
+  final counted = <Map<String, dynamic>>[];
+
+  @override
+  Future<List<LorryReceipt>> list({
+    LrFilterParams filter = const LrFilterParams(),
+    void Function(List<LorryReceipt> page)? onPage,
+  }) async {
+    exported.add(filter.toQuery());
+    return const [];
+  }
+
+  @override
+  Future<({List<LorryReceipt> rows, int total})> page({
+    Map<String, dynamic> query = const {},
+    required int page,
+    int limit = 50,
+  }) async {
+    counted.add(query);
+    return (rows: const <LorryReceipt>[], total: query.isEmpty ? 90 : 3);
+  }
+}
 
 void main() {
-  final lrs = [
-    _lr('A', '2026-06-30'),
-    _lr('B', '2026-07-01'),
-    _lr('C', '2026-07-15'),
-    _lr('D', '2026-07-31'),
-    _lr('E', '2026-08-01'),
-  ];
+  late _Repo repo;
+  late ProviderContainer container;
+  setUp(() {
+    repo = _Repo();
+    container = ProviderContainer(
+      overrides: [lrRepositoryProvider.overrideWithValue(repo)],
+    );
+  });
+  tearDown(() => container.dispose());
 
-  test('a null range exports every LR', () {
-    expect(lrsInExportRange(lrs, null).length, lrs.length);
+  // The end carries a time: its whole day still belongs to the range.
+  final july = DateTimeRange(
+    start: DateTime(2026, 7, 1),
+    end: DateTime(2026, 7, 31, 9, 30),
+  );
+  const days = {'from_date': '2026-07-01', 'to_date': '2026-07-31'};
+
+  test('no range exports and counts every LR', () async {
+    await container.read(lrsForExportProvider)(null);
+    expect(repo.exported.single, isEmpty);
+    expect(await container.read(exportCountProvider(null).future), (
+      inRange: 90,
+      all: 90,
+    ));
   });
 
-  test('both ends of the range are inclusive', () {
-    final rows = lrsInExportRange(
-      lrs,
-      DateTimeRange(start: DateTime(2026, 7, 1), end: DateTime(2026, 7, 31)),
-    );
-    expect(rows.map((l) => l.number), ['B', 'C', 'D']);
-  });
-
-  test('the end day is included whatever time the LR carries', () {
-    final rows = lrsInExportRange(
-      [_lr('X', '2026-07-31T23:45:00')],
-      DateTimeRange(
-        start: DateTime(2026, 7, 1),
-        end: DateTime(2026, 7, 31, 9, 30),
-      ),
-    );
-    expect(rows.length, 1);
-  });
-
-  test('a range with no LRs comes back empty', () {
-    final rows = lrsInExportRange(
-      lrs,
-      DateTimeRange(start: DateTime(2026, 9, 1), end: DateTime(2026, 9, 30)),
-    );
-    expect(rows, isEmpty);
+  test('a range asks for its first and its last day, both whole', () async {
+    await container.read(lrsForExportProvider)(july);
+    expect(repo.exported.single, days);
+    expect(await container.read(exportCountProvider(july).future), (
+      inRange: 3,
+      all: 90,
+    ));
+    expect(repo.counted, containsAll([days, isEmpty]));
   });
 }

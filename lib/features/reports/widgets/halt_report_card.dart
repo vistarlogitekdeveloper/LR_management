@@ -10,7 +10,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/pills.dart';
 import '../../../shared/widgets/searchable_field.dart';
 import '../../../shared/widgets/section_title.dart';
-import '../../lr/utils/manual_lr_number.dart';
+import '../../lr/providers/lr_pages_provider.dart';
 import '../providers/reports_providers.dart';
 import '../services/export_service.dart';
 import '../../../core/theme/app_type.dart';
@@ -19,8 +19,7 @@ import '../../../core/theme/app_type.dart';
 /// download (GET /reports/halts.xlsx — every recorded halt, filterable by
 /// period, region and special vehicles only). 30 Oct 2026, migration 254.
 class HaltReportCard extends ConsumerStatefulWidget {
-  final List<LorryReceipt> lrs;
-  const HaltReportCard({super.key, required this.lrs});
+  const HaltReportCard({super.key});
 
   @override
   ConsumerState<HaltReportCard> createState() => _HaltReportCardState();
@@ -64,13 +63,13 @@ class _HaltReportCardState extends ConsumerState<HaltReportCard> {
 
   @override
   Widget build(BuildContext context) {
-    final regions = <String, String>{};
-    for (final l in widget.lrs) {
-      final rid = l.regionId;
-      final code = regionCodeFromLrNumber(l.number);
-      if (rid != null && rid.isNotEmpty && code != null) regions[rid] = code;
-    }
-    final special = widget.lrs.where((l) => l.isSpecialVehicle).toList();
+    final regions = {
+      for (final r
+          in ref.watch(lrRegionsProvider).valueOrNull ??
+              const <({String id, String name})>[])
+        r.id: r.name,
+    };
+    final special = ref.watch(specialLrsProvider).valueOrNull;
     return AppCard(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -153,7 +152,9 @@ class _HaltReportCardState extends ConsumerState<HaltReportCard> {
               const SpecialVehiclePill(compact: true),
               const SizedBox(width: 8),
               Text(
-                '${special.length} special vehicle LR${special.length == 1 ? '' : 's'}',
+                special == null
+                    ? 'Special vehicles'
+                    : '${special.total} special vehicle LR${special.total == 1 ? '' : 's'}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: AppType.small,
@@ -161,9 +162,9 @@ class _HaltReportCardState extends ConsumerState<HaltReportCard> {
               ),
             ],
           ),
-          if (special.isNotEmpty) ...[
+          if (special != null && special.rows.isNotEmpty) ...[
             const SizedBox(height: 8),
-            for (final l in special.take(10))
+            for (final l in special.rows)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
@@ -175,11 +176,11 @@ class _HaltReportCardState extends ConsumerState<HaltReportCard> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-            if (special.length > 10)
+            if (special.total > special.rows.length)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  '…and ${special.length - 10} more — filter the LR list by '
+                  '…and ${special.total - special.rows.length} more — filter the LR list by '
                   '"Special vehicles" to see them all.',
                   style: const TextStyle(
                     fontSize: AppType.small,
