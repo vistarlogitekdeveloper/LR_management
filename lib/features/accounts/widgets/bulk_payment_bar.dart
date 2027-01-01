@@ -13,6 +13,7 @@ import '../../lr/providers/lr_providers.dart';
 import '../../reports/providers/reports_providers.dart';
 import '../../reports/services/export_service.dart';
 import '../data/bulk_payment.dart';
+import '../providers/accounts_providers.dart';
 import '../../../core/theme/app_type.dart';
 import '../../../core/theme/glass.dart';
 
@@ -20,7 +21,16 @@ import '../../../core/theme/glass.dart';
 /// at once (bulk_payment.dart). Only the LRs in the current view count, so a
 /// filter change never pays something the user can no longer see.
 class BulkPaymentBar extends ConsumerWidget {
+  /// The LRs of the view that are loaded.
   final List<LorryReceipt> items;
+
+  /// How many LRs the view has in all. More than [items]: "select all" gets
+  /// the others first, with [loadAll], and ticks nothing if that fails.
+  final int total;
+  final Future<List<LorryReceipt>?> Function()? loadAll;
+
+  /// The view is being read: its rows may be those of the filter before.
+  final bool busy;
 
   /// The user may see transporter amounts (VIEW_TRANSPORTER_RATE).
   final bool showAmounts;
@@ -28,13 +38,19 @@ class BulkPaymentBar extends ConsumerWidget {
     super.key,
     required this.items,
     required this.showAmounts,
-  });
+    int? total,
+    this.loadAll,
+    this.busy = false,
+  }) : total = total ?? items.length;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ticked = ref.watch(accountsSelectionProvider);
     final selected = items.where((l) => ticked.contains(l.id)).toList();
-    final all = items.isNotEmpty && selected.length == items.length;
+    final all =
+        items.isNotEmpty &&
+        selected.length == items.length &&
+        items.length >= total;
     int count(BulkPayAction a) =>
         selected.where((l) => bulkEligible(l, a)).length;
     final advance = count(BulkPayAction.advance);
@@ -72,12 +88,16 @@ class BulkPaymentBar extends ConsumerWidget {
                 tristate: true,
                 value: all ? true : (selected.isEmpty ? false : null),
                 activeColor: AppColors.plum,
-                onChanged: (_) => setTicked(
-                  all ? <String>{} : {...ticked, for (final l in items) l.id},
-                ),
+                onChanged: busy
+                    ? null
+                    : (_) => all
+                          ? setTicked(<String>{})
+                          : _selectAll(context, ref),
               ),
               Text(
-                selected.isEmpty
+                busy
+                    ? 'Loading…'
+                    : selected.isEmpty
                     ? 'Select LRs to pay several at once'
                     : '${selected.length} selected',
                 style: TextStyle(
@@ -94,7 +114,7 @@ class BulkPaymentBar extends ConsumerWidget {
               kind: BtnKind.soft,
               icon: Icons.savings_outlined,
               small: true,
-              onPressed: advance == 0
+              onPressed: busy || advance == 0
                   ? null
                   : () => _run(context, ref, selected, BulkPayAction.advance),
             ),
@@ -104,7 +124,7 @@ class BulkPaymentBar extends ConsumerWidget {
               kind: BtnKind.primary,
               icon: Icons.check_circle_outline,
               small: true,
-              onPressed: complete == 0
+              onPressed: busy || complete == 0
                   ? null
                   : () => _run(context, ref, selected, BulkPayAction.complete),
             ),
@@ -125,6 +145,23 @@ class BulkPaymentBar extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// Ticks every LR of the view, also those not scrolled to yet.
+  Future<void> _selectAll(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ticks = ref.read(accountsSelectionProvider.notifier);
+    final rows = items.length >= total ? items : await loadAll?.call();
+    if (rows == null) {
+      messenger.showSnackBar(
+        errorSnackBar(
+          'Not all $total LRs could be loaded, so none was selected. '
+          'Please try again.',
+        ),
+      );
+      return;
+    }
+    ticks.state = {...ticks.state, for (final l in rows) l.id};
   }
 
   /// Downloads the ticked LRs as the customer billing sheet (one block per
@@ -279,7 +316,7 @@ class BulkPaymentBar extends ConsumerWidget {
       selected: todo,
       action: action,
       fresh: (lr) {
-        for (final l in container.read(lrListProvider)) {
+        for (final l in container.read(accountsPagesProvider).rows) {
           if (l.id == lr.id) return l;
         }
         return lr;

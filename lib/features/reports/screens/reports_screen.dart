@@ -9,21 +9,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../shared/models/lr_models.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/searchable_field.dart';
 import '../../../shared/widgets/section_title.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../accounts/providers/accounts_providers.dart';
+import '../../lr/data/lr_figures.dart';
 import '../../lr/providers/lr_pages_provider.dart';
-import '../../lr/providers/lr_providers.dart';
-import '../../lr/widgets/whole_lr_list.dart';
-import '../../lr/utils/manual_lr_number.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../data/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../services/export_service.dart';
 import '../widgets/halt_report_card.dart';
+import '../widgets/lr_figures_view.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
 import '../../../core/theme/app_type.dart';
@@ -100,6 +99,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
   // Date range chosen in the "Download Excel" dialog; null = all dates. Kept so
   // the picker reopens on the last range the user exported.
   DateTimeRange? _exportRange;
+  bool _exporting = false;
 
   @override
   void initState() {
@@ -129,10 +129,6 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
 
   @override
   Widget build(BuildContext context) {
-    // An app-built export needs every LR; the server builds its own.
-    final load = ref.watch(lrListLoadProvider);
-    final canExport = _canMisXlsx || load == LrListLoad.complete;
-
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Column(
@@ -147,64 +143,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
                 label: 'Download Excel',
                 icon: Icons.file_download_outlined,
                 kind: BtnKind.soft,
-                loading: !canExport && load == LrListLoad.loading,
-                onPressed: !canExport
-                    ? null
-                    : () async {
-                        final messenger = ScaffoldMessenger.of(context);
-                        final lrs = ref.read(lrListProvider);
-                        // Ask for an optional date range first — the sheet then holds
-                        // only the LRs dispatched inside it (null = every LR).
-                        final choice = await showAppDialog<_ExportRangeChoice>(
-                          context: context,
-                          builder: (_) => _ExportRangeDialog(
-                            lrs: lrs,
-                            initialRange: _exportRange,
-                            serverSide: _canMisXlsx,
-                          ),
-                        );
-                        // null = cancelled; the mount check covers a pop mid-dialog.
-                        if (choice == null || !mounted) return;
-                        setState(() => _exportRange = choice.range);
-                        if (_canMisXlsx) {
-                          await _downloadServerMis(messenger, choice.range);
-                          return;
-                        }
-                        final rows = lrsInExportRange(lrs, choice.range);
-                        if (rows.isEmpty) {
-                          if (!context.mounted) return;
-                          messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'No LRs in the selected date range',
-                              ),
-                            ),
-                          );
-                          return;
-                        }
-                        await ExportService.exportLrsExcel(
-                          rows,
-                          canViewTransporterRate: _showFreight,
-                          canViewVistarMargin: _showMargin,
-                          canViewCustomerRate: _showCustomerRate,
-                          filenameSuffix: choice.range == null
-                              ? null
-                              : '${_fileStamp(choice.range!.start)}-'
-                                    '${_fileStamp(choice.range!.end)}',
-                        );
-                        if (!context.mounted) return;
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              choice.range == null
-                                  ? '${rows.length} LRs exported as Excel'
-                                  : '${rows.length} LRs exported for '
-                                        '${formatDate(choice.range!.start)} – '
-                                        '${formatDate(choice.range!.end)}',
-                            ),
-                          ),
-                        );
-                      },
+                loading: _exporting,
+                onPressed: _exporting ? null : _downloadExcel,
               ),
             ],
           ),
@@ -227,13 +167,13 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
             ),
           ),
           Expanded(
-            child: WholeLrList(
-              builder: (context, lrs) => TabBarView(
+            child: LrFiguresView(
+              builder: (context, figures) => TabBarView(
                 controller: _tab,
                 children: [
-                  _DailyTab(lrs: lrs),
-                  _MonthlyTab(lrs: lrs, showFreight: _showFreight),
-                  if (_canAmounts) _AccountsTab(lrs: lrs),
+                  _DailyTab(figures: figures),
+                  _MonthlyTab(figures: figures, showFreight: _showFreight),
+                  if (_canAmounts) _AccountsTab(figures: figures),
                 ],
               ),
             ),
@@ -241,6 +181,75 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
         ],
       ),
     );
+  }
+
+  /// "Download Excel": asks for an optional date range first — the sheet then
+  /// holds only the LRs dispatched inside it (null = every LR).
+  Future<void> _downloadExcel() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final choice = await showAppDialog<_ExportRangeChoice>(
+      context: context,
+      builder: (_) => _ExportRangeDialog(
+        initialRange: _exportRange,
+        serverSide: _canMisXlsx,
+      ),
+    );
+    // null = cancelled; the mount check covers a pop mid-dialog.
+    if (choice == null || !mounted) return;
+    setState(() {
+      _exportRange = choice.range;
+      _exporting = true;
+    });
+    try {
+      if (_canMisXlsx) {
+        await _downloadServerMis(messenger, choice.range);
+      } else {
+        await _exportInApp(messenger, choice.range);
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  /// The sheet the app builds itself, for users the server's MIS is not for.
+  /// This and the Tally file are the only things that still need every LR, and
+  /// they fetch them when they are asked for.
+  Future<void> _exportInApp(
+    ScaffoldMessengerState messenger,
+    DateTimeRange? range,
+  ) async {
+    try {
+      final rows = await ref.read(lrsForExportProvider)(range);
+      if (rows.isEmpty) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('No LRs in the selected date range')),
+        );
+        return;
+      }
+      await ExportService.exportLrsExcel(
+        rows,
+        canViewTransporterRate: _showFreight,
+        canViewVistarMargin: _showMargin,
+        canViewCustomerRate: _showCustomerRate,
+        filenameSuffix: range == null
+            ? null
+            : '${_fileStamp(range.start)}-${_fileStamp(range.end)}',
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            range == null
+                ? '${rows.length} LRs exported as Excel'
+                : '${rows.length} LRs exported for ${formatDate(range.start)} '
+                      '– ${formatDate(range.end)}',
+          ),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        errorSnackBar('Could not export: ${friendlyErrorMessage(e)}'),
+      );
+    }
   }
 
   /// Pulls the server-built MIS workbook for [range] — byte-identical to the
@@ -283,27 +292,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
 }
 
 class _DailyTab extends StatelessWidget {
-  final List<LorryReceipt> lrs;
-  const _DailyTab({required this.lrs});
+  final LrFigures figures;
+  const _DailyTab({required this.figures});
 
   @override
   Widget build(BuildContext context) {
-    final today = DateTime.now();
-    final todays = lrs
-        .where(
-          (lr) =>
-              lr.date.year == today.year &&
-              lr.date.month == today.month &&
-              lr.date.day == today.day,
-        )
-        .toList();
-    final routeWise = <String, int>{};
-    final vehicleWise = <String, int>{};
-    for (final lr in lrs) {
-      routeWise[lr.route] = (routeWise[lr.route] ?? 0) + 1;
-      vehicleWise[lr.vehicle.number] =
-          (vehicleWise[lr.vehicle.number] ?? 0) + 1;
-    }
     final mobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final pad = AppSpacing.page(context);
     final gap = mobile ? 8.0 : 24.0;
@@ -314,30 +307,25 @@ class _DailyTab extends StatelessWidget {
         children: [
           _StatRow(
             items: [
-              ('LRs Today', '${todays.length}'),
-              ('Total LRs', '${lrs.length}'),
-              (
-                'In Transit',
-                '${lrs.where((l) => l.status == LrStatus.inTransit).length}',
-              ),
+              ('LRs Today', '${figures.lrsToday}'),
+              ('Total LRs', '${figures.lrs}'),
+              ('In Transit', '${figures.inTransit}'),
             ],
           ),
           SizedBox(height: gap),
           _BreakdownCard(
             title: 'Route-wise dispatch',
             icon: Icons.alt_route_outlined,
-            items: routeWise.entries.map((e) => (e.key, '${e.value}')).toList(),
+            items: [for (final r in figures.routes) (r.name, '${r.lrs}')],
           ),
           SizedBox(height: mobile ? 8 : 16),
           _BreakdownCard(
             title: 'Vehicle-wise dispatch',
             icon: Icons.local_shipping_outlined,
-            items: vehicleWise.entries
-                .map((e) => (e.key, '${e.value}'))
-                .toList(),
+            items: [for (final v in figures.vehicles) (v.name, '${v.lrs}')],
           ),
           SizedBox(height: mobile ? 8 : 16),
-          HaltReportCard(lrs: lrs),
+          const HaltReportCard(),
         ],
       ),
     );
@@ -345,26 +333,14 @@ class _DailyTab extends StatelessWidget {
 }
 
 class _MonthlyTab extends StatelessWidget {
-  final List<LorryReceipt> lrs;
+  final LrFigures figures;
   // Already AND-ed with canViewAmounts by the parent — true only when the user
   // may see amounts AND holds VIEW_TRANSPORTER_RATE.
   final bool showFreight;
-  const _MonthlyTab({required this.lrs, required this.showFreight});
+  const _MonthlyTab({required this.figures, required this.showFreight});
 
   @override
   Widget build(BuildContext context) {
-    final customerCount = <String, int>{};
-    final customerFreight = <String, double>{};
-    final vehicleUtilization = <String, int>{};
-    for (final lr in lrs) {
-      customerCount[lr.consignor.name] =
-          (customerCount[lr.consignor.name] ?? 0) + 1;
-      customerFreight[lr.consignor.name] =
-          (customerFreight[lr.consignor.name] ?? 0) + lr.freight.total;
-      vehicleUtilization[lr.vehicle.number] =
-          (vehicleUtilization[lr.vehicle.number] ?? 0) + 1;
-    }
-    final totalFreight = lrs.fold<double>(0, (s, l) => s + l.freight.total);
     final mobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final pad = AppSpacing.page(context);
     final gap = mobile ? 8.0 : 24.0;
@@ -376,18 +352,17 @@ class _MonthlyTab extends StatelessWidget {
         children: [
           _StatRow(
             items: [
-              if (showFreight) ('Total Freight', inr(totalFreight)),
-              ('Customers Active', '${customerCount.length}'),
-              ('Vehicles Used', '${vehicleUtilization.length}'),
+              if (showFreight)
+                ('Total Freight', inr(figures.totalFreight ?? 0)),
+              ('Customers Active', '${figures.consignors.length}'),
+              ('Vehicles Used', '${figures.vehicles.length}'),
             ],
           ),
           SizedBox(height: gap),
           _BreakdownCard(
             title: 'Customer-wise LR count',
             icon: Icons.people_outline,
-            items: customerCount.entries
-                .map((e) => (e.key, '${e.value}'))
-                .toList(),
+            items: [for (final c in figures.consignors) (c.name, '${c.lrs}')],
           ),
           // Customer freight summary is transporter-side amount data — hidden
           // from operators and anyone lacking VIEW_TRANSPORTER_RATE.
@@ -402,14 +377,14 @@ class _MonthlyTab extends StatelessWidget {
                     icon: Icons.workspace_premium_outlined,
                     title: 'Customer freight summary',
                   ),
-                  for (final entry in customerFreight.entries)
+                  for (final customer in figures.consignors)
                     Padding(
                       padding: EdgeInsets.symmetric(vertical: mobile ? 4 : 8),
                       child: Row(
                         children: [
                           Expanded(
                             child: Text(
-                              entry.key,
+                              customer.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -420,7 +395,7 @@ class _MonthlyTab extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            inr(entry.value),
+                            inr(customer.freight ?? 0),
                             style: const TextStyle(
                               color: AppColors.plum,
                               fontWeight: FontWeight.w800,
@@ -437,9 +412,9 @@ class _MonthlyTab extends StatelessWidget {
           _BreakdownCard(
             title: 'Vehicle utilization',
             icon: Icons.local_shipping_outlined,
-            items: vehicleUtilization.entries
-                .map((e) => (e.key, '${e.value} trips'))
-                .toList(),
+            items: [
+              for (final v in figures.vehicles) (v.name, '${v.lrs} trips'),
+            ],
           ),
         ],
       ),
@@ -447,17 +422,53 @@ class _MonthlyTab extends StatelessWidget {
   }
 }
 
+/// Writes the Tally file, for which it gets every LR first.
+class _TallyButton extends ConsumerStatefulWidget {
+  const _TallyButton();
+
+  @override
+  ConsumerState<_TallyButton> createState() => _TallyButtonState();
+}
+
+class _TallyButtonState extends ConsumerState<_TallyButton> {
+  bool _busy = false;
+
+  Future<void> _export() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await ExportService.exportTally(
+        await ref.read(lrsForExportProvider)(null),
+      );
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Tally-format file generated')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        errorSnackBar('Could not export: ${friendlyErrorMessage(e)}'),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AppButton(
+    label: 'Tally export',
+    icon: Icons.file_download_outlined,
+    kind: BtnKind.soft,
+    small: true,
+    loading: _busy,
+    onPressed: _busy ? null : _export,
+  );
+}
+
 class _AccountsTab extends ConsumerWidget {
-  final List<LorryReceipt> lrs;
-  const _AccountsTab({required this.lrs});
+  final LrFigures figures;
+  const _AccountsTab({required this.figures});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final totalAdvance = lrs.fold<double>(0, (s, l) => s + l.freight.advance);
-    final totalPending = lrs
-        .where((l) => l.freight.balance > 0)
-        .fold<double>(0, (s, l) => s + l.freight.balance);
-    final margin = lrs.fold<double>(0, (s, l) => s + l.freight.vistarMargin);
     final mobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final pad = AppSpacing.page(context);
     final gap = mobile ? 8.0 : 24.0;
@@ -482,21 +493,14 @@ class _AccountsTab extends ConsumerWidget {
     final plRange = ref.watch(_plRangeProvider);
     final plNowYear = DateTime.now().year;
     final plYears = [for (var y = plNowYear + 1; y >= plNowYear - 3; y--) y];
-    // Derive the MIS filter options from the visible LRs. Region label = the
-    // short code embedded in the LR number ({prefix}/{REGION}/{FY}/{seq});
-    // creator label = the creator name (populated once /lrs returns it).
-    final misRegions = <String, String>{}; // region_id -> short code
-    final misCreators = <String, String>{}; // entered_by -> name
-    for (final l in lrs) {
-      final rid = l.regionId;
-      if (rid != null && rid.isNotEmpty) {
-        final code = regionCodeFromLrNumber(l.number);
-        if (code != null) misRegions[rid] = code;
-      }
-      if (l.enteredBy.isNotEmpty && l.enteredByName.isNotEmpty) {
-        misCreators[l.enteredBy] = l.enteredByName;
-      }
-    }
+    // The MIS filter options: the regions and the people the LRs are from.
+    final misRegions = {
+      for (final r
+          in ref.watch(lrRegionsProvider).valueOrNull ??
+              const <({String id, String name})>[])
+        r.id: r.name,
+    };
+    final misCreators = {for (final c in figures.creators) c.id: c.name};
     return SingleChildScrollView(
       padding: EdgeInsets.all(pad),
       child: Column(
@@ -504,9 +508,10 @@ class _AccountsTab extends ConsumerWidget {
         children: [
           _StatRow(
             items: [
-              if (canT) ('Advance Received', inr(totalAdvance)),
-              if (canT) ('Pending Freight', inr(totalPending)),
-              if (canMargin) ('Margin (MTD)', inr(margin)),
+              if (canT) ('Advance Received', inr(figures.advanceReceived ?? 0)),
+              if (canT) ('Pending Freight', inr(figures.pendingFreight ?? 0)),
+              // Over all time, like the two beside it; it used to say MTD.
+              if (canMargin) ('Margin (total)', inr(figures.vistarMargin ?? 0)),
             ],
           ),
           // The Tally ledger export is built client-side from freight amounts,
@@ -534,21 +539,7 @@ class _AccountsTab extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: 16),
-                      AppButton(
-                        label: 'Tally export',
-                        icon: Icons.file_download_outlined,
-                        kind: BtnKind.soft,
-                        small: true,
-                        onPressed: () async {
-                          await ExportService.exportTally(lrs);
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Tally-format file generated'),
-                            ),
-                          );
-                        },
-                      ),
+                      const _TallyButton(),
                     ],
                   ),
                 ],
@@ -1039,7 +1030,11 @@ class _AccountsTab extends ConsumerWidget {
     }
     ref.invalidate(recentLrsProvider);
     ref.invalidate(dashboardSummaryProvider);
-    await ref.read(lrListProvider.notifier).refresh(force: true);
+    if (ref.exists(accountsPagesProvider)) {
+      unawaited(ref.read(accountsPagesProvider.notifier).refresh(force: true));
+    }
+    ref.invalidate(lrFiguresProvider);
+    ref.invalidate(paymentsSummaryProvider);
     if (!context.mounted) return;
     await showAppDialog<void>(
       context: context,
@@ -1371,24 +1366,6 @@ class _BreakdownCard extends StatelessWidget {
   }
 }
 
-/// LRs whose dispatch date falls inside [range] (both ends inclusive, whole
-/// days). A null range means "no filter" — every LR is exported.
-List<LorryReceipt> lrsInExportRange(
-  List<LorryReceipt> lrs,
-  DateTimeRange? range,
-) {
-  if (range == null) return lrs;
-  final from = DateTime(range.start.year, range.start.month, range.start.day);
-  final to = DateTime(
-    range.end.year,
-    range.end.month,
-    range.end.day,
-  ).add(const Duration(days: 1));
-  return lrs
-      .where((lr) => !lr.date.isBefore(from) && lr.date.isBefore(to))
-      .toList();
-}
-
 String _fileStamp(DateTime d) =>
     '${d.year}${d.month.toString().padLeft(2, '0')}'
     '${d.day.toString().padLeft(2, '0')}';
@@ -1401,29 +1378,20 @@ class _ExportRangeChoice {
 }
 
 /// Date-range chooser shown before the Reports "Download Excel" export.
-class _ExportRangeDialog extends StatefulWidget {
-  final List<LorryReceipt> lrs;
+class _ExportRangeDialog extends ConsumerStatefulWidget {
   final DateTimeRange? initialRange;
 
-  /// True when the caller will fetch the sheet from the server rather than
-  /// building it from [lrs]. The loaded list is only a client-side slice — the
-  /// page walk stops at a cap, a failed page is swallowed, and operators are
-  /// filtered to their own LRs — so its count neither predicts nor limits what
-  /// the server will return. Counting rows and disabling Download on zero would
-  /// then refuse an export the server would happily produce.
+  /// True when the server builds the sheet (the MIS). It decides its own rows,
+  /// so nothing is counted beforehand and Download is never refused.
   final bool serverSide;
 
-  const _ExportRangeDialog({
-    required this.lrs,
-    this.initialRange,
-    this.serverSide = false,
-  });
+  const _ExportRangeDialog({this.initialRange, this.serverSide = false});
 
   @override
-  State<_ExportRangeDialog> createState() => _ExportRangeDialogState();
+  ConsumerState<_ExportRangeDialog> createState() => _ExportRangeDialogState();
 }
 
-class _ExportRangeDialogState extends State<_ExportRangeDialog> {
+class _ExportRangeDialogState extends ConsumerState<_ExportRangeDialog> {
   DateTimeRange? _range;
 
   @override
@@ -1447,7 +1415,10 @@ class _ExportRangeDialogState extends State<_ExportRangeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final count = lrsInExportRange(widget.lrs, _range).length;
+    final counts = widget.serverSide
+        ? null
+        : ref.watch(exportCountProvider(_range));
+    final count = counts?.valueOrNull;
     return AppDialog(
       title: const Text('Download Excel'),
       content: Column(
@@ -1483,11 +1454,13 @@ class _ExportRangeDialogState extends State<_ExportRangeDialog> {
           ),
           const SizedBox(height: 16),
           Text(
-            widget.serverSide
+            counts == null || counts.hasError
                 ? (_range == null
                       ? 'Every LR in the selected scope will be exported.'
                       : 'Every LR dispatched in this range will be exported.')
-                : '$count of ${widget.lrs.length} LRs will be exported.',
+                : count == null
+                ? 'Counting the LRs…'
+                : '${count.inRange} of ${count.all} LRs will be exported.',
             style: const TextStyle(
               color: AppColors.slate,
               fontSize: AppType.small,
@@ -1502,9 +1475,7 @@ class _ExportRangeDialogState extends State<_ExportRangeDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          // The local count only gates the client-side sheet, which really is
-          // built from this list. The server decides its own row set.
-          onPressed: (widget.serverSide || count > 0)
+          onPressed: count?.inRange != 0
               ? () => Navigator.pop(context, _ExportRangeChoice(_range))
               : null,
           child: const Text('Download'),

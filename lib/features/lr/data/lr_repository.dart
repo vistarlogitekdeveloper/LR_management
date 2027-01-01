@@ -7,6 +7,7 @@ import '../../../core/network/paginate.dart';
 import '../../../features/lookups/data/lookup_value.dart';
 import '../../../shared/models/lr_models.dart';
 import 'lr_number_check.dart';
+import 'lr_figures.dart';
 
 /// One e-way bill of an LR on create/update. They live in their own backend
 /// table, so the repository saves them as a second step after the LR write.
@@ -116,10 +117,12 @@ class LrRepository {
       queryParameters: {...query, 'page': page, 'limit': limit},
     );
     final body = res.data as Map;
-    final total = (body['meta'] as Map?)?['total'];
-    if (total is! num) {
-      // A server without paging ignores `page` and the filters: its rows would
-      // look like an answer and be wrong.
+    final meta = body['meta'] as Map?;
+    final total = meta?['total'];
+    if (total is! num || meta?['pay'] != query['pay']) {
+      // A server without paging ignores `page` and the filters, one from before
+      // January 2027 the payment filter: its rows would look like an answer and
+      // be wrong.
       throw ApiException(
         status: 501,
         code: 'LR_PAGING_UNSUPPORTED',
@@ -138,6 +141,15 @@ class LrRepository {
       total: total.toInt(),
     );
   }
+
+  /// The sums of the Reports screen, and of Accounts & Billing.
+  Future<LrFigures> figures() async =>
+      LrFigures.fromJson(await _object('/lrs/figures'));
+  Future<PaymentsSummary> paymentsSummary() async =>
+      PaymentsSummary.fromJson(await _object('/lrs/payments-summary'));
+
+  Future<Map<String, dynamic>> _object(String path) async =>
+      ((await _api.dio.get(path)).data['data'] as Map).cast<String, dynamic>();
 
   /// The regions the user has LRs in (GET /lrs/regions).
   Future<List<({String id, String name})>> regions() async {

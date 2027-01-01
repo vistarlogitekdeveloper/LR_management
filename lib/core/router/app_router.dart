@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/accounts/providers/accounts_providers.dart';
 import '../../features/accounts/screens/accounts_screen.dart';
 import '../../features/admin/screens/admin_screen.dart';
 import '../../features/admin/screens/audit_screen.dart';
@@ -42,7 +43,6 @@ import '../../features/admin/providers/vehicle_types_provider.dart';
 import '../../features/admin/providers/system_config_provider.dart';
 import '../../features/admin/providers/users_provider.dart';
 import '../../features/lr/providers/lr_pages_provider.dart';
-import '../../features/lr/providers/lr_providers.dart';
 import '../../features/reports/providers/reports_providers.dart';
 import '../../features/masters/providers/master_providers.dart';
 import '../../features/masters/providers/part_descriptions_provider.dart';
@@ -319,11 +319,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/warehouse',
                 pageBuilder: (context, state) => _noAnim(
                   state,
-                  RefreshGate(
-                    onEnter: (ref) =>
-                        ref.read(lrListProvider.notifier).refresh(),
-                    loadingFlag: lrListLoadingProvider,
-                    child: const WarehouseScreen(),
+                  const RefreshGate(
+                    onEnter: WarehouseScreen.refresh,
+                    child: WarehouseScreen(),
                   ),
                 ),
               ),
@@ -474,15 +472,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/reports',
-                pageBuilder: (context, state) => _noAnim(
-                  state,
-                  RefreshGate(
-                    onEnter: (ref) =>
-                        ref.read(lrListProvider.notifier).refresh(),
-                    loadingFlag: lrListLoadingProvider,
-                    child: const ReportsScreen(),
-                  ),
-                ),
+                pageBuilder: (context, state) =>
+                    _noAnim(state, const ReportsScreen()),
               ),
             ],
           ),
@@ -495,8 +486,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   state,
                   RefreshGate(
                     onEnter: (ref) =>
-                        ref.read(lrListProvider.notifier).refresh(),
-                    loadingFlag: lrListLoadingProvider,
+                        ref.read(accountsPagesProvider.notifier).refresh(),
                     child: const AccountsScreen(),
                   ),
                 ),

@@ -20,6 +20,7 @@ import '../../shell/widgets/app_topbar.dart';
 import '../providers/lr_pages_provider.dart';
 import '../providers/lr_providers.dart';
 import '../widgets/balance_request.dart';
+import '../widgets/lr_list_end.dart';
 import '../../../core/utils/debouncer.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/table_scroll.dart';
@@ -773,46 +774,8 @@ class _LrTableState extends State<_LrTable> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         table,
-        _ListEnd(pages: widget.pages, onMore: widget.onMore),
+        LrListEnd(pages: widget.pages, onMore: widget.onMore),
       ],
-    );
-  }
-}
-
-/// Under the last row: how much is loaded, and the next page's progress.
-class _ListEnd extends StatelessWidget {
-  final LrPages pages;
-  final void Function({bool retry}) onMore;
-  const _ListEnd({required this.pages, required this.onMore});
-
-  @override
-  Widget build(BuildContext context) {
-    if (!pages.hasMore) return const SizedBox.shrink();
-    // The next rows, where they will appear.
-    if (pages.loadingMore) return const ShimmerRows(rows: 3);
-    final failed = pages.moreError != null;
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 16,
-        children: [
-          Text(
-            failed
-                ? 'Could not load more LRs.'
-                : 'Showing ${pages.rows.length} of ${pages.total}',
-            style: TextStyle(
-              color: failed ? AppColors.danger : AppColors.slate,
-              fontSize: AppType.small,
-            ),
-          ),
-          TextButton(
-            onPressed: pages.loading ? null : () => onMore(retry: failed),
-            child: Text(failed ? 'Retry' : 'Load more'),
-          ),
-        ],
-      ),
     );
   }
 }

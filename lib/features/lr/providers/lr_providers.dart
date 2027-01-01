@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -107,16 +106,13 @@ void invalidateOnLrChange(Ref<Object?> ref) {
   });
 }
 
-/// How much of the full LR list is there. The rows arrive a page at a time, so
-/// anything that adds them up or exports them has to wait for [complete].
-enum LrListLoad { loading, complete, failed }
-
-/// EVERY LR the user may see, plus all LR writes.
+/// All LR writes, and EVERY LR the user may see once something asks for it.
 ///
-/// Loading it downloads thousands of rows, so nothing is fetched until a screen
-/// calls [refresh]. Only Accounts, Reports and Warehouse should. For anything
-/// else use lrPagesProvider, which asks the server for one page; writes work
-/// whether or not the full list is loaded.
+/// Loading them downloads thousands of rows (23 MB for 7,586 LRs), so nothing
+/// is fetched until [refresh] is called. No screen does since January 2027; only
+/// the trip history falls back on it with a server that has no history of its
+/// own. For a list use LrPagesNotifier, for a sum lrFiguresProvider. Writes work
+/// without the full list.
 class LrNotifier extends StateNotifier<List<LorryReceipt>> {
   LrNotifier(this._repo, this._user, {this.onChange, this.onRequested})
     : super(const []);
@@ -128,17 +124,6 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
 
   /// Told when the full list is asked for.
   final void Function()? onRequested;
-
-  /// Whether [state] holds every LR. Once it has, it stays [LrListLoad.complete]:
-  /// a later refresh that fails keeps the earlier, whole list.
-  ValueListenable<LrListLoad> get load => _load;
-  final _load = ValueNotifier(LrListLoad.loading);
-
-  @override
-  void dispose() {
-    _load.dispose();
-    super.dispose();
-  }
 
   void _saved(LorryReceipt lr) {
     if (mounted) {
@@ -217,7 +202,6 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
       _lastOk == null ? Future.value() : refresh(force: true);
 
   Future<void> _doRefresh() async {
-    if (_lastOk == null) _load.value = LrListLoad.loading;
     try {
       // Render progressively: each page repaints the list as it arrives, so the
       // first ~100 LRs show almost immediately instead of waiting for the whole
@@ -246,14 +230,12 @@ class LrNotifier extends StateNotifier<List<LorryReceipt>> {
         state = _scoped(all);
         _lastOk = DateTime.now();
         _lastError = null;
-        _load.value = LrListLoad.complete;
       }
     } catch (e) {
       // A transient backend/DB error shouldn't crash the UI; keep prior state.
       // Recorded on [lastError] so a caller with nothing cached to fall back on
       // can surface it instead of rendering a misleading empty state.
       _lastError = e;
-      if (mounted && _lastOk == null) _load.value = LrListLoad.failed;
     }
   }
 
@@ -441,19 +423,6 @@ final lrListProvider = StateNotifierProvider<LrNotifier, List<LorryReceipt>>((
   if (use.requested) notifier.refresh();
   return notifier;
 });
-
-/// Whether [lrListProvider] holds every LR.
-final lrListLoadProvider = Provider<LrListLoad>((ref) {
-  final load = ref.watch(lrListProvider.notifier).load;
-  load.addListener(ref.invalidateSelf);
-  ref.onDispose(() => load.removeListener(ref.invalidateSelf));
-  return load.value;
-});
-
-/// First-load flag for the full LR list: `true` until its first load settles
-/// (cleared by the route's RefreshGate), so a pending fetch does not look like
-/// an empty result.
-final lrListLoadingProvider = StateProvider<bool>((ref) => true);
 
 final lrFilterProvider = StateProvider<LrFilter>((ref) => const LrFilter());
 

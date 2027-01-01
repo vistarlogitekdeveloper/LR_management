@@ -13,225 +13,27 @@ import '../../../shared/models/lr_models.dart';
 import '../../../shared/models/transporter.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/load_error.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../../../shared/widgets/pills.dart';
 import '../../../shared/widgets/searchable_field.dart';
 import '../../../shared/widgets/section_title.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../lr/data/lr_figures.dart';
+import '../../lr/providers/lr_pages_provider.dart';
 import '../../lr/providers/lr_providers.dart';
-import '../../lr/utils/manual_lr_number.dart';
+import '../../lr/widgets/lr_list_end.dart';
 import '../../lr/widgets/balance_request.dart';
 import '../../masters/providers/master_providers.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../data/bulk_payment.dart';
+import '../providers/accounts_providers.dart';
 import '../widgets/bulk_payment_bar.dart';
 import '../../../core/utils/debouncer.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
 import '../../../core/theme/app_type.dart';
 import '../../../core/theme/glass.dart';
-
-enum _PayFilter {
-  all,
-  awaitingAdvance,
-  awaitingBalance,
-  balanceRequested,
-  paid,
-}
-
-extension on _PayFilter {
-  String get label => switch (this) {
-    _PayFilter.all => 'All',
-    _PayFilter.awaitingAdvance => 'Awaiting Advance',
-    _PayFilter.awaitingBalance => 'Awaiting Balance',
-    // The operator uploaded the POD and asked for the balance (a subset of
-    // Awaiting Balance, which still lists them too).
-    _PayFilter.balanceRequested => 'Balance Requested',
-    _PayFilter.paid => 'Paid',
-  };
-}
-
-final _accountsFilterProvider = StateProvider<_PayFilter>(
-  (ref) => _PayFilter.all,
-);
-
-// Free-text search over the LR payment list (LR no / party / vehicle / route).
-final _accountsSearchProvider = StateProvider<String>((ref) => '');
-
-// Optional date-range filter on the LR date. null = no date filter (a single
-// day is a range with the same start & end).
-final _accountsDateRangeProvider = StateProvider<DateTimeRange?>((ref) => null);
-
-// Region filter (region_id). null = all regions.
-final _accountsRegionProvider = StateProvider<String?>((ref) => null);
-
-// ── Memoised derived data ────────────────────────────────────────────────────
-// AccountsScreen stays alive offstage in the shell's IndexedStack, so its build
-// runs on every lrListProvider emission and every rebuild. Deriving the source
-// set, sort, region map, KPIs and filtered list inline meant that whole ~5-block
-// pipeline re-ran each time. Split into providers so each recomputes ONLY when
-// its own inputs change: typing in search re-runs the filter alone, and a plain
-// rebuild (e.g. a MediaQuery change) recomputes nothing.
-
-/// LRs an ops user explicitly "sent for payment" — the base set Accounts sees.
-final accountsSourceLrsProvider = Provider<List<LorryReceipt>>((ref) {
-  final sw = kAccPerfLog ? (Stopwatch()..start()) : null;
-  final lrs = ref
-      .watch(lrListProvider)
-      .where((lr) => lr.sentForPayment)
-      .toList();
-  if (kAccPerfLog) {
-    sw!.stop();
-    accLog(
-      '[ACC-BUILD] sentForPayment ${sw.elapsedMicroseconds / 1000}ms '
-      'n=${lrs.length}',
-    );
-  }
-  return lrs;
-});
-
-/// Source set sorted newest-first.
-final accountsSortedProvider = Provider<List<LorryReceipt>>((ref) {
-  final sw = kAccPerfLog ? (Stopwatch()..start()) : null;
-  final sorted = [...ref.watch(accountsSourceLrsProvider)]
-    ..sort((a, b) => b.date.compareTo(a.date));
-  if (kAccPerfLog) {
-    sw!.stop();
-    accLog(
-      '[ACC-BUILD] sort ${sw.elapsedMicroseconds / 1000}ms '
-      'n=${sorted.length}',
-    );
-  }
-  return sorted;
-});
-
-// The region code is the 2–6 letter segment after the first '/' in an LR
-// number. Built once, not per LR row.
-/// region_id -> short code (embedded in the LR number) for the region filter.
-final accountsRegionCodesProvider = Provider<Map<String, String>>((ref) {
-  final sw = kAccPerfLog ? (Stopwatch()..start()) : null;
-  final sorted = ref.watch(accountsSortedProvider);
-  final regionCodes = <String, String>{};
-  for (final lr in sorted) {
-    final rid = lr.regionId;
-    if (rid == null || rid.isEmpty) continue;
-    final code = regionCodeFromLrNumber(lr.number);
-    if (code != null) regionCodes[rid] = code;
-  }
-  if (kAccPerfLog) {
-    sw!.stop();
-    accLog(
-      '[ACC-BUILD] regionCodes ${sw.elapsedMicroseconds / 1000}ms '
-      'n=${regionCodes.length}',
-    );
-  }
-  return regionCodes;
-});
-
-/// The five KPI values, computed in a SINGLE pass over the source set.
-class AccountsKpis {
-  const AccountsKpis({
-    required this.totalAdvance,
-    required this.totalPending,
-    required this.countPending,
-    required this.countAdvancePaid,
-    required this.countFullyPaid,
-  });
-  final double totalAdvance;
-  final double totalPending;
-  final int countPending; // awaiting advance (nothing paid)
-  final int countAdvancePaid; // advance paid, balance against POD pending
-  final int countFullyPaid; // advance + balance both settled
-}
-
-final accountsKpisProvider = Provider<AccountsKpis>((ref) {
-  final sw = kAccPerfLog ? (Stopwatch()..start()) : null;
-  final lrs = ref.watch(accountsSourceLrsProvider);
-  var totalAdvance = 0.0;
-  var totalPending = 0.0;
-  var countPending = 0;
-  var countAdvancePaid = 0;
-  var countFullyPaid = 0;
-  for (final l in lrs) {
-    final advance = l.freight.advance;
-    final freight = l.freight.freight;
-    totalAdvance += advance;
-    final pend = freight - advance;
-    if (pend > 0) totalPending += pend;
-    if (freight <= 0) continue;
-    if (advance <= 0) {
-      countPending++;
-    } else if (pend > 0.01) {
-      countAdvancePaid++;
-    } else {
-      countFullyPaid++;
-    }
-  }
-  final kpis = AccountsKpis(
-    totalAdvance: totalAdvance,
-    totalPending: totalPending,
-    countPending: countPending,
-    countAdvancePaid: countAdvancePaid,
-    countFullyPaid: countFullyPaid,
-  );
-  if (kAccPerfLog) {
-    sw!.stop();
-    accLog('[ACC-BUILD] kpis ${sw.elapsedMicroseconds / 1000}ms');
-  }
-  return kpis;
-});
-
-/// Sorted set narrowed by the filter chip, search query, date range and region.
-final accountsFilteredProvider = Provider<List<LorryReceipt>>((ref) {
-  final sw = kAccPerfLog ? (Stopwatch()..start()) : null;
-  final sorted = ref.watch(accountsSortedProvider);
-  final filter = ref.watch(_accountsFilterProvider);
-  final query = ref.watch(_accountsSearchProvider).trim().toLowerCase();
-  final range = ref.watch(_accountsDateRangeProvider);
-  final region = ref.watch(_accountsRegionProvider);
-  final rangeStart = range == null ? null : DateUtils.dateOnly(range.start);
-  final rangeEnd = range == null ? null : DateUtils.dateOnly(range.end);
-
-  // Accounts pays the transporter, so payment state is tracked against the
-  // transporter freight (the LR's advance % up front, the rest against POD),
-  // not the customer total. `balance` here means transporter freight unpaid.
-  final filtered = sorted.where((lr) {
-    final freight = lr.freight.freight;
-    final balance = freight - lr.freight.advance;
-    final matchesPay = switch (filter) {
-      _PayFilter.all => true,
-      _PayFilter.awaitingAdvance => lr.freight.advance <= 0 && freight > 0,
-      _PayFilter.awaitingBalance => lr.freight.advance > 0 && balance > 0.01,
-      _PayFilter.balanceRequested => lr.isBalanceRequested,
-      _PayFilter.paid => freight > 0 && balance <= 0.01,
-    };
-    if (!matchesPay) return false;
-    if (region != null && lr.regionId != region) return false;
-    if (rangeStart != null) {
-      final d = DateUtils.dateOnly(lr.date);
-      if (d.isBefore(rangeStart) || d.isAfter(rangeEnd!)) return false;
-    }
-    if (query.isEmpty) return true;
-    final hay = [
-      lr.number,
-      lr.consignor.name,
-      lr.consignee.name,
-      lr.customerName,
-      lr.vehicle.number,
-      lr.route,
-      lr.transporter.name,
-    ].join(' ').toLowerCase();
-    return hay.contains(query);
-  }).toList();
-  if (kAccPerfLog) {
-    sw!.stop();
-    accLog(
-      '[ACC-BUILD] filter+search ${sw.elapsedMicroseconds / 1000}ms '
-      'n=${filtered.length}',
-    );
-  }
-  return filtered;
-});
 
 class AccountsScreen extends ConsumerStatefulWidget {
   const AccountsScreen({super.key});
@@ -244,8 +46,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
   // The first build after this screen mounts returns a shimmer shell
   // immediately and schedules the real (heavier) build for the next frame, so a
   // click always paints within one frame instead of leaving the previous screen
-  // frozen while the payment list computes. The prior `loading && lrs.isEmpty`
-  // skeleton never showed on a warm re-entry (loading false, list non-empty).
+  // frozen while the cards are built.
   bool _firstPaintDone = false;
   final _searchDebounce = Debouncer();
 
@@ -266,16 +67,16 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
 
     final swTotal = kAccPerfLog ? (Stopwatch()..start()) : null;
 
-    // All the heavy derivation now lives in memoised providers at the top of
-    // this file — each recomputes only when its own inputs change, so a plain
-    // rebuild here (e.g. a MediaQuery change) does zero list work.
-    final lrs = ref.watch(accountsSourceLrsProvider);
-    final loading = ref.watch(lrListLoadingProvider);
-    // A sum over part of the LRs looks like the real one.
-    final whole = ref.watch(lrListLoadProvider) == LrListLoad.complete;
-    final filter = ref.watch(_accountsFilterProvider);
-    final range = ref.watch(_accountsDateRangeProvider);
-    final region = ref.watch(_accountsRegionProvider);
+    // The server filters, sorts and adds up: this screen holds the cards scrolled
+    // to so far and the totals.
+    final pages = ref.watch(accountsPagesProvider);
+    final notifier = ref.watch(accountsPagesProvider.notifier);
+    final lrs = pages.rows;
+    final summaryState = ref.watch(paymentsSummaryProvider);
+    final summary = summaryState.valueOrNull;
+    final filter = ref.watch(accountsFilterProvider);
+    final range = ref.watch(accountsDateRangeProvider);
+    final region = ref.watch(accountsRegionProvider);
     // Role visibility flags hoisted to the parent — every _LrPaymentCard used
     // to `ref.watch(currentUserProvider)` three times of its own, so with a
     // few hundred sent-for-payment LRs a single frame was doing hundreds of
@@ -291,19 +92,22 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
       for (final t in ref.watch(transportersProvider)) t.id: t,
     };
 
-    final regionCodes = ref.watch(accountsRegionCodesProvider);
-    final regionIds = regionCodes.keys.toList()
-      ..sort((a, b) => regionCodes[a]!.compareTo(regionCodes[b]!));
+    final regions =
+        ref.watch(lrRegionsProvider).valueOrNull ??
+        const <({String id, String name})>[];
+    final regionNames = {for (final r in regions) r.id: r.name};
+    final regionIds = regionNames.keys.toList();
     final hasRegions = regionIds.isNotEmpty;
 
-    final filtered = ref.watch(accountsFilteredProvider);
-
-    final kpis = ref.watch(accountsKpisProvider);
-    final totalAdvance = kpis.totalAdvance;
-    final totalPending = kpis.totalPending;
-    final countPending = kpis.countPending;
-    final countAdvancePaid = kpis.countAdvancePaid;
-    final countFullyPaid = kpis.countFullyPaid;
+    // '…' until it is known, '–' for who may not see it or when it failed.
+    String figure<T>(
+      T? Function(PaymentsSummary s) of,
+      String Function(T) show,
+    ) {
+      if (summary == null) return summaryState.hasError ? '–' : '…';
+      final value = of(summary);
+      return value == null ? '–' : show(value);
+    }
 
     final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
 
@@ -326,6 +130,15 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (summaryState.hasError && !summaryState.isLoading)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: LoadErrorCard(
+                        what: 'the totals',
+                        error: summaryState.error!,
+                        onRetry: () => ref.invalidate(paymentsSummaryProvider),
+                      ),
+                    ),
                   LayoutBuilder(
                     builder: (context, c) {
                       final mobile = c.maxWidth < Breakpoints.phone;
@@ -342,7 +155,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                         if (canT)
                           _MiniTile(
                             label: 'Advance Received',
-                            value: whole ? inr(totalAdvance) : '…',
+                            value: figure((s) => s.advanceReceived, inr),
                             icon: Icons.savings_outlined,
                             color: AppColors.ok,
                             compact: mobile,
@@ -350,28 +163,28 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                         if (canT)
                           _MiniTile(
                             label: 'Pending Balance',
-                            value: whole ? inr(totalPending) : '…',
+                            value: figure((s) => s.pendingBalance, inr),
                             icon: Icons.pending_actions_outlined,
                             color: AppColors.danger,
                             compact: mobile,
                           ),
                         _MiniTile(
                           label: 'Pending',
-                          value: whole ? '$countPending' : '…',
+                          value: figure((s) => s.awaitingAdvance, (n) => '$n'),
                           icon: Icons.hourglass_bottom_outlined,
                           color: AppColors.orange,
                           compact: mobile,
                         ),
                         _MiniTile(
                           label: 'Advance Paid',
-                          value: whole ? '$countAdvancePaid' : '…',
+                          value: figure((s) => s.advancePaid, (n) => '$n'),
                           icon: Icons.account_balance_wallet_outlined,
                           color: AppColors.plum,
                           compact: mobile,
                         ),
                         _MiniTile(
                           label: 'Fully Paid',
-                          value: whole ? '$countFullyPaid' : '…',
+                          value: figure((s) => s.fullyPaid, (n) => '$n'),
                           icon: Icons.task_alt_outlined,
                           color: AppColors.ok,
                           compact: mobile,
@@ -418,9 +231,12 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
-                              filtered.length == lrs.length
-                                  ? '${lrs.length} LRs'
-                                  : '${filtered.length} of ${lrs.length} LRs',
+                              pages.loading && lrs.isEmpty
+                                  ? '…'
+                                  : summary == null ||
+                                        pages.total == summary.lrs
+                                  ? '${pages.total} LRs'
+                                  : '${pages.total} of ${summary.lrs} LRs',
                               style: const TextStyle(
                                 color: AppColors.plum,
                                 fontWeight: FontWeight.w800,
@@ -446,7 +262,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                               onChanged: (v) => _searchDebounce(() {
                                 if (!mounted) return;
                                 ref
-                                        .read(_accountsSearchProvider.notifier)
+                                        .read(accountsSearchProvider.notifier)
                                         .state =
                                     v;
                               }),
@@ -458,14 +274,14 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            for (final f in _PayFilter.values)
+                            for (final f in PayFilter.values)
                               _FilterChip(
                                 label: f.label,
                                 selected: filter == f,
                                 onTap: () =>
                                     ref
                                             .read(
-                                              _accountsFilterProvider.notifier,
+                                              accountsFilterProvider.notifier,
                                             )
                                             .state =
                                         f,
@@ -476,7 +292,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                               onClear: () =>
                                   ref
                                           .read(
-                                            _accountsDateRangeProvider.notifier,
+                                            accountsDateRangeProvider.notifier,
                                           )
                                           .state =
                                       null,
@@ -487,15 +303,14 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                                 child: SearchableField<String>(
                                   value: region,
                                   options: regionIds,
-                                  labelOf: (id) => regionCodes[id] ?? id,
+                                  labelOf: (id) => regionNames[id] ?? id,
                                   hintText: 'All regions',
                                   dialogTitle: 'Region',
                                   clearable: true,
                                   onChanged: (v) =>
                                       ref
                                               .read(
-                                                _accountsRegionProvider
-                                                    .notifier,
+                                                accountsRegionProvider.notifier,
                                               )
                                               .state =
                                           v,
@@ -505,16 +320,34 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                         ),
                         SizedBox(height: 16),
                         // Tick several LRs and pay them at once.
-                        if (filtered.isNotEmpty)
-                          BulkPaymentBar(items: filtered, showAmounts: canT),
-                        if (loading && lrs.isEmpty)
+                        if (lrs.isNotEmpty)
+                          BulkPaymentBar(
+                            items: lrs,
+                            total: pages.total,
+                            busy: pages.loading || pages.loadingMore,
+                            loadAll: notifier.loadAll,
+                            showAmounts: canT,
+                          ),
+                        if (pages.error != null && lrs.isNotEmpty)
+                          StaleDataBanner(
+                            retrying: pages.loading,
+                            onRetry: () => notifier.refresh(force: true),
+                          ),
+                        if (pages.error != null && lrs.isEmpty)
+                          LoadErrorCard(
+                            what: 'the LRs',
+                            error: pages.error!,
+                            retrying: pages.loading,
+                            onRetry: () => notifier.refresh(force: true),
+                          )
+                        else if (pages.loading && lrs.isEmpty)
                           // First fetch still running → shimmer, not the empty
                           // message (which would read as "nothing to pay").
                           const Padding(
                             padding: EdgeInsets.only(top: 4),
                             child: ShimmerCards(cards: 4),
                           )
-                        else if (filtered.isEmpty)
+                        else if (lrs.isEmpty)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 32),
                             child: Center(
@@ -531,7 +364,8 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                           )
                         else
                           _LrPaymentsList(
-                            items: filtered,
+                            pages: pages,
+                            onMore: notifier.loadMore,
                             canT: canT,
                             canCust: canCust,
                             canMargin: canMargin,
@@ -565,7 +399,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
       saveText: 'Apply',
     );
     if (picked != null) {
-      ref.read(_accountsDateRangeProvider.notifier).state = picked;
+      ref.read(accountsDateRangeProvider.notifier).state = picked;
     }
   }
 }
@@ -676,20 +510,26 @@ class _DateRangeChip extends StatelessWidget {
 /// — same pattern the LR list table uses, and cheap to keep in sync because
 /// the notifier still owns the full data.
 class _LrPaymentsList extends ConsumerStatefulWidget {
-  final List<LorryReceipt> items;
+  final LrPages pages;
+
+  /// Asks the server for the next page.
+  final void Function({bool retry}) onMore;
   final bool canT;
   final bool canCust;
   final bool canMargin;
   final Map<String, Transporter> transportersById;
   final double gap;
   const _LrPaymentsList({
-    required this.items,
+    required this.pages,
+    required this.onMore,
     required this.canT,
     required this.canCust,
     required this.canMargin,
     required this.transportersById,
     required this.gap,
   });
+
+  List<LorryReceipt> get items => pages.rows;
 
   @override
   ConsumerState<_LrPaymentsList> createState() => _LrPaymentsListState();
@@ -706,6 +546,8 @@ class _LrPaymentsListState extends ConsumerState<_LrPaymentsList> {
   // stops and a "Load more" button takes over (intentional UX change).
   static const _maxVisible = 200;
   int _visible = _pageSize;
+  // The next page was asked for from here: show it when it arrives.
+  bool _awaitingMore = false;
   ScrollPosition? _outerPos;
   // Highest scroll offset seen. Growth only fires when the offset actually
   // INCREASES (a real forward user scroll); a layout-driven notification leaves
@@ -750,6 +592,10 @@ class _LrPaymentsListState extends ConsumerState<_LrPaymentsList> {
     if (headChanged || now.length < old.length) {
       _visible = _pageSize;
       _lastPixels = 0;
+      _awaitingMore = false;
+    } else if (_awaitingMore && now.length > old.length) {
+      _awaitingMore = false;
+      _visible = old.length + _pageSize;
     }
   }
 
@@ -774,7 +620,8 @@ class _LrPaymentsListState extends ConsumerState<_LrPaymentsList> {
     if (!scrolledForward) return;
 
     if (_growScheduled) return; // one deferred grow already pending
-    if (_visible >= widget.items.length) return; // all shown
+    final allShown = _visible >= widget.items.length;
+    if (allShown && !widget.pages.hasMore) return;
     if (_visible >= _maxVisible) return; // ceiling -> "Load more" takes over
     if (pos.maxScrollExtent <= 200) return; // no meaningful scroll extent yet
     if (pixels < pos.maxScrollExtent - 400) return; // not near the bottom
@@ -785,6 +632,7 @@ class _LrPaymentsListState extends ConsumerState<_LrPaymentsList> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _growScheduled = false;
       if (!mounted) return;
+      if (_visible >= widget.items.length) return _nextPage();
       setState(() {
         var to = _visible + _pageSize;
         if (to > widget.items.length) to = widget.items.length;
@@ -793,6 +641,12 @@ class _LrPaymentsListState extends ConsumerState<_LrPaymentsList> {
         _visible = to;
       });
     });
+  }
+
+  /// The rows loaded so far are all shown: the next ones come from the server.
+  void _nextPage({bool retry = false}) {
+    _awaitingMore = true;
+    widget.onMore(retry: retry);
   }
 
   void _loadMore() {
@@ -848,6 +702,7 @@ class _LrPaymentsListState extends ConsumerState<_LrPaymentsList> {
                   ),
                 ),
               ),
+            if (full) LrListEnd(pages: widget.pages, onMore: _nextPage),
             if (showLoadMore)
               Padding(
                 padding: EdgeInsets.only(top: widget.gap),
