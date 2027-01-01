@@ -44,6 +44,20 @@ class EwbRecord {
       version: (json['version'] as num?)?.toInt() ?? 0,
     );
   }
+
+  /// Days until the bill's last day: 0 on that day, on which it is still valid,
+  /// and below 0 once it has expired. Counted in calendar days, because the
+  /// server sends a date without a time; in UTC, where every day has 24 hours.
+  int? daysLeft(DateTime now) {
+    final last = expiry;
+    if (last == null) return null;
+    final today = DateTime.utc(now.year, now.month, now.day);
+    return DateTime.utc(
+      last.year,
+      last.month,
+      last.day,
+    ).difference(today).inDays;
+  }
 }
 
 class EwbRepository {
