@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/auth_rules.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_type.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/labeled_field.dart';
@@ -18,7 +19,11 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
 
 class ChangePasswordScreen extends ConsumerStatefulWidget {
-  const ChangePasswordScreen({super.key});
+  const ChangePasswordScreen({super.key, this.first = false});
+
+  /// Right after signing in with a password that someone else set: this page is
+  /// all there is until they have chosen their own, or signed out.
+  final bool first;
 
   @override
   ConsumerState<ChangePasswordScreen> createState() =>
@@ -84,7 +89,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   String _errorMessage(Object e) {
     final err = e is DioException ? e.error : e;
     if (err is ApiException && err.code == 'OLD_PASSWORD_MISMATCH') {
-      return 'Current password is incorrect';
+      return widget.first
+          ? 'The temporary password is incorrect'
+          : 'Current password is incorrect';
     }
     return MasterActions.messageFor(e);
   }
@@ -134,15 +141,25 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       body: Column(
         children: [
           AppTopbar(
-            title: 'Change Password',
+            title: widget.first
+                ? 'Choose your own password'
+                : 'Change Password',
             subtitle: 'Min 6 chars, 1 number',
             actions: [
-              AppButton(
-                label: 'Back',
-                kind: BtnKind.ghost,
-                icon: Icons.arrow_back_outlined,
-                onPressed: () => context.go('/profile'),
-              ),
+              if (widget.first)
+                AppButton(
+                  label: 'Sign out',
+                  kind: BtnKind.ghost,
+                  icon: Icons.logout_outlined,
+                  onPressed: () => ref.read(authProvider.notifier).logout(),
+                )
+              else
+                AppButton(
+                  label: 'Back',
+                  kind: BtnKind.ghost,
+                  icon: Icons.arrow_back_outlined,
+                  onPressed: () => context.go('/profile'),
+                ),
             ],
           ),
           Expanded(
@@ -163,8 +180,26 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                             icon: Icons.lock_outline,
                             title: 'Set new password',
                           ),
+                          if (widget.first) ...[
+                            const Text(
+                              'You signed in with a temporary password, which '
+                              'someone else has seen. Choose one that only you '
+                              'know, and sign in with it.\n\n'
+                              'If you no longer have the temporary one, sign '
+                              'out and use "Forgot password?", or ask your '
+                              'administrator.',
+                              style: TextStyle(
+                                color: AppColors.slate,
+                                fontSize: AppType.body,
+                                height: 1.4,
+                              ),
+                            ),
+                            SizedBox(height: gap),
+                          ],
                           _passwordField(
-                            label: 'Current password',
+                            label: widget.first
+                                ? 'Temporary password'
+                                : 'Current password',
                             controller: _currentCtrl,
                             obscure: _obscureCurrent,
                             onToggle: () => setState(

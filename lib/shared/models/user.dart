@@ -49,6 +49,10 @@ class AppUser {
   final int version;
   final List<String> permissions;
 
+  /// They signed in with a password that someone else set for them, and have
+  /// to choose their own before anything else.
+  final bool mustChangePassword;
+
   const AppUser({
     this.id = '',
     required this.username,
@@ -64,6 +68,7 @@ class AppUser {
     this.active = true,
     this.version = 0,
     this.permissions = const [],
+    this.mustChangePassword = false,
   });
 
   bool get isSuperAdmin => role == UserRole.superAdmin;
@@ -296,6 +301,7 @@ class AppUser {
       permissions: ((json['permissions'] as List?) ?? const [])
           .map((e) => e.toString())
           .toList(),
+      mustChangePassword: json['force_password_change'] == true,
     );
   }
 }

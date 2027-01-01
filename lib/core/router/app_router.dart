@@ -120,6 +120,12 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       final isAuthed = auth.isAuthenticated;
 
+      // A password somebody else chose: their own first, then the app.
+      if (isAuthed && auth.user!.mustChangePassword) {
+        return loc == '/first-password' ? null : '/first-password';
+      }
+      if (isAuthed && loc == '/first-password') return '/dashboard';
+
       // Once auth is known, send the splash to the original page (or /login).
       if (loc == '/splash') {
         if (!isAuthed) return '/login';
@@ -211,6 +217,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/forgot-password',
         builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/first-password',
+        builder: (context, state) =>
+            const AmbientBackground(child: ChangePasswordScreen(first: true)),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
