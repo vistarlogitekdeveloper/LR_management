@@ -71,14 +71,12 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
                     ),
                     data: (records) {
                       final expiringSoon = records.where((rec) {
-                        final exp = rec.expiry;
-                        if (exp == null) return false;
-                        final days = exp.difference(now).inDays;
-                        return days <= 3 && days >= 0;
+                        final days = rec.daysLeft(now);
+                        return days != null && days >= 0 && days <= 3;
                       }).toList();
                       final expired = records.where((rec) {
-                        final exp = rec.expiry;
-                        return exp != null && exp.isBefore(now);
+                        final days = rec.daysLeft(now);
+                        return days != null && days < 0;
                       }).toList();
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -223,16 +221,16 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
 
   Widget _expiryBadge(EwbRecord rec, DateTime now) {
     final status = rec.validationStatus.toLowerCase();
-    final exp = rec.expiry;
+    final days = rec.daysLeft(now);
     late final String label;
     late final Color color;
     if (status == 'invalid') {
       label = 'Invalid';
       color = AppColors.danger;
-    } else if (status == 'expired' || (exp != null && exp.isBefore(now))) {
+    } else if (status == 'expired' || (days != null && days < 0)) {
       label = 'Expired';
       color = AppColors.danger;
-    } else if (exp == null) {
+    } else if (days == null) {
       if (status == 'valid') {
         label = 'Valid';
         color = AppColors.ok;
@@ -241,9 +239,8 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
         color = AppColors.slate;
       }
     } else {
-      final diff = exp.difference(now).inDays;
-      if (diff <= 3) {
-        label = '${diff}d left';
+      if (days <= 3) {
+        label = days == 0 ? 'Last day' : '${days}d left';
         color = AppColors.warn;
       } else {
         label = status == 'valid' ? 'Valid' : 'OK';
