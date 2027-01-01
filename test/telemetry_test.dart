@@ -78,10 +78,7 @@ void main() {
       'lr_attachment_deleted',
     );
     expect(Telemetry.actionFor('POST', '/ewb'), 'ewb_created');
-    expect(
-      Telemetry.actionFor('post', '/ewb/$_uuid/validate'),
-      'ewb_validated',
-    );
+    expect(Telemetry.actionFor('patch', '/ewb/$_uuid'), 'ewb_updated');
     expect(Telemetry.actionFor('POST', '/invoices'), 'invoice_created');
     expect(
       Telemetry.actionFor('POST', '/invoices/$_uuid/cancel'),

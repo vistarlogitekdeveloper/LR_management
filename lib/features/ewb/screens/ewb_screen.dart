@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/ewb_number.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/section_title.dart';
@@ -24,40 +23,12 @@ class EwbScreen extends ConsumerStatefulWidget {
 }
 
 class _EwbScreenState extends ConsumerState<EwbScreen> {
-  final _validateCtrl = TextEditingController();
   final _tableScrollCtrl = ScrollController();
-  String? _validateMessage;
-  bool _validateOk = false;
 
   @override
   void dispose() {
-    _validateCtrl.dispose();
     _tableScrollCtrl.dispose();
     super.dispose();
-  }
-
-  void _validate() {
-    final v = _validateCtrl.text.trim();
-    if (v.isEmpty) {
-      setState(() {
-        _validateMessage = 'Enter an EWB number';
-        _validateOk = false;
-      });
-      return;
-    }
-    final error = ewbNumberError(v);
-    if (error != null) {
-      setState(() {
-        _validateMessage = error;
-        _validateOk = false;
-      });
-      return;
-    }
-    setState(() {
-      _validateMessage =
-          'Valid ${v.length}-digit EWB · ready for GST portal verify';
-      _validateOk = true;
-    });
   }
 
   @override
@@ -76,7 +47,7 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
         children: [
           const AppTopbar(
             title: 'E-Way Bill Tracking',
-            subtitle: '12 or 14 digit validation · expiry alerts',
+            subtitle: 'All e-way bills and when they expire',
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -84,86 +55,6 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AppCard(
-                    padding: cardPad,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SectionTitle(
-                          icon: Icons.verified_outlined,
-                          title: 'EWB Validator',
-                        ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _validateCtrl,
-                                keyboardType: TextInputType.number,
-                                maxLength: ewbMaxLength,
-                                decoration: const InputDecoration(
-                                  hintText: 'EWB number (12 or 14 digits)',
-                                  prefixIcon: Icon(
-                                    Icons.qr_code_2_outlined,
-                                    color: AppColors.slate,
-                                  ),
-                                  counterText: '',
-                                ),
-                                onChanged: (_) => setState(() {
-                                  _validateMessage = null;
-                                }),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            FilledButton(
-                              onPressed: _validate,
-                              child: const Text('Validate'),
-                            ),
-                          ],
-                        ),
-                        if (_validateMessage != null) ...[
-                          const SizedBox(height: 16),
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color:
-                                  (_validateOk
-                                          ? AppColors.ok
-                                          : AppColors.danger)
-                                      .withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  _validateOk
-                                      ? Icons.check_circle_outline
-                                      : Icons.error_outline,
-                                  color: _validateOk
-                                      ? AppColors.ok
-                                      : AppColors.danger,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _validateMessage!,
-                                    style: TextStyle(
-                                      color: _validateOk
-                                          ? AppColors.ok
-                                          : AppColors.danger,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: AppType.body,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: gap),
                   ewbAsync.when(
                     loading: () => const ShimmerRows(rows: 6),
                     error: (err, _) => AppCard(
