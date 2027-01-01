@@ -1,3 +1,4 @@
+import '../../../shared/widgets/popup.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,8 @@ import '../../../shared/widgets/app_button.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../data/admin_repository.dart';
 import '../providers/users_provider.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// Lets an admin / super admin grant or restrict individual features for one
 /// user (e.g. allow add drivers, restrict add routes). Backed by the
@@ -18,10 +21,10 @@ class UserPermissionsDialog extends ConsumerStatefulWidget {
   const UserPermissionsDialog({super.key, required this.user});
 
   static Future<void> show(BuildContext context, AppUser user) {
-    return showDialog<void>(
+    return showAppDialog<void>(
       context: context,
       builder: (_) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         insetPadding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560, maxHeight: 680),
@@ -125,41 +128,10 @@ class _UserPermissionsDialogState extends ConsumerState<UserPermissionsDialog> {
     );
   }
 
-  Widget _header() => Container(
-    padding: const EdgeInsets.all(20),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: AppColors.line)),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Access — ${widget.user.name}',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '@${widget.user.username} · ${widget.user.role.label}',
-                style: const TextStyle(color: AppColors.slate, fontSize: 12.5),
-              ),
-            ],
-          ),
-        ),
-        IconButton(
-          tooltip: 'Close',
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.close_outlined, color: AppColors.slate),
-        ),
-      ],
-    ),
+  Widget _header() => PopupHeader(
+    title: Text('Access — ${widget.user.name}'),
+    subtitle: '@${widget.user.username} · ${widget.user.role.label}',
+    onClose: () => Navigator.pop(context),
   );
 
   static const _umbrellaCodes = {'ADMIN_ACCESS', 'MASTERS_MANAGE'};
@@ -212,12 +184,12 @@ class _UserPermissionsDialogState extends ConsumerState<UserPermissionsDialog> {
   }
 
   Widget _sectionHeader(String title) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
     child: Text(
       title.toUpperCase(),
       style: const TextStyle(
         color: AppColors.slate,
-        fontSize: 11.5,
+        fontSize: AppType.small,
         fontWeight: FontWeight.w800,
         letterSpacing: 0.5,
       ),
@@ -225,11 +197,11 @@ class _UserPermissionsDialogState extends ConsumerState<UserPermissionsDialog> {
   );
 
   Widget _umbrellaInfo() => Container(
-    margin: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-    padding: const EdgeInsets.all(12),
+    margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+    padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: AppColors.plum.withValues(alpha: 0.05),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       border: Border.all(color: AppColors.plum.withValues(alpha: 0.15)),
     ),
     child: const Row(
@@ -243,7 +215,11 @@ class _UserPermissionsDialogState extends ConsumerState<UserPermissionsDialog> {
             'ADMIN_ACCESS enabled, the granular restrictions below have no '
             'effect. Turn ADMIN_ACCESS off first, then use the granular '
             'toggles to grant back specific access.',
-            style: TextStyle(color: AppColors.slate, fontSize: 12, height: 1.4),
+            style: TextStyle(
+              color: AppColors.slate,
+              fontSize: AppType.small,
+              height: 1.4,
+            ),
           ),
         ),
       ],
@@ -251,11 +227,11 @@ class _UserPermissionsDialogState extends ConsumerState<UserPermissionsDialog> {
   );
 
   Widget _visibilityInfo() => Container(
-    margin: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-    padding: const EdgeInsets.all(12),
+    margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+    padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: AppColors.orange.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       border: Border.all(color: AppColors.orange.withValues(alpha: 0.18)),
     ),
     child: const Row(
@@ -269,7 +245,11 @@ class _UserPermissionsDialogState extends ConsumerState<UserPermissionsDialog> {
             'everywhere — LR list, LR detail, printed LR, MIS Excel export, '
             'Route master. The backend also blocks the user from silently '
             'writing a value they can\'t see.',
-            style: TextStyle(color: AppColors.slate, fontSize: 12, height: 1.4),
+            style: TextStyle(
+              color: AppColors.slate,
+              fontSize: AppType.small,
+              height: 1.4,
+            ),
           ),
         ),
       ],
@@ -296,12 +276,15 @@ class _UserPermissionsDialogState extends ConsumerState<UserPermissionsDialog> {
       subtitle: locked
           ? const Text(
               'Only the super admin can change this.',
-              style: TextStyle(color: AppColors.slate, fontSize: 11.5),
+              style: TextStyle(color: AppColors.slate, fontSize: AppType.small),
             )
           : value != t.roleDefault
           ? Text(
               'Overrides role default (${t.roleDefault ? 'allowed' : 'denied'})',
-              style: const TextStyle(color: AppColors.orange, fontSize: 11.5),
+              style: const TextStyle(
+                color: AppColors.orange,
+                fontSize: AppType.small,
+              ),
             )
           : null,
       dense: true,
@@ -327,9 +310,9 @@ class _UserPermissionsDialogState extends ConsumerState<UserPermissionsDialog> {
         : 'Denying MASTERS_MANAGE removes blanket master access — only the '
               'granular master permissions you leave enabled below will apply. '
               'Continue?';
-    final res = await showDialog<bool>(
+    final res = await showAppDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         title: Text('Turn off $code?'),
         content: Text(message),
         actions: [
@@ -348,7 +331,7 @@ class _UserPermissionsDialogState extends ConsumerState<UserPermissionsDialog> {
   }
 
   Widget _footer() => Container(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(24),
     decoration: const BoxDecoration(
       border: Border(top: BorderSide(color: AppColors.line)),
     ),
@@ -360,7 +343,7 @@ class _UserPermissionsDialogState extends ConsumerState<UserPermissionsDialog> {
           kind: BtnKind.ghost,
           onPressed: () => Navigator.pop(context),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         AppButton(
           label: _saving ? 'Saving…' : 'Save access',
           icon: Icons.save_outlined,

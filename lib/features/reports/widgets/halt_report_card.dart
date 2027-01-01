@@ -13,6 +13,7 @@ import '../../../shared/widgets/section_title.dart';
 import '../../lr/utils/manual_lr_number.dart';
 import '../providers/reports_providers.dart';
 import '../services/export_service.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Reports → Daily: the special vehicles on the books, and the halt report
 /// download (GET /reports/halts.xlsx — every recorded halt, filterable by
@@ -79,16 +80,16 @@ class _HaltReportCardState extends ConsumerState<HaltReportCard> {
             icon: Icons.pause_circle_outline,
             title: 'Halt report & special vehicles',
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           const Text(
             'Every recorded halt with start, end, duration, location and the '
             'reason given. Special vehicles are recorded from 1 hour.',
-            style: TextStyle(fontSize: 12, color: AppColors.slate),
+            style: TextStyle(fontSize: AppType.small, color: AppColors.slate),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Wrap(
-            spacing: 10,
-            runSpacing: 10,
+            spacing: 8,
+            runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               OutlinedButton.icon(
@@ -146,7 +147,7 @@ class _HaltReportCardState extends ConsumerState<HaltReportCard> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Row(
             children: [
               const SpecialVehiclePill(compact: true),
@@ -155,19 +156,22 @@ class _HaltReportCardState extends ConsumerState<HaltReportCard> {
                 '${special.length} special vehicle LR${special.length == 1 ? '' : 's'}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
-                  fontSize: 12.5,
+                  fontSize: AppType.small,
                 ),
               ),
             ],
           ),
           if (special.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             for (final l in special.take(10))
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   '${l.number} · ${l.vehicle.number} · ${l.route} · ${l.status.label}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.ink),
+                  style: const TextStyle(
+                    fontSize: AppType.small,
+                    color: AppColors.ink,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -178,7 +182,7 @@ class _HaltReportCardState extends ConsumerState<HaltReportCard> {
                   '…and ${special.length - 10} more — filter the LR list by '
                   '"Special vehicles" to see them all.',
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppType.small,
                     color: AppColors.slate,
                   ),
                 ),

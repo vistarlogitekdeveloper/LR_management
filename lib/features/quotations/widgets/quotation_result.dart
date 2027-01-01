@@ -1,9 +1,13 @@
+import '../../../shared/widgets/section_title.dart';
+import '../../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../data/quotation_models.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// Won / No Result with a remark (22 Dec 2026): the dialog that sets it and
 /// the card that shows the current result and its history.
@@ -40,7 +44,7 @@ Future<ResultChoice?> showQuotationResultDialog(
   BuildContext context, {
   required Quotation quotation,
   QuotationStatus? initial,
-}) => showDialog<ResultChoice>(
+}) => showAppDialog<ResultChoice>(
   context: context,
   builder: (_) => _ResultDialog(
     quotation: quotation,
@@ -73,7 +77,7 @@ class _ResultDialogState extends State<_ResultDialog> {
   @override
   Widget build(BuildContext context) {
     final q = widget.quotation;
-    return AlertDialog(
+    return AppDialog(
       title: Text('Result of ${q.number}'),
       content: SizedBox(
         width: 520,
@@ -93,12 +97,12 @@ class _ResultDialogState extends State<_ResultDialog> {
                   Text(
                     'Now: ${q.status.label} — ${q.resultRemark}',
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppType.small,
                       color: AppColors.slate,
                     ),
                   ),
                 ],
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 SegmentedButton<QuotationStatus>(
                   key: const ValueKey('result-choice'),
                   segments: const [
@@ -116,7 +120,7 @@ class _ResultDialogState extends State<_ResultDialog> {
                   selected: {_status},
                   onSelectionChanged: (s) => setState(() => _status = s.first),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 TextFormField(
                   key: const ValueKey('result-remark'),
                   controller: _remark,
@@ -177,29 +181,23 @@ class QuotationResultCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Result',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                ),
-              ),
-              if (onChange != null)
-                TextButton.icon(
-                  key: const ValueKey('result-change'),
-                  onPressed: onChange,
-                  icon: const Icon(Icons.edit_outlined, size: 16),
-                  label: Text(q.status.isResult ? 'Change' : 'Mark result'),
-                ),
-            ],
+          SectionTitle(
+            icon: Icons.emoji_events_outlined,
+            title: 'Result',
+            trailing: onChange == null
+                ? null
+                : TextButton.icon(
+                    key: const ValueKey('result-change'),
+                    onPressed: onChange,
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: Text(q.status.isResult ? 'Change' : 'Mark result'),
+                  ),
           ),
-          const SizedBox(height: 6),
           if (!q.status.isResult)
             const Text(
               'Not decided yet. Mark Won or No Result with a remark once the '
               'customer replies.',
-              style: TextStyle(color: AppColors.slate, fontSize: 13),
+              style: TextStyle(color: AppColors.slate, fontSize: AppType.body),
             )
           else ...[
             Row(
@@ -217,7 +215,7 @@ class QuotationResultCard extends StatelessWidget {
                     resultByLine(q.resultByName, q.resultAt),
                     style: const TextStyle(
                       color: AppColors.slate,
-                      fontSize: 12.5,
+                      fontSize: AppType.small,
                     ),
                   ),
                 ),
@@ -229,9 +227,12 @@ class QuotationResultCard extends StatelessWidget {
             const Divider(height: 22),
             const Text(
               'History',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: AppType.body,
+              ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             for (final r in q.results)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -257,7 +258,7 @@ class QuotationResultCard extends StatelessWidget {
                             resultByLine(r.byName, r.at),
                             style: const TextStyle(
                               color: AppColors.slate,
-                              fontSize: 12,
+                              fontSize: AppType.small,
                             ),
                           ),
                         ],

@@ -40,7 +40,7 @@ class _Fallback extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         gradient: AppColors.brandGradient,
-        borderRadius: BorderRadius.circular(height * 0.28),
+        borderRadius: BorderRadius.circular(height * 4.0),
       ),
       alignment: Alignment.center,
       child: Text(

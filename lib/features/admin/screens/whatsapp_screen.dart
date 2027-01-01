@@ -10,6 +10,7 @@ import '../../../shared/widgets/section_title.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../data/whatsapp_repository.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Admin → WhatsApp Alerts (super admin; server /whatsapp, 2 Nov 2026): is
 /// WhatsApp on, which alerts go out, a test message, and the delivery log.
@@ -61,7 +62,7 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
     final status = ref.watch(whatsappStatusProvider);
     final log = ref.watch(whatsappMessagesProvider);
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           const AppTopbar(
@@ -152,7 +153,7 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           // Transparent Material: the card is coloured, and a ListTile paints
           // its ripple on the nearest Material.
           for (final k in s.alerts)
@@ -170,7 +171,10 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
                 ),
                 subtitle: Text(
                   'Template: ${k.template}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.slate),
+                  style: const TextStyle(
+                    fontSize: AppType.small,
+                    color: AppColors.slate,
+                  ),
                 ),
               ),
             ),
@@ -187,15 +191,15 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
           icon: Icons.send_outlined,
           title: 'Send a test message',
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         const Text(
           'Sends Meta\'s "hello_world" message to one number, to check the setup.',
-          style: TextStyle(fontSize: 12, color: AppColors.slate),
+          style: TextStyle(fontSize: AppType.small, color: AppColors.slate),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Wrap(
-          spacing: 10,
-          runSpacing: 10,
+          spacing: 8,
+          runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             SizedBox(
@@ -260,7 +264,7 @@ class WhatsappLogRow extends StatelessWidget {
         trailing: Text(
           m.status.toUpperCase(),
           style: TextStyle(
-            fontSize: 11,
+            fontSize: AppType.small,
             fontWeight: FontWeight.w800,
             color: color,
           ),

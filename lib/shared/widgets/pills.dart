@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../models/lr_models.dart';
+import '../../core/theme/app_type.dart';
 
 /// LR status: a symbol plus a word, in a colour dark enough to read on its
 /// tint (4.5:1 or better), so it still reads in a black-and-white print or
@@ -70,10 +71,7 @@ class _Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: icon == null ? 10 : 8,
-        vertical: outlined ? 3 : 4,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
@@ -91,7 +89,7 @@ class _Pill extends StatelessWidget {
             style: TextStyle(
               color: fg,
               fontWeight: FontWeight.w700,
-              fontSize: 12,
+              fontSize: AppType.small,
             ),
           ),
         ],
@@ -111,10 +109,7 @@ class SpecialVehiclePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 6 : 10,
-        vertical: compact ? 2 : 4,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(999),
@@ -127,13 +122,13 @@ class SpecialVehiclePill extends StatelessWidget {
             color: Colors.white,
             size: compact ? 11 : 13,
           ),
-          const SizedBox(width: 3),
+          const SizedBox(width: 4),
           Text(
             compact ? 'SPECIAL' : 'Special vehicle',
             style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w800,
-              fontSize: compact ? 10 : 12,
+              fontSize: AppType.small,
             ),
           ),
         ],

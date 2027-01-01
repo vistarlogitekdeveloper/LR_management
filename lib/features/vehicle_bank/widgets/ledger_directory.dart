@@ -6,6 +6,7 @@ import '../data/ledger_row.dart';
 import '../data/vehicle_bank_repository.dart';
 import 'ledger_card.dart';
 import 'ledger_table.dart';
+import '../../../core/theme/app_type.dart';
 
 /// The ledger itself: the Vehicle Directory sheet's fourteen columns as a table
 /// on a wide screen, stacked cards on a phone.
@@ -31,7 +32,7 @@ class LedgerDirectory extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(padding, 14, padding, 8),
+          padding: EdgeInsets.fromLTRB(padding, 16, padding, 8),
           child: _LedgerCount(count: rows.length, piiVisible: piiVisible),
         ),
         Expanded(
@@ -128,7 +129,7 @@ class _LedgerCount extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppColors.slate,
-              fontSize: 12.5,
+              fontSize: AppType.small,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -148,7 +149,7 @@ class _MaskedNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.warn.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(999),
@@ -157,11 +158,11 @@ class _MaskedNotice extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.lock_outline, size: 16, color: AppColors.warn),
-          SizedBox(width: 5),
+          SizedBox(width: 4),
           Text(
             'Aadhaar masked · bank details hidden',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppType.small,
               fontWeight: FontWeight.w800,
               color: AppColors.warn,
             ),

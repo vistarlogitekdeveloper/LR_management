@@ -9,6 +9,9 @@ import '../../../shared/widgets/brand_logo.dart';
 import '../../../shared/widgets/labeled_field.dart';
 import '../data/login_prefs.dart';
 import '../providers/auth_provider.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
+import '../../../core/theme/app_spacing.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -92,44 +95,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       compact: !isWide,
     );
 
-    return Scaffold(
-      backgroundColor: AppColors.mist,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1080),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      border: Border.all(color: AppColors.line),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x14241726),
-                          blurRadius: 30,
-                          offset: Offset(0, 12),
-                        ),
-                      ],
-                      borderRadius: BorderRadius.circular(24),
+    return AmbientBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1080),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: GlassShadow(
+                    shadows: Glass.sheetShadow,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      child: Container(
+                        decoration: Glass.pane(),
+                        child: isWide
+                            ? IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const Expanded(child: _Hero()),
+                                    Expanded(child: form),
+                                  ],
+                                ),
+                              )
+                            : Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [const _Hero(compact: true), form],
+                              ),
+                      ),
                     ),
-                    child: isWide
-                        ? IntrinsicHeight(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                const Expanded(child: _Hero()),
-                                Expanded(child: form),
-                              ],
-                            ),
-                          )
-                        : Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [const _Hero(compact: true), form],
-                          ),
                   ),
                 ),
               ),
@@ -139,6 +137,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
   }
+}
+
+/// The logo on a light pane: its magenta letters vanish on the plum panel.
+class _LogoChip extends StatelessWidget {
+  final double height;
+  const _LogoChip({required this.height});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    decoration: BoxDecoration(
+      color: Glass.sheet,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+    ),
+    child: BrandLogo(height: height),
+  );
 }
 
 class _Hero extends StatelessWidget {
@@ -152,17 +166,17 @@ class _Hero extends StatelessWidget {
     if (compact) {
       return Container(
         decoration: const BoxDecoration(gradient: AppColors.loginHeroGradient),
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         child: const Row(
           children: [
-            BrandLogo(height: 38, light: true),
-            SizedBox(width: 12),
+            _LogoChip(height: 32),
+            SizedBox(width: 16),
             Expanded(
               child: Text(
                 'Vistar Transport Management System (VTMS)',
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 16,
+                  fontSize: AppType.title,
                   fontWeight: FontWeight.w800,
                   height: 1.15,
                 ),
@@ -174,28 +188,28 @@ class _Hero extends StatelessWidget {
     }
     return Container(
       decoration: const BoxDecoration(gradient: AppColors.loginHeroGradient),
-      padding: const EdgeInsets.symmetric(horizontal: 54, vertical: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 56, vertical: 56),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const BrandLogo(height: 58, light: true),
+          const _LogoChip(height: 48),
           const SizedBox(height: 32),
           const Text(
             'Vistar Transport\nManagement System (VTMS)',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 36,
+              fontSize: AppType.display,
               fontWeight: FontWeight.w800,
               height: 1.1,
               letterSpacing: -0.5,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Text(
             'Generate LRs, track consignments, manage masters and freight billing — all in one place.',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.82),
-              fontSize: 14,
+              fontSize: AppType.body,
               height: 1.5,
             ),
           ),
@@ -223,7 +237,7 @@ class _TrustPoints extends StatelessWidget {
       children: [
         for (final (icon, text) in _points)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 16),
             child: Row(
               children: [
                 Icon(
@@ -231,12 +245,12 @@ class _TrustPoints extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.9),
                   size: 20,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Text(
                   text,
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.9),
-                    fontSize: 13,
+                    fontSize: AppType.body,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -295,8 +309,8 @@ class _FormState extends State<_Form> {
     final compact = widget.compact;
     return Padding(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 22 : 44,
-        vertical: compact ? 26 : 56,
+        horizontal: compact ? 24 : 48,
+        vertical: compact ? 24 : 56,
       ),
       child: Form(
         key: widget.formKey,
@@ -308,17 +322,17 @@ class _FormState extends State<_Form> {
             const Text(
               'Welcome back',
               style: TextStyle(
-                fontSize: 26,
+                fontSize: AppType.display,
                 fontWeight: FontWeight.w800,
                 color: AppColors.ink,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             const Text(
               'Sign in to continue dispatching',
-              style: TextStyle(color: AppColors.slate, fontSize: 14),
+              style: TextStyle(color: AppColors.slate, fontSize: AppType.body),
             ),
-            SizedBox(height: compact ? 20 : 28),
+            SizedBox(height: compact ? 24 : 32),
             // AutofillGroup links the username + password fields into ONE
             // autofill context. Without it each field is its own scope, so the
             // browser/password-manager fills only the field you clicked (the
@@ -387,15 +401,15 @@ class _FormState extends State<_Form> {
               ),
             ),
             if (widget.error != null) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
+                  horizontal: 16,
+                  vertical: 8,
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.danger.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
@@ -411,7 +425,7 @@ class _FormState extends State<_Form> {
                         style: const TextStyle(
                           color: AppColors.danger,
                           fontWeight: FontWeight.w600,
-                          fontSize: 13,
+                          fontSize: AppType.body,
                         ),
                       ),
                     ),
@@ -419,12 +433,12 @@ class _FormState extends State<_Form> {
                 ),
               ),
             ],
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             _RememberRow(
               rememberMe: widget.rememberMe,
               onChanged: widget.loading ? null : widget.onRememberChanged,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             AppButton(
               label: widget.loading ? 'Signing in…' : 'Sign in',
               icon: Icons.login_outlined,
@@ -432,11 +446,14 @@ class _FormState extends State<_Form> {
               loading: widget.loading,
               onPressed: widget.onSubmit,
             ),
-            SizedBox(height: compact ? 18 : 24),
+            SizedBox(height: compact ? 16 : 24),
             const Center(
               child: Text(
                 '© Vistar Logitek Pvt Ltd',
-                style: TextStyle(color: AppColors.slate, fontSize: 12),
+                style: TextStyle(
+                  color: AppColors.slate,
+                  fontSize: AppType.small,
+                ),
               ),
             ),
           ],
@@ -462,7 +479,7 @@ class _RememberRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           onTap: enabled ? () => onChanged!(!rememberMe) : null,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -482,7 +499,7 @@ class _RememberRow extends StatelessWidget {
                   'Remember me',
                   style: TextStyle(
                     color: AppColors.ink,
-                    fontSize: 13,
+                    fontSize: AppType.body,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

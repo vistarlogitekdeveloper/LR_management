@@ -1,3 +1,4 @@
+import '../../../core/theme/glass.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import '../../../shared/widgets/section_title.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../providers/system_config_provider.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_type.dart';
 
 class NumberingScreen extends ConsumerStatefulWidget {
   const NumberingScreen({super.key});
@@ -130,7 +132,7 @@ class _NumberingScreenState extends ConsumerState<NumberingScreen> {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -156,13 +158,13 @@ class _NumberingScreenState extends ConsumerState<NumberingScreen> {
                       title: 'Numbering scheme',
                     ),
                     _regionBanner(cfg),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
                     LayoutBuilder(
                       builder: (context, c) {
                         final cols = c.maxWidth >= 700 ? 3 : 1;
                         return Wrap(
-                          spacing: 14,
-                          runSpacing: 14,
+                          spacing: 16,
+                          runSpacing: 16,
                           children: [
                             for (final f in [
                               LabeledField(
@@ -211,17 +213,20 @@ class _NumberingScreenState extends ConsumerState<NumberingScreen> {
                         );
                       },
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     const Text(
                       'Tokens:  {prefix}   {REGION}   {FY}   {YY}   {MM}   {seq:05d}',
-                      style: TextStyle(color: AppColors.slate, fontSize: 12),
+                      style: TextStyle(
+                        color: AppColors.slate,
+                        fontSize: AppType.small,
+                      ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 24),
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: AppColors.plum.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
                         children: [
@@ -229,7 +234,7 @@ class _NumberingScreenState extends ConsumerState<NumberingScreen> {
                             Icons.preview_outlined,
                             color: AppColors.plum,
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 16),
                           const Text(
                             'Next LR will be:',
                             style: TextStyle(
@@ -237,14 +242,14 @@ class _NumberingScreenState extends ConsumerState<NumberingScreen> {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 16),
                           Expanded(
                             child: Text(
                               _preview(cfg),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.plum,
-                                fontSize: 15,
+                                fontSize: AppType.title,
                                 letterSpacing: 0.4,
                               ),
                             ),
@@ -274,10 +279,10 @@ class _NumberingScreenState extends ConsumerState<NumberingScreen> {
           ].join(' · ')
         : 'Tenant-wide (no region)';
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.mist,
-        borderRadius: BorderRadius.circular(10),
+        color: Glass.tile,
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.line),
       ),
       child: Row(
@@ -287,7 +292,7 @@ class _NumberingScreenState extends ConsumerState<NumberingScreen> {
             size: 20,
             color: AppColors.plum,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,12 +302,15 @@ class _NumberingScreenState extends ConsumerState<NumberingScreen> {
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
-                    fontSize: 13.5,
+                    fontSize: AppType.body,
                   ),
                 ),
                 Text(
                   _resetLabel(_resetPeriod),
-                  style: const TextStyle(color: AppColors.slate, fontSize: 12),
+                  style: const TextStyle(
+                    color: AppColors.slate,
+                    fontSize: AppType.small,
+                  ),
                 ),
               ],
             ),

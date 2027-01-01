@@ -8,6 +8,7 @@ import '../../shell/widgets/app_topbar.dart';
 import '../providers/system_config_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -17,11 +18,11 @@ class SettingsScreen extends ConsumerWidget {
     final cfg = ref.watch(systemConfigProvider);
     final notifier = ref.read(systemConfigProvider.notifier);
     final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
-    final cardPad = EdgeInsets.all(isMobile ? 12 : 20);
-    final gap = isMobile ? 10.0 : 20.0;
+    final cardPad = EdgeInsets.all(isMobile ? 16 : 24);
+    final gap = isMobile ? 8.0 : 24.0;
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           const AppTopbar(
@@ -163,7 +164,7 @@ class _ConfigRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           Expanded(
@@ -172,7 +173,7 @@ class _ConfigRow extends StatelessWidget {
               style: const TextStyle(
                 color: AppColors.slate,
                 fontWeight: FontWeight.w700,
-                fontSize: 13,
+                fontSize: AppType.body,
               ),
             ),
           ),
@@ -184,7 +185,7 @@ class _ConfigRow extends StatelessWidget {
               style: const TextStyle(
                 color: AppColors.ink,
                 fontWeight: FontWeight.w700,
-                fontSize: 13,
+                fontSize: AppType.body,
               ),
             ),
           ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../utils/manual_lr_entry.dart';
 import '../utils/manual_lr_number.dart';
+import '../../../core/theme/app_type.dart';
 
 /// "✓ Available" / "checking…" / why it cannot be used.
 class ManualLrStatusLine extends StatelessWidget {
@@ -45,12 +46,12 @@ class ManualLrStatusLine extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 16, color: color),
-        const SizedBox(width: 6),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             text,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppType.small,
               color: color,
               fontWeight: FontWeight.w600,
             ),

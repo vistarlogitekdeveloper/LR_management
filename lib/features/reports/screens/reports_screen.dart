@@ -1,3 +1,4 @@
+import '../../../shared/widgets/popup.dart';
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
@@ -25,6 +26,8 @@ import '../services/export_service.dart';
 import '../widgets/halt_report_card.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 // Optional date-range for the MIS download. The backend applies ?from&to
 // (verified); region / user-wise filtering still needs backend support.
@@ -131,7 +134,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
     final canExport = _canMisXlsx || load == LrListLoad.complete;
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -152,7 +155,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
                         final lrs = ref.read(lrListProvider);
                         // Ask for an optional date range first — the sheet then holds
                         // only the LRs dispatched inside it (null = every LR).
-                        final choice = await showDialog<_ExportRangeChoice>(
+                        final choice = await showAppDialog<_ExportRangeChoice>(
                           context: context,
                           builder: (_) => _ExportRangeDialog(
                             lrs: lrs,
@@ -206,7 +209,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
             ],
           ),
           Container(
-            color: Colors.white,
+            color: Glass.bar,
             child: TabBar(
               controller: _tab,
               labelColor: AppColors.plum,
@@ -214,7 +217,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen>
               indicatorColor: AppColors.plum,
               labelStyle: const TextStyle(
                 fontWeight: FontWeight.w800,
-                fontSize: 13.5,
+                fontSize: AppType.body,
               ),
               tabs: [
                 const Tab(text: 'Daily'),
@@ -303,7 +306,7 @@ class _DailyTab extends StatelessWidget {
     }
     final mobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final pad = AppSpacing.page(context);
-    final gap = mobile ? 10.0 : 20.0;
+    final gap = mobile ? 8.0 : 24.0;
     return SingleChildScrollView(
       padding: EdgeInsets.all(pad),
       child: Column(
@@ -325,7 +328,7 @@ class _DailyTab extends StatelessWidget {
             icon: Icons.alt_route_outlined,
             items: routeWise.entries.map((e) => (e.key, '${e.value}')).toList(),
           ),
-          SizedBox(height: mobile ? 10 : 16),
+          SizedBox(height: mobile ? 8 : 16),
           _BreakdownCard(
             title: 'Vehicle-wise dispatch',
             icon: Icons.local_shipping_outlined,
@@ -333,7 +336,7 @@ class _DailyTab extends StatelessWidget {
                 .map((e) => (e.key, '${e.value}'))
                 .toList(),
           ),
-          SizedBox(height: mobile ? 10 : 16),
+          SizedBox(height: mobile ? 8 : 16),
           HaltReportCard(lrs: lrs),
         ],
       ),
@@ -364,8 +367,8 @@ class _MonthlyTab extends StatelessWidget {
     final totalFreight = lrs.fold<double>(0, (s, l) => s + l.freight.total);
     final mobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final pad = AppSpacing.page(context);
-    final gap = mobile ? 10.0 : 20.0;
-    final gap2 = mobile ? 10.0 : 16.0;
+    final gap = mobile ? 8.0 : 24.0;
+    final gap2 = mobile ? 8.0 : 16.0;
     return SingleChildScrollView(
       padding: EdgeInsets.all(pad),
       child: Column(
@@ -391,7 +394,7 @@ class _MonthlyTab extends StatelessWidget {
           if (showFreight) ...[
             SizedBox(height: gap2),
             AppCard(
-              padding: EdgeInsets.all(mobile ? 12 : 20),
+              padding: EdgeInsets.all(mobile ? 16 : 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -401,7 +404,7 @@ class _MonthlyTab extends StatelessWidget {
                   ),
                   for (final entry in customerFreight.entries)
                     Padding(
-                      padding: EdgeInsets.symmetric(vertical: mobile ? 4 : 6),
+                      padding: EdgeInsets.symmetric(vertical: mobile ? 4 : 8),
                       child: Row(
                         children: [
                           Expanded(
@@ -457,7 +460,7 @@ class _AccountsTab extends ConsumerWidget {
     final margin = lrs.fold<double>(0, (s, l) => s + l.freight.vistarMargin);
     final mobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final pad = AppSpacing.page(context);
-    final gap = mobile ? 10.0 : 20.0;
+    final gap = mobile ? 8.0 : 24.0;
     // The MIS export carries accounts-owned billing / payment fields, so it's
     // limited to the accounts desk + super admins (and blocked server-side) —
     // operators and regional admins don't see it.
@@ -511,7 +514,7 @@ class _AccountsTab extends ConsumerWidget {
           if (canT) ...[
             SizedBox(height: gap),
             AppCard(
-              padding: EdgeInsets.all(mobile ? 12 : 20),
+              padding: EdgeInsets.all(mobile ? 16 : 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -526,11 +529,11 @@ class _AccountsTab extends ConsumerWidget {
                           'Export per-customer freight ledger for accounting.',
                           style: const TextStyle(
                             color: AppColors.slate,
-                            fontSize: 13,
+                            fontSize: AppType.body,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 16),
                       AppButton(
                         label: 'Tally export',
                         icon: Icons.file_download_outlined,
@@ -556,7 +559,7 @@ class _AccountsTab extends ConsumerWidget {
             Padding(
               padding: EdgeInsets.only(top: gap),
               child: AppCard(
-                padding: EdgeInsets.all(mobile ? 12 : 20),
+                padding: EdgeInsets.all(mobile ? 16 : 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -573,13 +576,13 @@ class _AccountsTab extends ConsumerWidget {
                                 'and POD details.',
                       style: const TextStyle(
                         color: AppColors.slate,
-                        fontSize: 13,
+                        fontSize: AppType.body,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
+                      spacing: 8,
+                      runSpacing: 8,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         OutlinedButton.icon(
@@ -726,7 +729,7 @@ class _AccountsTab extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                       'Fill in Balance Paid Date, Vistar Bill No and Vistar '
                       'Bill Date in the downloaded sheet and upload it back — '
@@ -736,7 +739,7 @@ class _AccountsTab extends ConsumerWidget {
                       'sheet is read-only.',
                       style: TextStyle(
                         color: AppColors.slate.withValues(alpha: 0.85),
-                        fontSize: 11.5,
+                        fontSize: AppType.small,
                         fontStyle: FontStyle.italic,
                       ),
                     ),
@@ -748,7 +751,7 @@ class _AccountsTab extends ConsumerWidget {
             Padding(
               padding: EdgeInsets.only(top: gap),
               child: AppCard(
-                padding: EdgeInsets.all(mobile ? 12 : 20),
+                padding: EdgeInsets.all(mobile ? 16 : 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -771,7 +774,7 @@ class _AccountsTab extends ConsumerWidget {
                                 'sales, transport cost, gross & net profit per customer.',
                       style: const TextStyle(
                         color: AppColors.slate,
-                        fontSize: 13,
+                        fontSize: AppType.body,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -780,14 +783,14 @@ class _AccountsTab extends ConsumerWidget {
                       'marked paid — so the figures reflect realised business.',
                       style: TextStyle(
                         color: AppColors.slate.withValues(alpha: 0.85),
-                        fontSize: 11.5,
+                        fontSize: AppType.small,
                         fontStyle: FontStyle.italic,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
+                      spacing: 8,
+                      runSpacing: 8,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         // Custom inclusive date range — overrides Year/Month
@@ -984,7 +987,7 @@ class _AccountsTab extends ConsumerWidget {
     }
     if (!context.mounted) return;
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => _MisImportDialog(result: preview, filename: file.name),
     );
@@ -993,10 +996,10 @@ class _AccountsTab extends ConsumerWidget {
     // The write is sequential server-side and can run for a while on a big
     // sheet, so block the UI with a spinner rather than leaving the button
     // looking idle.
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const AlertDialog(
+      builder: (_) => const AppDialog(
         content: Row(
           children: [
             SizedBox(
@@ -1038,7 +1041,7 @@ class _AccountsTab extends ConsumerWidget {
     ref.invalidate(dashboardSummaryProvider);
     await ref.read(lrListProvider.notifier).refresh(force: true);
     if (!context.mounted) return;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (ctx) => _MisImportDialog(result: applied!, filename: file.name),
     );
@@ -1058,7 +1061,7 @@ class _MisImportDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final dry = result.dryRun;
     final nothingToDo = !result.hasWork;
-    return AlertDialog(
+    return AppDialog(
       title: Text(dry ? 'Review MIS updates' : 'MIS upload complete'),
       content: SizedBox(
         width: 520,
@@ -1071,10 +1074,10 @@ class _MisImportDialog extends StatelessWidget {
                 filename,
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
-                  fontSize: 13,
+                  fontSize: AppType.body,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               _stat(
                 dry ? 'LRs to update' : 'LRs updated',
                 result.updatedCount,
@@ -1095,7 +1098,7 @@ class _MisImportDialog extends StatelessWidget {
               if (result.errorCount > 0)
                 _stat('Rows with problems', result.errorCount, Colors.red),
               if (result.ignoredColumns.isNotEmpty) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 _note(
                   'Ignored (you do not have permission to change these): '
                   '${result.ignoredColumns.join(', ')}.',
@@ -1103,7 +1106,7 @@ class _MisImportDialog extends StatelessWidget {
                 ),
               ],
               if (nothingToDo) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 _note(
                   result.rowsWithValues == 0
                       ? 'None of the editable columns had a value in them, so '
@@ -1163,14 +1166,16 @@ class _MisImportDialog extends StatelessWidget {
   }
 
   static Widget _stat(String label, int value, Color color) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
+    padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       children: [
-        Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
+        Expanded(
+          child: Text(label, style: const TextStyle(fontSize: AppType.body)),
+        ),
         Text(
           '$value',
           style: TextStyle(
-            fontSize: 13,
+            fontSize: AppType.body,
             fontWeight: FontWeight.w800,
             color: color,
           ),
@@ -1179,8 +1184,10 @@ class _MisImportDialog extends StatelessWidget {
     ),
   );
 
-  static Widget _note(String text, Color color) =>
-      Text(text, style: TextStyle(fontSize: 11.5, color: color));
+  static Widget _note(String text, Color color) => Text(
+    text,
+    style: TextStyle(fontSize: AppType.small, color: color),
+  );
 
   /// A collapsed list of affected rows. Only the first 200 of each kind come
   /// back from the server, so say so when the count runs past what's shown.
@@ -1197,7 +1204,10 @@ class _MisImportDialog extends StatelessWidget {
         child: ExpansionTile(
           title: Text(
             '$title ($total)',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              fontSize: AppType.body,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           tilePadding: EdgeInsets.zero,
           childrenPadding: const EdgeInsets.only(bottom: 8),
@@ -1210,10 +1220,10 @@ class _MisImportDialog extends StatelessWidget {
                 itemBuilder: (_, i) {
                   final r = rows[i];
                   return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Text(
                       'Row ${r.row} · ${r.lrNo} — ${detail(r)}',
-                      style: const TextStyle(fontSize: 11.5),
+                      style: const TextStyle(fontSize: AppType.small),
                     ),
                   );
                 },
@@ -1225,7 +1235,7 @@ class _MisImportDialog extends StatelessWidget {
                 child: Text(
                   '…and ${total - rows.length} more',
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppType.small,
                     fontStyle: FontStyle.italic,
                   ),
                 ),
@@ -1257,7 +1267,7 @@ class _StatRow extends StatelessWidget {
               SizedBox(
                 width: (c.maxWidth - spacing * (cols - 1)) / cols,
                 child: AppCard(
-                  padding: EdgeInsets.all(mobile ? 11 : 20),
+                  padding: EdgeInsets.all(mobile ? 8 : 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -1269,10 +1279,10 @@ class _StatRow extends StatelessWidget {
                         style: TextStyle(
                           color: AppColors.slate,
                           fontWeight: FontWeight.w700,
-                          fontSize: mobile ? 11 : 12.5,
+                          fontSize: AppType.small,
                         ),
                       ),
-                      SizedBox(height: mobile ? 3 : 4),
+                      SizedBox(height: 4),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
@@ -1281,7 +1291,7 @@ class _StatRow extends StatelessWidget {
                           style: TextStyle(
                             color: AppColors.ink,
                             fontWeight: FontWeight.w800,
-                            fontSize: mobile ? 18 : 22,
+                            fontSize: mobile ? AppType.title : AppType.display,
                             letterSpacing: -0.4,
                           ),
                         ),
@@ -1312,14 +1322,14 @@ class _BreakdownCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final mobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     return AppCard(
-      padding: EdgeInsets.all(mobile ? 12 : 20),
+      padding: EdgeInsets.all(mobile ? 16 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionTitle(icon: icon, title: title),
           for (final item in items)
             Padding(
-              padding: EdgeInsets.symmetric(vertical: mobile ? 4 : 5),
+              padding: EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
                   Expanded(
@@ -1336,8 +1346,8 @@ class _BreakdownCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 3,
+                      horizontal: 8,
+                      vertical: 4,
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.plum.withValues(alpha: 0.1),
@@ -1348,7 +1358,7 @@ class _BreakdownCard extends StatelessWidget {
                       style: const TextStyle(
                         color: AppColors.plum,
                         fontWeight: FontWeight.w800,
-                        fontSize: 12.5,
+                        fontSize: AppType.small,
                       ),
                     ),
                   ),
@@ -1438,7 +1448,7 @@ class _ExportRangeDialogState extends State<_ExportRangeDialog> {
   @override
   Widget build(BuildContext context) {
     final count = lrsInExportRange(widget.lrs, _range).length;
-    return AlertDialog(
+    return AppDialog(
       title: const Text('Download Excel'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1446,12 +1456,12 @@ class _ExportRangeDialogState extends State<_ExportRangeDialog> {
         children: [
           const Text(
             'Pick a date range, or export every LR.',
-            style: TextStyle(color: AppColors.slate, fontSize: 13),
+            style: TextStyle(color: AppColors.slate, fontSize: AppType.body),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Wrap(
-            spacing: 10,
-            runSpacing: 10,
+            spacing: 8,
+            runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               OutlinedButton.icon(
@@ -1471,7 +1481,7 @@ class _ExportRangeDialogState extends State<_ExportRangeDialog> {
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Text(
             widget.serverSide
                 ? (_range == null
@@ -1480,7 +1490,7 @@ class _ExportRangeDialogState extends State<_ExportRangeDialog> {
                 : '$count of ${widget.lrs.length} LRs will be exported.',
             style: const TextStyle(
               color: AppColors.slate,
-              fontSize: 12.5,
+              fontSize: AppType.small,
               fontWeight: FontWeight.w700,
             ),
           ),

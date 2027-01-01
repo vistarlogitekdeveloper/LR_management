@@ -1,9 +1,11 @@
+import '../../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../masters/widgets/master_actions.dart';
 import '../../masters/widgets/master_page.dart';
 import '../providers/capacity_options_provider.dart';
+import '../../../core/theme/glass.dart';
 
 /// Admin screen to manage the Vehicle Capacity dropdown options shown on the LR
 /// form. Options are tenant-scoped — adding / renaming / removing here only
@@ -20,9 +22,9 @@ class CapacityOptionsScreen extends ConsumerWidget {
     // route is gone, so the controller is no longer attached to any TextField.
     final ctrl = TextEditingController(text: initial);
     try {
-      return await showDialog<String>(
+      return await showAppDialog<String>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => AppDialog(
           title: Text(
             initial.isEmpty ? 'Add Capacity Option' : 'Rename Option',
           ),

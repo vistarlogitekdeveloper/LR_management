@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_type.dart';
 
 /// How recent a trip's last location fix is (30 Oct 2026). SIM fixes arrive
 /// every ~15–20 min, so an hour without one is already worth a look.
@@ -68,7 +69,11 @@ class FreshnessTag extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           freshness.label,
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c),
+          style: TextStyle(
+            fontSize: AppType.small,
+            fontWeight: FontWeight.w700,
+            color: c,
+          ),
         ),
       ],
     );

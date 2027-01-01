@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/theme/app_colors.dart';
 import '../utils/maps_config.dart';
 import '../utils/maps_loader.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Which surface the picker ended up with. The dialog above needs this for two
 /// things it cannot infer: whose attribution to print, and whether to explain a
@@ -427,7 +428,7 @@ class _MapSkeletonState extends State<_MapSkeleton>
             child: Text(
               'Loading map…',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppType.small,
                 color: AppColors.slate.withValues(alpha: 0.9),
               ),
             ),

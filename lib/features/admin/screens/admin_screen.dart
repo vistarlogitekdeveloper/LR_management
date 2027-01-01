@@ -8,6 +8,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 class AdminScreen extends ConsumerWidget {
   const AdminScreen({super.key});
@@ -84,7 +85,7 @@ class AdminScreen extends ConsumerWidget {
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           const AppTopbar(
@@ -142,7 +143,7 @@ class _AdminTile extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(24),
         onTap: () => context.go(path),
         child: AppCard(
           child: Column(
@@ -154,18 +155,18 @@ class _AdminTile extends StatelessWidget {
                 height: 48,
                 decoration: BoxDecoration(
                   color: tint.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 alignment: Alignment.center,
                 child: Icon(icon, size: 24, color: tint),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Text(
                 title,
                 style: const TextStyle(
                   color: AppColors.ink,
                   fontWeight: FontWeight.w800,
-                  fontSize: 16,
+                  fontSize: AppType.title,
                 ),
               ),
               const SizedBox(height: 4),
@@ -173,7 +174,7 @@ class _AdminTile extends StatelessWidget {
                 subtitle,
                 style: const TextStyle(
                   color: AppColors.slate,
-                  fontSize: 13,
+                  fontSize: AppType.body,
                   height: 1.4,
                 ),
               ),

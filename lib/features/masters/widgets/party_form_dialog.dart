@@ -1,3 +1,4 @@
+import '../../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/labeled_field.dart';
 import '../providers/master_providers.dart';
 import 'master_actions.dart';
+import '../../../core/theme/glass.dart';
 
 /// Party create/edit form. Unlike the other text-only masters it carries a
 /// multi-select Roles group (Consignor / Consignee / Customer, at least one
@@ -27,10 +29,10 @@ class PartyFormDialog extends ConsumerStatefulWidget {
     Party? existing,
     bool defaultCustomer = false,
   }) {
-    return showDialog<Party>(
+    return showAppDialog<Party>(
       context: context,
       builder: (_) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         insetPadding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720, maxHeight: 760),
@@ -137,7 +139,7 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
         _header(),
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(24),
             child: Form(
               key: _formKey,
               child: LayoutBuilder(
@@ -147,7 +149,7 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
                   final w = (c.maxWidth - spacing * (cols - 1)) / cols;
                   return Wrap(
                     spacing: spacing,
-                    runSpacing: 14,
+                    runSpacing: 16,
                     children: [
                       SizedBox(
                         width: w,
@@ -189,30 +191,9 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
     );
   }
 
-  Widget _header() => Container(
-    padding: const EdgeInsets.all(20),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: AppColors.line)),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            _existing == null ? 'New Party' : 'Edit Party',
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppColors.ink,
-            ),
-          ),
-        ),
-        IconButton(
-          tooltip: 'Close',
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.close_outlined, color: AppColors.slate),
-        ),
-      ],
-    ),
+  Widget _header() => PopupHeader(
+    title: Text(_existing == null ? 'New Party' : 'Edit Party'),
+    onClose: () => Navigator.pop(context),
   );
 
   Widget _text(
@@ -249,7 +230,7 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
           ? 'Select at least one role — Consignor, Consignee or Customer.'
           : null,
       child: Wrap(
-        spacing: 10,
+        spacing: 8,
         runSpacing: 8,
         children: [
           _roleChip('Consignor', _isConsignor, (v) => _isConsignor = v),
@@ -277,7 +258,7 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
         color: selected ? AppColors.plum : AppColors.slate,
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         side: BorderSide(color: selected ? AppColors.plum : AppColors.line),
       ),
       backgroundColor: Colors.white,
@@ -285,7 +266,7 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
   }
 
   Widget _footer() => Container(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(24),
     decoration: const BoxDecoration(
       border: Border(top: BorderSide(color: AppColors.line)),
     ),
@@ -297,7 +278,7 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
           kind: BtnKind.ghost,
           onPressed: () => Navigator.pop(context),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         AppButton(
           label: _saving ? 'Saving…' : 'Save',
           icon: Icons.save_outlined,

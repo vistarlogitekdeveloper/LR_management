@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/glass.dart';
 
 /// A lightweight shimmer placeholder shown while a screen's first data load is
 /// in flight, so an empty API response and a still-loading one no longer look
@@ -106,7 +106,7 @@ class ShimmerRows extends StatelessWidget {
         children: [
           for (var i = 0; i < rows; i++)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 11),
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
                 children: [
                   if (showLeadingIcon) ...[
@@ -143,13 +143,13 @@ class ShimmerCards extends StatelessWidget {
         children: [
           for (var i = 0; i < cards; i++)
             Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(12),
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(16),
               height: height,
               decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.line),
+                color: Glass.tile,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Glass.line),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

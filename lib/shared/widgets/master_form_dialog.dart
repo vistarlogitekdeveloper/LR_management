@@ -1,3 +1,4 @@
+import '../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -6,6 +7,8 @@ import 'app_button.dart';
 import 'form_field_spec.dart';
 import 'labeled_field.dart';
 import './searchable_field.dart';
+import '../../core/theme/app_type.dart';
+import '../../core/theme/glass.dart';
 
 class MasterFormDialog extends StatefulWidget {
   final String title;
@@ -31,10 +34,10 @@ class MasterFormDialog extends StatefulWidget {
     Map<String, String> initial = const {},
     required Future<bool> Function(Map<String, String> values) onSave,
   }) {
-    return showDialog<bool>(
+    return showAppDialog<bool>(
       context: context,
       builder: (_) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         insetPadding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720, maxHeight: 720),
@@ -146,50 +149,14 @@ class _MasterFormDialogState extends State<MasterFormDialog> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppColors.line)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      widget.title,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    if (widget.subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        widget.subtitle!,
-                        style: const TextStyle(
-                          color: AppColors.slate,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: 'Close',
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_outlined, color: AppColors.slate),
-              ),
-            ],
-          ),
+        PopupHeader(
+          title: Text(widget.title),
+          subtitle: widget.subtitle,
+          onClose: () => Navigator.pop(context),
         ),
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(24),
             child: Form(
               key: _formKey,
               child: LayoutBuilder(
@@ -198,7 +165,7 @@ class _MasterFormDialogState extends State<MasterFormDialog> {
                   const spacing = 14.0;
                   return Wrap(
                     spacing: spacing,
-                    runSpacing: 14,
+                    runSpacing: 16,
                     children: [
                       for (final f in widget.fields)
                         SizedBox(
@@ -215,7 +182,7 @@ class _MasterFormDialogState extends State<MasterFormDialog> {
           ),
         ),
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(24),
           decoration: const BoxDecoration(
             border: Border(top: BorderSide(color: AppColors.line)),
           ),
@@ -227,7 +194,7 @@ class _MasterFormDialogState extends State<MasterFormDialog> {
                 kind: BtnKind.ghost,
                 onPressed: () => Navigator.pop(context),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               AppButton(
                 label: _saving ? 'Saving…' : 'Save',
                 icon: Icons.save_outlined,
@@ -263,10 +230,13 @@ class _MasterFormDialogState extends State<MasterFormDialog> {
             ),
             if (_dropdownErrors.contains(f.name))
               const Padding(
-                padding: EdgeInsets.only(top: 6, left: 12),
+                padding: EdgeInsets.only(top: 8, left: 16),
                 child: Text(
                   'Required',
-                  style: TextStyle(color: AppColors.red, fontSize: 12),
+                  style: TextStyle(
+                    color: AppColors.red,
+                    fontSize: AppType.small,
+                  ),
                 ),
               ),
           ],

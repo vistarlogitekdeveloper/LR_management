@@ -30,6 +30,14 @@ class AppColors {
     colors: [red, orange, amber, plumLight],
   );
 
+  /// Filled buttons and the selected menu item, lit from the top left.
+  static const plumGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [plumLight, plum, plumDark],
+    stops: [0, 0.5, 1],
+  );
+
   static const loginHeroGradient = RadialGradient(
     center: Alignment(-1, -1),
     radius: 1.4,

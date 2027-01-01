@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// The page title currently shown in the shell's top bar, and which
 /// [AppTopbar] put it there.
@@ -40,7 +42,7 @@ class ShellBarTitle extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: AppType.title,
                 fontWeight: FontWeight.w800,
                 color: AppColors.ink,
                 letterSpacing: -0.4,
@@ -63,7 +65,7 @@ class AppTopbar extends StatefulWidget implements PreferredSizeWidget {
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(56);
+  Size get preferredSize => const Size.fromHeight(72);
 
   @override
   State<AppTopbar> createState() => _AppTopbarState();
@@ -121,13 +123,16 @@ class _AppTopbarState extends State<AppTopbar> {
     final mobile = width < Breakpoints.phone;
     // Title + actions can't share one line on narrower viewports (e.g. with
     // devtools open) — stack the actions below the title to avoid overflow.
-    final stackActions = actions.isNotEmpty && width < 900;
+    // With many buttons (an LR's page) that is already so on a laptop.
+    final stackActions =
+        actions.isNotEmpty &&
+        (width < 900 || (actions.length > 5 && width < 1440));
     final titleText = Text(
       title,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: mobile ? 17 : 20,
+        fontSize: mobile ? AppType.title : AppType.display,
         fontWeight: FontWeight.w800,
         color: AppColors.ink,
         letterSpacing: -0.4,
@@ -139,7 +144,10 @@ class _AppTopbarState extends State<AppTopbar> {
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, color: AppColors.slate),
+            style: const TextStyle(
+              fontSize: AppType.body,
+              color: AppColors.slate,
+            ),
           );
     final Widget titleBlock = mobile
         ? Column(
@@ -148,7 +156,7 @@ class _AppTopbarState extends State<AppTopbar> {
             children: [
               titleText,
               if (subtitleText != null) ...[
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 subtitleText,
               ],
             ],
@@ -165,7 +173,7 @@ class _AppTopbarState extends State<AppTopbar> {
                   TextSpan(
                     text: '   $subtitle',
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: AppType.body,
                       fontWeight: FontWeight.w400,
                       letterSpacing: 0,
                       color: AppColors.slate,
@@ -177,14 +185,11 @@ class _AppTopbarState extends State<AppTopbar> {
             overflow: TextOverflow.ellipsis,
           );
     return Container(
-      constraints: const BoxConstraints(minHeight: 56),
-      padding: EdgeInsets.symmetric(
-        horizontal: mobile ? 12 : 16,
-        vertical: mobile ? 8 : 10,
-      ),
+      constraints: BoxConstraints(minHeight: mobile ? 56 : 72),
+      padding: EdgeInsets.symmetric(horizontal: mobile ? 16 : 24, vertical: 8),
       decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(bottom: BorderSide(color: AppColors.line)),
+        color: Glass.bar,
+        border: Border(bottom: BorderSide(color: Glass.line)),
       ),
       alignment: Alignment.centerLeft,
       child: stackActions
@@ -224,14 +229,17 @@ class _AppTopbarState extends State<AppTopbar> {
             subtitle,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, color: AppColors.slate),
+            style: const TextStyle(
+              fontSize: AppType.body,
+              color: AppColors.slate,
+            ),
           );
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(bottom: BorderSide(color: AppColors.line)),
+        color: Glass.bar,
+        border: Border(bottom: BorderSide(color: Glass.line)),
       ),
       child: actions.isEmpty
           ? sub

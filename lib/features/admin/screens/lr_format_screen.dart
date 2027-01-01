@@ -1,3 +1,4 @@
+import '../../../core/theme/glass.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/app_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ import '../../lr/widgets/lr_copy_view.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../providers/system_config_provider.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 class LrFormatScreen extends ConsumerStatefulWidget {
   const LrFormatScreen({super.key});
@@ -184,7 +186,7 @@ class _LrFormatScreenState extends ConsumerState<LrFormatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -205,7 +207,7 @@ class _LrFormatScreenState extends ConsumerState<LrFormatScreen> {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(28),
+              padding: const EdgeInsets.all(32),
               child: LayoutBuilder(
                 builder: (context, c) {
                   final wide = c.maxWidth >= Breakpoints.wide;
@@ -216,14 +218,14 @@ class _LrFormatScreenState extends ConsumerState<LrFormatScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(flex: 5, child: left),
-                        const SizedBox(width: 20),
+                        const SizedBox(width: 24),
                         Expanded(flex: 7, child: right),
                       ],
                     );
                   }
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [left, const SizedBox(height: 20), right],
+                    children: [left, const SizedBox(height: 24), right],
                   );
                 },
               ),
@@ -254,7 +256,7 @@ class _LrFormatScreenState extends ConsumerState<LrFormatScreen> {
                   onChanged: (_) => setState(() {}),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               LabeledField(
                 label: 'Tagline (printed below logo)',
                 child: TextField(
@@ -265,7 +267,7 @@ class _LrFormatScreenState extends ConsumerState<LrFormatScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 24),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -283,7 +285,7 @@ class _LrFormatScreenState extends ConsumerState<LrFormatScreen> {
                   onChanged: (_) => setState(() {}),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               LabeledField(
                 label: 'Footer (above signatory)',
                 child: TextField(
@@ -294,7 +296,7 @@ class _LrFormatScreenState extends ConsumerState<LrFormatScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 24),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,11 +338,11 @@ class _LrFormatScreenState extends ConsumerState<LrFormatScreen> {
       children: [
         const SectionTitle(icon: Icons.preview_outlined, title: 'Live preview'),
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: AppColors.mist,
+            color: Glass.tile,
             border: Border.all(color: AppColors.line),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 794),
@@ -366,7 +368,7 @@ class _LrFormatScreenState extends ConsumerState<LrFormatScreen> {
         const SizedBox(height: 8),
         const Text(
           'Preview reflects current edits. Save to apply across all print copies.',
-          style: TextStyle(color: AppColors.slate, fontSize: 12.5),
+          style: TextStyle(color: AppColors.slate, fontSize: AppType.small),
         ),
       ],
     );
@@ -382,7 +384,7 @@ class _LrFormatScreenState extends ConsumerState<LrFormatScreen> {
         style: const TextStyle(
           fontWeight: FontWeight.w700,
           color: AppColors.ink,
-          fontSize: 13.5,
+          fontSize: AppType.body,
         ),
       ),
       activeThumbColor: AppColors.plum,

@@ -19,6 +19,8 @@ import '../providers/users_provider.dart';
 import '../widgets/user_permissions_dialog.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/table_scroll.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 class UsersAdminScreen extends ConsumerWidget {
   const UsersAdminScreen({super.key});
@@ -308,12 +310,12 @@ class UsersAdminScreen extends ConsumerWidget {
     AppUser u,
   ) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.line),
+        color: Glass.tile,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Glass.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -328,36 +330,42 @@ class UsersAdminScreen extends ConsumerWidget {
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
-                    fontSize: 14,
+                    fontSize: AppType.body,
                   ),
                 ),
               ),
               _RoleBadge(role: u.role),
             ],
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
           Text(
             '@${u.username}',
-            style: const TextStyle(color: AppColors.slate, fontSize: 12.5),
+            style: const TextStyle(
+              color: AppColors.slate,
+              fontSize: AppType.small,
+            ),
           ),
           const SizedBox(height: 4),
           Row(
             children: [
               const Text(
                 'Region: ',
-                style: TextStyle(color: AppColors.slate, fontSize: 12),
+                style: TextStyle(
+                  color: AppColors.slate,
+                  fontSize: AppType.small,
+                ),
               ),
               Text(
                 u.regionName ?? '—',
                 style: TextStyle(
                   color: u.regionName == null ? AppColors.slate : AppColors.ink,
-                  fontSize: 12.5,
+                  fontSize: AppType.small,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerRight,
             child: _userActions(context, ref, currentUser, u),
@@ -380,7 +388,7 @@ class UsersAdminScreen extends ConsumerWidget {
     ref.watch(rolesProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -412,7 +420,7 @@ class UsersAdminScreen extends ConsumerWidget {
                     }
                     if (users.isEmpty) {
                       return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 28),
+                        padding: EdgeInsets.symmetric(vertical: 32),
                         child: Center(
                           child: Text(
                             'No users',
@@ -502,7 +510,7 @@ class _RoleBadge extends StatelessWidget {
       UserRole.accounts => AppColors.ok,
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(999),
@@ -512,7 +520,7 @@ class _RoleBadge extends StatelessWidget {
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.w800,
-          fontSize: 12,
+          fontSize: AppType.small,
         ),
       ),
     );

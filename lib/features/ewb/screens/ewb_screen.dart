@@ -14,6 +14,7 @@ import '../../shell/widgets/app_topbar.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/table_scroll.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 class EwbScreen extends ConsumerStatefulWidget {
   const EwbScreen({super.key});
@@ -65,12 +66,12 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
     final now = DateTime.now();
     final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final cardPad = isMobile
-        ? const EdgeInsets.all(12)
-        : const EdgeInsets.all(20);
-    final gap = isMobile ? 10.0 : 20.0;
+        ? const EdgeInsets.all(16)
+        : const EdgeInsets.all(24);
+    final gap = isMobile ? 8.0 : 24.0;
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           const AppTopbar(
@@ -112,7 +113,7 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
                                 }),
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 16),
                             FilledButton(
                               onPressed: _validate,
                               child: const Text('Validate'),
@@ -120,16 +121,16 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
                           ],
                         ),
                         if (_validateMessage != null) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 16),
                           Container(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               color:
                                   (_validateOk
                                           ? AppColors.ok
                                           : AppColors.danger)
                                       .withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
                               children: [
@@ -151,7 +152,7 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
                                           ? AppColors.ok
                                           : AppColors.danger,
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 13,
+                                      fontSize: AppType.body,
                                     ),
                                   ),
                                 ),
@@ -359,7 +360,7 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
       }
     }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
@@ -369,7 +370,7 @@ class _EwbScreenState extends ConsumerState<EwbScreen> {
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.w800,
-          fontSize: 12,
+          fontSize: AppType.small,
         ),
       ),
     );
@@ -395,13 +396,13 @@ class _EwbStat extends StatelessWidget {
     if (compact) {
       // narrow 3-across mobile tile: icon + value + label stacked
       return AppCard(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, color: tint, size: 20),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -410,11 +411,11 @@ class _EwbStat extends StatelessWidget {
                 style: const TextStyle(
                   color: AppColors.ink,
                   fontWeight: FontWeight.w800,
-                  fontSize: 20,
+                  fontSize: AppType.display,
                 ),
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             Text(
               label,
               maxLines: 2,
@@ -422,7 +423,7 @@ class _EwbStat extends StatelessWidget {
               style: const TextStyle(
                 color: AppColors.slate,
                 fontWeight: FontWeight.w700,
-                fontSize: 11,
+                fontSize: AppType.small,
                 height: 1.15,
               ),
             ),
@@ -438,12 +439,12 @@ class _EwbStat extends StatelessWidget {
             height: 42,
             decoration: BoxDecoration(
               color: tint.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
             ),
             alignment: Alignment.center,
             child: Icon(icon, color: tint, size: 24),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,7 +455,7 @@ class _EwbStat extends StatelessWidget {
                   style: const TextStyle(
                     color: AppColors.slate,
                     fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
+                    fontSize: AppType.small,
                   ),
                 ),
                 FittedBox(
@@ -465,7 +466,7 @@ class _EwbStat extends StatelessWidget {
                     style: const TextStyle(
                       color: AppColors.ink,
                       fontWeight: FontWeight.w800,
-                      fontSize: 22,
+                      fontSize: AppType.display,
                     ),
                   ),
                 ),

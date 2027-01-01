@@ -1,9 +1,9 @@
+import '../../../core/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../admin/providers/system_config_provider.dart';
 import '../../masters/widgets/master_actions.dart';
@@ -36,7 +36,7 @@ class _PrintLrScreenState extends ConsumerState<PrintLrScreen> {
 
     return asyncLr.when(
       loading: () => const Scaffold(
-        backgroundColor: AppColors.mist,
+        backgroundColor: Colors.transparent,
         body: Column(
           children: [
             AppTopbar(title: 'Print LR'),
@@ -45,13 +45,13 @@ class _PrintLrScreenState extends ConsumerState<PrintLrScreen> {
         ),
       ),
       error: (e, _) => Scaffold(
-        backgroundColor: AppColors.mist,
+        backgroundColor: Colors.transparent,
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(MasterActions.messageFor(e)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               AppButton(label: 'Back', onPressed: () => context.go('/lrs')),
             ],
           ),
@@ -80,7 +80,7 @@ class _PrintLrScreenState extends ConsumerState<PrintLrScreen> {
         }
 
         return Scaffold(
-          backgroundColor: AppColors.mist,
+          backgroundColor: Colors.transparent,
           body: Column(
             children: [
               AppTopbar(
@@ -112,9 +112,7 @@ class _PrintLrScreenState extends ConsumerState<PrintLrScreen> {
                   canChangeOrientation: false,
                   canChangePageFormat: false,
                   canDebug: false,
-                  scrollViewDecoration: const BoxDecoration(
-                    color: AppColors.mist,
-                  ),
+                  scrollViewDecoration: const BoxDecoration(color: Glass.tile),
                   loadingWidget: const Center(
                     child: CircularProgressIndicator(),
                   ),

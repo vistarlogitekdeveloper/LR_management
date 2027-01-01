@@ -1,7 +1,10 @@
+import '../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import 'app_button.dart';
+import '../../core/theme/app_type.dart';
+import '../../core/theme/glass.dart';
 
 Future<bool> showConfirmDialog({
   required BuildContext context,
@@ -11,69 +14,30 @@ Future<bool> showConfirmDialog({
   String cancelLabel = 'Cancel',
   bool destructive = true,
 }) async {
-  final result = await showDialog<bool>(
+  final result = await showAppDialog<bool>(
     context: context,
-    builder: (dialogContext) => Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: ConstrainedBox(
+    builder: (dialogContext) => AppDialog(
+      icon: destructive ? Icons.warning_amber_outlined : Icons.help_outline,
+      title: Text(title),
+      content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: (destructive ? AppColors.danger : AppColors.plum)
-                      .withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  destructive
-                      ? Icons.warning_amber_outlined
-                      : Icons.help_outline,
-                  color: destructive ? AppColors.danger : AppColors.plum,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                message,
-                style: const TextStyle(color: AppColors.slate, fontSize: 13.5),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  AppButton(
-                    label: cancelLabel,
-                    kind: BtnKind.ghost,
-                    onPressed: () => Navigator.pop(dialogContext, false),
-                  ),
-                  const SizedBox(width: 10),
-                  AppButton(
-                    label: confirmLabel,
-                    kind: destructive ? BtnKind.danger : BtnKind.primary,
-                    onPressed: () => Navigator.pop(dialogContext, true),
-                  ),
-                ],
-              ),
-            ],
-          ),
+        child: Text(
+          message,
+          style: const TextStyle(color: AppColors.ink, fontSize: AppType.body),
         ),
       ),
+      actions: [
+        AppButton(
+          label: cancelLabel,
+          kind: BtnKind.ghost,
+          onPressed: () => Navigator.pop(dialogContext, false),
+        ),
+        AppButton(
+          label: confirmLabel,
+          kind: destructive ? BtnKind.danger : BtnKind.primary,
+          onPressed: () => Navigator.pop(dialogContext, true),
+        ),
+      ],
     ),
   );
   return result == true;

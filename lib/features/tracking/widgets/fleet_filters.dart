@@ -7,6 +7,7 @@ import '../data/fleet_filter.dart';
 import '../data/tracking_repository.dart';
 import '../providers/tracking_providers.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Scope chips (with counts), region and search for the Active tab. Everything
 /// filters the already-loaded fleet, so results land on the tap / keystroke.
@@ -44,7 +45,7 @@ class FleetFilters extends ConsumerWidget {
                   children: [
                     Expanded(flex: compact ? 3 : 6, child: search),
                     if (region != null) ...[
-                      SizedBox(width: compact ? 8 : 12),
+                      SizedBox(width: compact ? 8 : 16),
                       Expanded(flex: compact ? 2 : 3, child: region),
                     ],
                   ],
@@ -59,7 +60,7 @@ class FleetFilters extends ConsumerWidget {
                         selected: filter.scope == s,
                         visualDensity: VisualDensity.compact,
                         labelStyle: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppType.small,
                           fontWeight: FontWeight.w700,
                           color: filter.scope == s
                               ? AppColors.white
@@ -154,10 +155,7 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
 
     return TextField(
       controller: _controller,
-      style: TextStyle(
-        fontSize: widget.compact ? 13 : 14,
-        color: AppColors.ink,
-      ),
+      style: TextStyle(fontSize: AppType.body, color: AppColors.ink),
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         // Same height as the region box beside it.
@@ -192,14 +190,14 @@ class _ChipRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!oneLine) {
-      return Wrap(spacing: 6, runSpacing: 6, children: children);
+      return Wrap(spacing: 8, runSpacing: 8, children: children);
     }
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
+            if (i > 0) const SizedBox(width: 8),
             children[i],
           ],
         ],

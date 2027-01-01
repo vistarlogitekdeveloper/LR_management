@@ -1,3 +1,4 @@
+import '../../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,8 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../data/tracking_repository.dart';
 import '../providers/tracking_providers.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// "Halted 12 h at Nashik since 08 Oct, 9:40 PM"
 String haltSummary(TripHalt h) {
@@ -28,7 +31,7 @@ class HaltLine extends ConsumerWidget {
     final alert = halt.overAlertLimit;
     final color = alert ? AppColors.danger : AppColors.warn;
     return Padding(
-      padding: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.only(top: 8),
       child: Row(
         children: [
           Icon(Icons.pause_circle_filled_rounded, size: 16, color: color),
@@ -39,7 +42,7 @@ class HaltLine extends ConsumerWidget {
                   ? '${haltSummary(halt)} · ${halt.ackReason?.label ?? 'acknowledged'}'
                   : haltSummary(halt),
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: AppType.small,
                 fontWeight: FontWeight.w700,
                 color: color,
               ),
@@ -58,7 +61,7 @@ class HaltLine extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 minimumSize: const Size(0, 30),
                 textStyle: const TextStyle(
-                  fontSize: 12,
+                  fontSize: AppType.small,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -77,7 +80,7 @@ Future<bool> showAcknowledgeHaltDialog(
   required String lrId,
   required TripHalt halt,
 }) async {
-  final done = await showDialog<bool>(
+  final done = await showAppDialog<bool>(
     context: context,
     builder: (_) => _AckDialog(lrId: lrId, halt: halt),
   );
@@ -152,7 +155,7 @@ class _AckDialogState extends ConsumerState<_AckDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppDialog(
       title: const Text('Acknowledge halt'),
       content: SizedBox(
         width: 380,
@@ -172,18 +175,21 @@ class _AckDialogState extends ConsumerState<_AckDialog> {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   widget.halt.address!,
-                  style: const TextStyle(fontSize: 12, color: AppColors.slate),
+                  style: const TextStyle(
+                    fontSize: AppType.small,
+                    color: AppColors.slate,
+                  ),
                 ),
               ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             const Text(
               'Why is the vehicle halted?',
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Wrap(
-              spacing: 6,
-              runSpacing: 6,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final r in HaltReasonX.pickable)
                   ChoiceChip(
@@ -195,7 +201,7 @@ class _AckDialogState extends ConsumerState<_AckDialog> {
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             TextField(
               controller: _note,
               enabled: !_saving,
@@ -248,16 +254,16 @@ class HaltBanner extends ConsumerWidget {
     final alert = halt.overAlertLimit;
     final color = alert ? AppColors.danger : AppColors.warn;
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color.withValues(alpha: 0.5)),
       ),
       child: Row(
         children: [
           Icon(Icons.pause_circle_filled_rounded, color: color),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,7 +272,7 @@ class HaltBanner extends ConsumerWidget {
                   haltSummary(halt),
                   style: TextStyle(fontWeight: FontWeight.w800, color: color),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   halt.acknowledged
                       ? 'Acknowledged: ${halt.ackReason?.label ?? '—'}'
@@ -275,7 +281,10 @@ class HaltBanner extends ConsumerWidget {
                       ? 'Alert sent to the LR creator and admins. Reach the '
                             'driver, then acknowledge with the reason.'
                       : 'Alerted at $haltAlertHours h if the vehicle does not move.',
-                  style: const TextStyle(fontSize: 12, color: AppColors.slate),
+                  style: const TextStyle(
+                    fontSize: AppType.small,
+                    color: AppColors.slate,
+                  ),
                 ),
                 if (onChangeDriver != null)
                   TextButton.icon(
@@ -287,7 +296,7 @@ class HaltBanner extends ConsumerWidget {
                       padding: EdgeInsets.zero,
                       visualDensity: VisualDensity.compact,
                       textStyle: const TextStyle(
-                        fontSize: 12,
+                        fontSize: AppType.small,
                         fontWeight: FontWeight.w800,
                       ),
                     ),

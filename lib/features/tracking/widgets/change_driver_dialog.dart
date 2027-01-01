@@ -1,3 +1,4 @@
+import '../../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,6 +10,8 @@ import '../data/driver_change.dart';
 import '../data/driver_change_rules.dart';
 import '../providers/tracking_providers.dart';
 import 'change_driver_effects.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// Change the driver of a running trip: pick the new driver, add a note, and
 /// the server switches the LR and moves tracking to the new phone. Returns the
@@ -19,7 +22,7 @@ Future<DriverChangeResult?> showChangeDriverDialog(
   required String? currentDriverId,
   required String? currentDriverName,
 }) {
-  return showDialog<DriverChangeResult>(
+  return showAppDialog<DriverChangeResult>(
     context: context,
     barrierDismissible: false,
     builder: (_) => _ChangeDriverDialog(
@@ -105,12 +108,8 @@ class _ChangeDriverDialogState extends ConsumerState<_ChangeDriverDialog> {
     final from = (widget.currentDriverName ?? '').isEmpty
         ? 'the current driver'
         : widget.currentDriverName!;
-    return AlertDialog(
-      icon: const Icon(
-        Icons.swap_horiz_outlined,
-        color: AppColors.plum,
-        size: 30,
-      ),
+    return AppDialog(
+      icon: Icons.swap_horiz_outlined,
       title: const Text('Change driver'),
       // A short window (a laptop at 700 px) must still reach the buttons, so
       // the content scrolls inside the fixed width. Not AlertDialog.scrollable:
@@ -127,12 +126,12 @@ class _ChangeDriverDialogState extends ConsumerState<_ChangeDriverDialog> {
                 'The driver of this trip changed on the way? Pick who drives now. '
                 'Currently: $from.',
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: AppType.body,
                   color: AppColors.slate,
                   height: 1.4,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               TextField(
                 controller: _search,
                 autofocus: true,
@@ -156,7 +155,7 @@ class _ChangeDriverDialogState extends ConsumerState<_ChangeDriverDialog> {
                   _error = null;
                 }),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               TextField(
                 controller: _note,
                 enabled: !_saving,
@@ -178,7 +177,7 @@ class _ChangeDriverDialogState extends ConsumerState<_ChangeDriverDialog> {
                   _error!,
                   style: const TextStyle(
                     color: AppColors.danger,
-                    fontSize: 12.5,
+                    fontSize: AppType.small,
                   ),
                 ),
               ],
@@ -240,7 +239,7 @@ class _DriverList extends StatelessWidget {
         child: Text(
           'No matching driver. Add the new driver in Masters → Drivers first.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.slate, fontSize: 12.5),
+          style: TextStyle(color: AppColors.slate, fontSize: AppType.small),
         ),
       );
     }

@@ -1,3 +1,5 @@
+import '../../../shared/widgets/section_title.dart';
+import '../../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../../../shared/widgets/app_message.dart';
@@ -23,6 +25,8 @@ import '../providers/quotation_providers.dart';
 import '../widgets/quotation_pdf.dart';
 import '../widgets/quotation_result.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// Create or edit a quotation ([id] null = new). From / To and Vehicle Type
 /// suggest values from the Routes and Vehicle Types masters, and accept any
@@ -274,7 +278,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
     final saved = await _save();
     if (saved == null || !mounted) return;
     final user = ref.read(currentUserProvider);
-    final draft = await showDialog<_MailDraft>(
+    final draft = await showAppDialog<_MailDraft>(
       context: context,
       builder: (_) => _SendDialog(
         initial: _MailDraft(
@@ -332,7 +336,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       q,
       senderName: ref.read(currentUserProvider)?.name ?? '',
     );
-    final body = await showDialog<String>(
+    final body = await showAppDialog<String>(
       context: context,
       builder: (_) =>
           _ReminderDialog(to: q.sentTo, body: text, count: q.reminderCount),
@@ -429,7 +433,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
     final pad = AppSpacing.page(context);
     final title = _saved == null ? 'New Quotation' : _saved!.number;
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -482,6 +486,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                 key: const ValueKey('quotation-pdf'),
                 label: 'Save & PDF',
                 icon: Icons.picture_as_pdf_outlined,
+                kind: BtnKind.soft,
                 small: true,
                 onPressed: _busy || _loading ? null : _pdf,
               ),
@@ -521,12 +526,12 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                             quotation: _saved!,
                             onChange: _busy ? null : () => _setResult(),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 16),
                         ],
                         _details(mobile),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                         _rates(mobile),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                         _termsCard(),
                       ],
                     ),
@@ -537,13 +542,23 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
     );
   }
 
-  Widget _grid(bool mobile, List<Widget> children) => Wrap(
-    spacing: 14,
-    runSpacing: 10,
-    children: [
-      for (final c in children)
-        SizedBox(width: mobile ? double.infinity : 320, child: c),
-    ],
+  /// Equal columns across the whole card, as many as fit.
+  Widget _grid(bool mobile, List<Widget> children) => LayoutBuilder(
+    builder: (context, c) {
+      const gap = AppSpacing.md;
+      final cols = mobile ? 1 : (c.maxWidth / 280).floor().clamp(1, 4);
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final child in children)
+            SizedBox(
+              width: (c.maxWidth - gap * (cols - 1)) / cols,
+              child: child,
+            ),
+        ],
+      );
+    },
   );
 
   Widget _details(bool mobile) {
@@ -559,11 +574,10 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Details',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          const SectionTitle(
+            icon: Icons.request_quote_outlined,
+            title: 'Details',
           ),
-          const SizedBox(height: 10),
           _grid(mobile, [
             LabeledField(
               label: 'Pick a customer (optional)',
@@ -738,25 +752,18 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Vehicle-wise and route-wise rates',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                ),
-              ),
-              AppButton(
-                key: const ValueKey('quotation-add-row'),
-                label: 'Add row',
-                icon: Icons.add_outlined,
-                kind: BtnKind.soft,
-                small: true,
-                onPressed: () => setState(() => _lines.add(_LineCtrls())),
-              ),
-            ],
+          SectionTitle(
+            icon: Icons.route_outlined,
+            title: 'Vehicle-wise and route-wise rates',
+            trailing: AppButton(
+              key: const ValueKey('quotation-add-row'),
+              label: 'Add row',
+              icon: Icons.add_outlined,
+              kind: BtnKind.soft,
+              small: true,
+              onPressed: () => setState(() => _lines.add(_LineCtrls())),
+            ),
           ),
-          const SizedBox(height: 10),
           for (var i = 0; i < _lines.length; i++) ...[
             if (i > 0) const Divider(height: 22),
             Row(
@@ -778,9 +785,10 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                   ),
               ],
             ),
+            const SizedBox(height: 16),
             Wrap(
-              spacing: 10,
-              runSpacing: 8,
+              spacing: 16,
+              runSpacing: 16,
               children: [
                 _box(
                   mobile,
@@ -917,14 +925,13 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Terms & Conditions',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        const SectionTitle(
+          icon: Icons.gavel_outlined,
+          title: 'Terms & Conditions',
         ),
-        const SizedBox(height: 4),
         const Text(
           'One term per line; they print numbered. {valid_until} prints the Valid Until date.',
-          style: TextStyle(fontSize: 12, color: AppColors.slate),
+          style: TextStyle(fontSize: AppType.small, color: AppColors.slate),
         ),
         const SizedBox(height: 8),
         TextFormField(
@@ -1190,7 +1197,7 @@ class _SendDialogState extends State<_SendDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AppDialog(
     title: const Text('Email quotation to customer'),
     content: SizedBox(
       width: 560,
@@ -1321,7 +1328,7 @@ class _ReminderDialogState extends State<_ReminderDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AppDialog(
     title: const Text('Send reminder'),
     content: SizedBox(
       width: 560,
@@ -1339,9 +1346,12 @@ class _ReminderDialogState extends State<_ReminderDialog> {
               'Sent as a reply in the same e-mail thread, with the rates table in the '
               'message and the PDF attached.'
               '${widget.count > 0 ? ' Reminders sent so far: ${widget.count}.' : ''}',
-              style: const TextStyle(fontSize: 12.5, color: AppColors.slate),
+              style: const TextStyle(
+                fontSize: AppType.small,
+                color: AppColors.slate,
+              ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             TextField(
               key: const ValueKey('reminder-body'),
               controller: _body,

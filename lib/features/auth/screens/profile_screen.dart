@@ -11,6 +11,7 @@ import '../../shell/widgets/app_topbar.dart';
 import '../providers/auth_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -22,10 +23,10 @@ class ProfileScreen extends ConsumerWidget {
       return const Scaffold(body: Center(child: Text('Not signed in')));
     }
     final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
-    final cardPad = EdgeInsets.all(isMobile ? 12 : 20);
-    final gap = isMobile ? 10.0 : 20.0;
+    final cardPad = EdgeInsets.all(isMobile ? 16 : 24);
+    final gap = isMobile ? 8.0 : 24.0;
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -64,12 +65,14 @@ class ProfileScreen extends ConsumerWidget {
                                 : user.name.substring(0, 1).toUpperCase(),
                             style: TextStyle(
                               color: AppColors.plum,
-                              fontSize: isMobile ? 20 : 26,
+                              fontSize: isMobile
+                                  ? AppType.display
+                                  : AppType.display,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
-                        SizedBox(width: isMobile ? 12 : 20),
+                        SizedBox(width: isMobile ? 16 : 24),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,7 +82,9 @@ class ProfileScreen extends ConsumerWidget {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: isMobile ? 18 : 22,
+                                  fontSize: isMobile
+                                      ? AppType.title
+                                      : AppType.display,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.ink,
                                 ),
@@ -91,13 +96,13 @@ class ProfileScreen extends ConsumerWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: AppColors.slate,
-                                  fontSize: 13.5,
+                                  fontSize: AppType.body,
                                 ),
                               ),
                               const SizedBox(height: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
+                                  horizontal: 16,
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
@@ -109,7 +114,7 @@ class ProfileScreen extends ConsumerWidget {
                                   style: const TextStyle(
                                     color: AppColors.plum,
                                     fontWeight: FontWeight.w800,
-                                    fontSize: 12.5,
+                                    fontSize: AppType.small,
                                   ),
                                 ),
                               ),
@@ -194,21 +199,21 @@ class _ActionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
         child: Row(
           children: [
             Icon(icon, color: AppColors.plum, size: 20),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Expanded(
               child: Text(
                 label,
                 style: const TextStyle(
                   color: AppColors.ink,
                   fontWeight: FontWeight.w700,
-                  fontSize: 14,
+                  fontSize: AppType.body,
                 ),
               ),
             ),
@@ -228,7 +233,7 @@ class _AccessRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           Expanded(
@@ -237,7 +242,7 @@ class _AccessRow extends StatelessWidget {
               style: const TextStyle(
                 color: AppColors.ink,
                 fontWeight: FontWeight.w600,
-                fontSize: 13.5,
+                fontSize: AppType.body,
               ),
             ),
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../core/theme/app_type.dart';
 
 /// What the provider's SIM-consent status means for tracking.
 enum ConsentKind { granted, pending, refused, unknown }
@@ -54,15 +55,15 @@ class ConsentBadge extends StatelessWidget {
       ConsentKind.unknown => (AppColors.line, AppColors.slate),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 10.5,
+          fontSize: AppType.small,
           fontWeight: FontWeight.w800,
           color: fg,
         ),
@@ -90,10 +91,10 @@ class TrackingPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         boxShadow: const [
           BoxShadow(
             color: Color(0x22000000),
@@ -104,7 +105,7 @@ class TrackingPill extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 12, color: AppColors.slate),
+        style: const TextStyle(fontSize: AppType.small, color: AppColors.slate),
       ),
     );
   }
@@ -135,13 +136,13 @@ class TrackingErrorBox extends StatelessWidget {
               size: 34,
               color: AppColors.slate,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(color: AppColors.slate),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             AppButton(
               label: 'Retry',
               icon: Icons.refresh_outlined,
@@ -190,27 +191,30 @@ class TrackingEmptyState extends StatelessWidget {
               ),
               child: Icon(icon, size: 30, color: AppColors.plum),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Text(
               title,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 15,
+                fontSize: AppType.title,
                 fontWeight: FontWeight.w800,
                 color: AppColors.ink,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppColors.slate),
+                style: const TextStyle(
+                  fontSize: AppType.body,
+                  color: AppColors.slate,
+                ),
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               AppButton(
                 label: actionLabel!,
                 icon: Icons.filter_alt_off_outlined,

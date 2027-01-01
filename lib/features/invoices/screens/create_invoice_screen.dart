@@ -21,6 +21,7 @@ import '../data/invoice_repository.dart';
 import '../providers/invoice_providers.dart';
 import '../widgets/billable_lr_table.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Issue an invoice: pick the customer and a period, tick the delivered LRs to
 /// bill, then POST them.
@@ -242,7 +243,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
     final notice = _notice;
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -363,7 +364,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
                             ? ''
                             : (_gstStateNames[_placeOfSupplyCode] ?? ''),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       AppButton(
                         label: 'Issue invoice',
                         icon: Icons.receipt_long_outlined,
@@ -371,7 +372,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
                         loading: _submitting,
                         onPressed: _submit,
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 32),
                     ],
                   ),
                 ),
@@ -780,12 +781,12 @@ class _BillingCard extends StatelessWidget {
             title: 'Bill To / Ship To',
           ),
           const Padding(
-            padding: EdgeInsets.only(bottom: 12),
+            padding: EdgeInsets.only(bottom: 16),
             child: Text(
               'Prefilled from the customer master and printed exactly as typed '
               '— the invoice stores its own copy, so correcting an address '
               'here changes this document only.',
-              style: TextStyle(fontSize: 12, color: AppColors.slate),
+              style: TextStyle(fontSize: AppType.small, color: AppColors.slate),
             ),
           ),
           _PartyBlock(
@@ -794,7 +795,7 @@ class _BillingCard extends StatelessWidget {
             gstinError: billGstinError,
             onGstinChanged: onBillGstinChanged,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           _FieldGrid(
             children: [
               LabeledField(
@@ -809,14 +810,14 @@ class _BillingCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           _CheckRow(
             label: 'Ship To is the same as Bill To',
             value: shipSameAsBill,
             onChanged: onShipSameChanged,
           ),
           if (!shipSameAsBill) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             _PartyBlock(
               title: 'Ship To',
               fields: shipTo,
@@ -848,11 +849,11 @@ class _PartyBlock extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: 8),
           child: Text(
             title.toUpperCase(),
             style: const TextStyle(
-              fontSize: 11.5,
+              fontSize: AppType.small,
               fontWeight: FontWeight.w800,
               color: AppColors.plum,
               letterSpacing: 0.5,
@@ -890,7 +891,7 @@ class _PartyBlock extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         LabeledField(
           label: 'Address',
           child: TextField(
@@ -1040,7 +1041,7 @@ class _OptionsCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           LabeledField(
             label: 'Notes',
             child: TextField(
@@ -1088,15 +1089,18 @@ class _PreviewCard extends StatelessWidget {
             title: 'Invoice preview',
           ),
           const _PreviewDisclaimer(),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           if (lines.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 18),
+              padding: EdgeInsets.symmetric(vertical: 16),
               child: Center(
                 child: Text(
                   'Tick the LRs above to see the lines that will be printed.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12.5, color: AppColors.slate),
+                  style: TextStyle(
+                    fontSize: AppType.small,
+                    color: AppColors.slate,
+                  ),
                 ),
               ),
             )
@@ -1117,17 +1121,17 @@ class _PreviewCard extends StatelessWidget {
                 );
               },
             ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           _TotalRow(label: 'Sub Total', value: inrPaise(tax.subTotal)),
           for (final head in tax.heads)
             _TotalRow(label: head.label, value: inrPaise(head.amount)),
           if (tax.unresolved)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 6),
+              padding: EdgeInsets.symmetric(vertical: 8),
               child: Text(
                 'Pick the place of supply to preview the GST split.',
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppType.small,
                   fontWeight: FontWeight.w600,
                   color: AppColors.warn,
                 ),
@@ -1148,7 +1152,10 @@ class _PreviewCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 'Place of supply: $placeOfSupply',
-                style: const TextStyle(fontSize: 11.5, color: AppColors.slate),
+                style: const TextStyle(
+                  fontSize: AppType.small,
+                  color: AppColors.slate,
+                ),
               ),
             ),
         ],
@@ -1163,10 +1170,10 @@ class _PreviewDisclaimer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.amber.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1178,7 +1185,7 @@ class _PreviewDisclaimer extends StatelessWidget {
               'Preview only. The server computes the binding figures when the '
               'invoice is issued — it re-reads each LR and applies the seller '
               'GSTIN held in Invoice Settings.',
-              style: TextStyle(fontSize: 11.5, color: AppColors.ink),
+              style: TextStyle(fontSize: AppType.small, color: AppColors.ink),
             ),
           ),
         ],
@@ -1203,14 +1210,17 @@ class _PreviewRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const labelStyle = TextStyle(
-      fontSize: 12.5,
+      fontSize: AppType.small,
       fontWeight: FontWeight.w700,
       color: AppColors.ink,
     );
-    const metaStyle = TextStyle(fontSize: 11.5, color: AppColors.slate);
+    const metaStyle = TextStyle(
+      fontSize: AppType.small,
+      color: AppColors.slate,
+    );
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
@@ -1222,7 +1232,7 @@ class _PreviewRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: labelStyle),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   wide
                       ? '${line.qty} LR${line.qty == 1 ? '' : 's'}'
@@ -1264,7 +1274,7 @@ class _PreviewRow extends StatelessWidget {
             child: Text(
               inrPaise(line.amount),
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: AppType.body,
                 fontWeight: FontWeight.w800,
                 color: AppColors.ink,
               ),
@@ -1291,14 +1301,14 @@ class _TotalRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
               style: TextStyle(
-                fontSize: emphasis ? 14 : 12.5,
+                fontSize: emphasis ? AppType.body : AppType.small,
                 fontWeight: emphasis ? FontWeight.w800 : FontWeight.w600,
                 color: emphasis ? AppColors.ink : AppColors.slate,
               ),
@@ -1307,7 +1317,7 @@ class _TotalRow extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              fontSize: emphasis ? 16 : 13,
+              fontSize: emphasis ? AppType.title : AppType.body,
               fontWeight: FontWeight.w800,
               color: emphasis ? AppColors.plum : AppColors.ink,
             ),
@@ -1338,7 +1348,7 @@ class _FieldGrid extends StatelessWidget {
             (constraints.maxWidth - spacing * (columns - 1)) / columns;
         return Wrap(
           spacing: spacing,
-          runSpacing: 14,
+          runSpacing: 16,
           children: [
             for (final child in children) SizedBox(width: width, child: child),
           ],
@@ -1365,7 +1375,7 @@ class _DateField extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = value;
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: () async {
         final now = DateTime.now();
         final picked = await showDatePicker(
@@ -1397,7 +1407,7 @@ class _DateField extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: AppType.body,
             color: current == null ? AppColors.slate : AppColors.ink,
           ),
         ),
@@ -1421,7 +1431,7 @@ class _RangeField extends StatelessWidget {
   Widget build(BuildContext context) {
     final range = value;
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       child: InputDecorator(
         isEmpty: range == null,
@@ -1446,7 +1456,7 @@ class _RangeField extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: AppType.body,
             color: range == null ? AppColors.slate : AppColors.ink,
           ),
         ),
@@ -1467,8 +1477,8 @@ class _TaxChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: 10,
-      runSpacing: 10,
+      spacing: 8,
+      runSpacing: 8,
       children: [
         _ChoicePill(
           label: 'Tax invoice (with GST)',
@@ -1513,7 +1523,7 @@ class _ChoicePill extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: selected
                   ? AppColors.plum.withValues(alpha: 0.1)
@@ -1536,7 +1546,7 @@ class _ChoicePill extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppType.small,
                     fontWeight: FontWeight.w700,
                     color: selected ? AppColors.plum : AppColors.slate,
                   ),
@@ -1564,7 +1574,7 @@ class _CheckRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: () => onChanged(!value),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1579,7 +1589,7 @@ class _CheckRow extends StatelessWidget {
               child: Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: AppType.body,
                   fontWeight: FontWeight.w600,
                   color: AppColors.ink,
                 ),
@@ -1619,10 +1629,10 @@ class _NoticeBanner extends StatelessWidget {
         : AppColors.warn;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
@@ -1635,7 +1645,7 @@ class _NoticeBanner extends StatelessWidget {
             color: color,
             size: 20,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1643,7 +1653,7 @@ class _NoticeBanner extends StatelessWidget {
                 Text(
                   notice.title,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: AppType.body,
                     fontWeight: FontWeight.w800,
                     color: color,
                   ),
@@ -1652,7 +1662,7 @@ class _NoticeBanner extends StatelessWidget {
                 Text(
                   notice.message,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppType.small,
                     height: 1.4,
                     color: AppColors.ink,
                   ),
@@ -1679,7 +1689,7 @@ class _NoAccessView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           const AppTopbar(
@@ -1689,7 +1699,7 @@ class _NoAccessView extends StatelessWidget {
           Expanded(
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.all(28),
+                padding: const EdgeInsets.all(32),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1706,21 +1716,24 @@ class _NoAccessView extends StatelessWidget {
                         color: AppColors.plum,
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
                     const Text(
                       'You cannot issue invoices',
                       style: TextStyle(
-                        fontSize: 15.5,
+                        fontSize: AppType.title,
                         fontWeight: FontWeight.w800,
                         color: AppColors.ink,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     const Text(
                       'Issuing an invoice needs the Invoice Manage permission. '
                       'Ask an admin if you should have it.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12.5, color: AppColors.slate),
+                      style: TextStyle(
+                        fontSize: AppType.small,
+                        color: AppColors.slate,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     AppButton(

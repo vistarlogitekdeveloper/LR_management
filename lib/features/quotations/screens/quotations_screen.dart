@@ -21,6 +21,7 @@ import '../widgets/quotation_result.dart';
 import '../../../core/utils/debouncer.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Quotations: search, filter by status, open, download the PDF or the list
 /// as Excel, delete.
@@ -120,7 +121,7 @@ class QuotationsScreen extends ConsumerWidget {
     final mobile = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final pad = AppSpacing.page(context);
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -154,45 +155,50 @@ class QuotationsScreen extends ConsumerWidget {
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(pad, pad, pad, 0),
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
-                  width: mobile ? double.infinity : 320,
-                  child: TextField(
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      prefixIcon: Icon(Icons.search_outlined),
-                      hintText: 'Search number or customer',
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SizedBox(
+                    width: mobile ? double.infinity : 320,
+                    child: TextField(
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        prefixIcon: Icon(Icons.search_outlined),
+                        hintText: 'Search number or customer',
+                      ),
+                      onChanged: (v) => _searchDebounce(() {
+                        if (!context.mounted) return;
+                        ref.read(quotationSearchProvider.notifier).state = v;
+                      }),
+                      onSubmitted: (v) {
+                        _searchDebounce.cancel();
+                        ref.read(quotationSearchProvider.notifier).state = v;
+                      },
                     ),
-                    onChanged: (v) => _searchDebounce(() {
-                      if (!context.mounted) return;
-                      ref.read(quotationSearchProvider.notifier).state = v;
-                    }),
-                    onSubmitted: (v) {
-                      _searchDebounce.cancel();
-                      ref.read(quotationSearchProvider.notifier).state = v;
-                    },
                   ),
-                ),
-                ChoiceChip(
-                  label: const Text('All'),
-                  selected: status == null,
-                  onSelected: (_) =>
-                      ref.read(quotationStatusFilterProvider.notifier).state =
-                          null,
-                ),
-                for (final s in QuotationStatus.values)
                   ChoiceChip(
-                    label: Text(s.label),
-                    selected: status == s,
+                    label: const Text('All'),
+                    selected: status == null,
                     onSelected: (_) =>
                         ref.read(quotationStatusFilterProvider.notifier).state =
-                            s,
+                            null,
                   ),
-              ],
+                  for (final s in QuotationStatus.values)
+                    ChoiceChip(
+                      label: Text(s.label),
+                      selected: status == s,
+                      onSelected: (_) =>
+                          ref
+                                  .read(quotationStatusFilterProvider.notifier)
+                                  .state =
+                              s,
+                    ),
+                ],
+              ),
             ),
           ),
           Expanded(
@@ -238,8 +244,8 @@ class QuotationsScreen extends ConsumerWidget {
                           final q = rows[i];
                           return AppCard(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
+                              horizontal: 16,
+                              vertical: 8,
                             ),
                             child: Row(
                               children: [
@@ -257,25 +263,25 @@ class QuotationsScreen extends ConsumerWidget {
                                             fontWeight: FontWeight.w800,
                                           ),
                                         ),
-                                        const SizedBox(height: 2),
+                                        const SizedBox(height: 4),
                                         Text(
                                           '${q.customerName} · ${quotationDate(q.date)} · '
                                           '${q.lineCount} rate row${q.lineCount == 1 ? '' : 's'}'
                                           '${q.createdByName.isEmpty ? '' : ' · ${q.createdByName}'}',
                                           style: const TextStyle(
-                                            fontSize: 12.5,
+                                            fontSize: AppType.small,
                                             color: AppColors.slate,
                                           ),
                                         ),
                                         if (q.status.isResult &&
                                             q.resultRemark.isNotEmpty) ...[
-                                          const SizedBox(height: 2),
+                                          const SizedBox(height: 4),
                                           Text(
                                             '${q.status.label}: ${q.resultRemark}',
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 12.5,
+                                              fontSize: AppType.small,
                                               color: quotationStatusColor(
                                                 q.status,
                                               ),

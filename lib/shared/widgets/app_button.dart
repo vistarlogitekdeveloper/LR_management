@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/breakpoints.dart';
+import '../../core/theme/app_type.dart';
+import '../../core/theme/glass.dart';
 
 enum BtnKind { primary, ghost, soft, danger }
 
@@ -41,16 +43,16 @@ class AppButton extends StatelessWidget {
         fg = AppColors.white;
         shadow = [
           BoxShadow(
-            color: AppColors.plum.withValues(alpha: 0.28),
+            color: AppColors.plum.withValues(alpha: 0.24),
             blurRadius: 16,
-            offset: const Offset(0, 6),
+            offset: const Offset(0, 8),
           ),
         ];
         break;
       case BtnKind.ghost:
-        bg = AppColors.white;
+        bg = Glass.tile;
         fg = AppColors.plum;
-        side = const BorderSide(color: AppColors.line, width: 1.5);
+        side = const BorderSide(color: Glass.line);
         break;
       case BtnKind.soft:
         bg = AppColors.plum.withValues(alpha: 0.08);
@@ -65,19 +67,20 @@ class AppButton extends StatelessWidget {
     // Phones: small buttons grow to a 44 px finger target.
     final touch = MediaQuery.sizeOf(context).width < Breakpoints.phone;
     final padding = small
-        ? EdgeInsets.symmetric(horizontal: 12, vertical: touch ? 14 : 8)
-        : const EdgeInsets.symmetric(horizontal: 18, vertical: 13);
+        ? EdgeInsets.symmetric(horizontal: 16, vertical: touch ? 16 : 12)
+        : const EdgeInsets.symmetric(horizontal: 16, vertical: 12);
 
     final child = Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         onTap: loading ? null : onPressed,
         child: Container(
           padding: padding,
           decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(12),
+            color: kind == BtnKind.primary ? null : bg,
+            gradient: kind == BtnKind.primary ? AppColors.plumGradient : null,
+            borderRadius: BorderRadius.circular(16),
             border: side != null ? Border.fromBorderSide(side) : null,
             boxShadow: shadow,
           ),
@@ -87,8 +90,8 @@ class AppButton extends StatelessWidget {
             children: [
               if (loading) ...[
                 SizedBox(
-                  width: small ? 15 : 17,
-                  height: small ? 15 : 17,
+                  width: 16,
+                  height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     valueColor: AlwaysStoppedAnimation<Color>(fg),
@@ -96,15 +99,20 @@ class AppButton extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
               ] else if (icon != null) ...[
-                Icon(icon, size: small ? 15 : 17, color: fg),
+                Icon(icon, size: 16, color: fg),
                 const SizedBox(width: 8),
               ],
-              Text(
-                label,
-                style: TextStyle(
-                  color: fg,
-                  fontWeight: FontWeight.w700,
-                  fontSize: small ? 12.5 : 14,
+              // A long label on a narrow phone is cut short, never overflows.
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: fg,
+                    fontWeight: FontWeight.w700,
+                    fontSize: small ? AppType.small : AppType.body,
+                  ),
                 ),
               ),
             ],

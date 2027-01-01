@@ -1,3 +1,4 @@
+import '../../../shared/widgets/popup.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,8 @@ import '../../../shared/widgets/app_button.dart';
 import '../data/maps_repository.dart';
 import '../utils/google_maps_link.dart';
 import 'picker_map.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 /// What the panel under the search box is showing.
 ///
@@ -56,9 +59,9 @@ class LocationPickerField extends StatelessWidget {
               ? v.address
               : '${v.lat.toStringAsFixed(5)}, ${v.lng.toStringAsFixed(5)}');
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: () async {
-        final result = await showDialog<PickedLocation>(
+        final result = await showAppDialog<PickedLocation>(
           context: context,
           builder: (_) => _MapPickerDialog(initial: v),
         );
@@ -84,7 +87,7 @@ class LocationPickerField extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 13.5,
+                      fontSize: AppType.body,
                       fontWeight: FontWeight.w600,
                       color: AppColors.ink,
                     ),
@@ -94,7 +97,7 @@ class LocationPickerField extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.small,
                       color: AppColors.slate,
                     ),
                   ),
@@ -105,7 +108,7 @@ class LocationPickerField extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: AppType.body,
                   color: has ? AppColors.ink : AppColors.slate,
                 ),
               ),
@@ -466,26 +469,21 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      insetPadding: const EdgeInsets.all(20),
+      insetPadding: const EdgeInsets.all(24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640, maxHeight: 640),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            PopupHeader(
+              title: const Text('Pick location'),
+              onClose: () => Navigator.pop(context),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Pick location',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
                   TextField(
                     controller: _searchCtrl,
                     decoration: InputDecoration(
@@ -497,7 +495,7 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
                       ),
                       suffixIcon: _phase == _SearchPhase.loading
                           ? const Padding(
-                              padding: EdgeInsets.all(12),
+                              padding: EdgeInsets.all(16),
                               child: SizedBox(
                                 width: 16,
                                 height: 16,
@@ -512,11 +510,11 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
                   ),
                   if (_linkHint.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.only(top: 8),
                       child: Text(
                         _linkHint,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppType.small,
                           color: AppColors.danger,
                         ),
                       ),
@@ -526,7 +524,7 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
                   // there is nothing wrong with it — the pin is exact either way.
                   if (_mapNotice.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.only(top: 8),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -535,12 +533,12 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
                             size: 16,
                             color: AppColors.slate,
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 4),
                           Expanded(
                             child: Text(
                               _mapNotice,
                               style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: AppType.small,
                                 color: AppColors.slate,
                               ),
                             ),
@@ -602,7 +600,7 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
                   const IgnorePointer(
                     child: Center(
                       child: Padding(
-                        padding: EdgeInsets.only(bottom: 36),
+                        padding: EdgeInsets.only(bottom: 32),
                         child: Icon(
                           Icons.place,
                           size: 44,
@@ -624,12 +622,12 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
                         child: Padding(
                           padding: EdgeInsets.symmetric(
                             horizontal: 4,
-                            vertical: 1,
+                            vertical: 4,
                           ),
                           child: Text(
                             '© OpenStreetMap',
                             style: TextStyle(
-                              fontSize: 9,
+                              fontSize: AppType.small,
                               color: AppColors.slate,
                             ),
                           ),
@@ -672,7 +670,7 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
               ),
             ),
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               decoration: const BoxDecoration(
                 border: Border(top: BorderSide(color: AppColors.line)),
               ),
@@ -682,7 +680,7 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
                   TextField(
                     controller: _nameCtrl,
                     textInputAction: TextInputAction.done,
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: AppType.body),
                     decoration: const InputDecoration(
                       isDense: true,
                       labelText: 'Name / label',
@@ -690,7 +688,7 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
                     ),
                     onChanged: (_) => _nameEdited = true,
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
@@ -702,11 +700,11 @@ class _MapPickerDialogState extends ConsumerState<_MapPickerDialog> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: AppColors.slate,
-                            fontSize: 12,
+                            fontSize: AppType.small,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       AppButton(
                         label: 'Cancel',
                         kind: BtnKind.ghost,
@@ -831,12 +829,12 @@ class _PanelMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     final action = actionLabel;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 20, color: AppColors.slate),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -845,17 +843,17 @@ class _PanelMessage extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.body,
                     fontWeight: FontWeight.w600,
                     color: AppColors.ink,
                   ),
                 ),
                 if (detail != null) ...[
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   Text(
                     detail!,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.small,
                       color: AppColors.slate,
                     ),
                   ),
@@ -898,10 +896,10 @@ class _SearchResults extends StatelessWidget {
           Container(
             width: double.infinity,
             color: AppColors.line.withValues(alpha: 0.5),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: const Text(
               'Basic search — business names may be missing',
-              style: TextStyle(fontSize: 11, color: AppColors.slate),
+              style: TextStyle(fontSize: AppType.small, color: AppColors.slate),
             ),
           ),
         for (final s in suggestions)
@@ -930,12 +928,15 @@ class _SearchResults extends StatelessWidget {
               s.text,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: AppType.body),
             ),
             subtitle: s.source == 'saved_place'
                 ? const Text(
                     'Saved route location',
-                    style: TextStyle(fontSize: 11, color: AppColors.slate),
+                    style: TextStyle(
+                      fontSize: AppType.small,
+                      color: AppColors.slate,
+                    ),
                   )
                 : null,
             // One resolve at a time: a second tap while a pin is being fetched

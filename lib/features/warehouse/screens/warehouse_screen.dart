@@ -10,6 +10,7 @@ import '../../lr/widgets/whole_lr_list.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 class WarehouseScreen extends StatelessWidget {
   const WarehouseScreen({super.key});
@@ -17,7 +18,7 @@ class WarehouseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           const AppTopbar(
@@ -75,7 +76,7 @@ class _Stages extends StatelessWidget {
             mobile: mobile,
           ),
         ];
-        final gap = mobile ? 10.0 : 16.0;
+        final gap = mobile ? 8.0 : 16.0;
         return SingleChildScrollView(
           padding: AppSpacing.pageInsets(context),
           child: wide
@@ -120,14 +121,14 @@ class _Column extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: EdgeInsets.all(mobile ? 12 : 20),
+      padding: EdgeInsets.all(mobile ? 16 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionTitle(icon: icon, title: '$title  •  ${lrs.length}'),
           if (lrs.isEmpty)
             Padding(
-              padding: EdgeInsets.symmetric(vertical: mobile ? 10 : 18),
+              padding: EdgeInsets.symmetric(vertical: mobile ? 8 : 16),
               child: const Text(
                 'Empty',
                 style: TextStyle(color: AppColors.slate),
@@ -135,11 +136,11 @@ class _Column extends StatelessWidget {
             ),
           for (final lr in lrs)
             Container(
-              margin: EdgeInsets.only(bottom: mobile ? 6 : 8),
-              padding: EdgeInsets.all(mobile ? 10 : 12),
+              margin: EdgeInsets.only(bottom: 8),
+              padding: EdgeInsets.all(mobile ? 8 : 16),
               decoration: BoxDecoration(
                 color: tint.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: tint.withValues(alpha: 0.18)),
               ),
               child: Column(
@@ -150,27 +151,27 @@ class _Column extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: AppColors.ink,
-                      fontSize: mobile ? 13 : null,
+                      fontSize: mobile ? AppType.body : null,
                     ),
                   ),
-                  SizedBox(height: mobile ? 2 : 4),
+                  SizedBox(height: 4),
                   Text(
                     '${lr.consignor.name} → ${lr.consignee.name}',
                     style: TextStyle(
                       color: AppColors.slate,
-                      fontSize: mobile ? 12 : 12.5,
+                      fontSize: AppType.small,
                     ),
                     maxLines: mobile ? 1 : 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  SizedBox(height: mobile ? 6 : 8),
+                  SizedBox(height: 8),
                   Row(
                     children: [
                       Flexible(
                         child: Text(
                           lr.vehicle.number,
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: AppType.small,
                             fontWeight: FontWeight.w700,
                             color: AppColors.ink,
                           ),
@@ -182,7 +183,7 @@ class _Column extends StatelessWidget {
                         formatDate(lr.date),
                         style: const TextStyle(
                           color: AppColors.slate,
-                          fontSize: 11.5,
+                          fontSize: AppType.small,
                         ),
                       ),
                       const SizedBox(width: 8),

@@ -1,3 +1,4 @@
+import '../../../core/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ import '../../invoices/data/invoice_models.dart';
 import '../../invoices/providers/invoice_providers.dart';
 import '../../shell/widgets/app_topbar.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_type.dart';
 
 // -----------------------------------------------------------------------------
 // The INVOICE_SETTINGS row: the letterhead, bank block, declaration, footer and
@@ -399,7 +401,7 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
         : _FormErrors.warningsOnly(_stateWarning());
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -788,7 +790,7 @@ class _DeclarationSection extends StatelessWidget {
       children: [
         for (var i = 0; i < items.length; i++)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 16),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -972,21 +974,21 @@ class _ReadOnlyKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: last ? 0 : 14),
+      padding: EdgeInsets.only(bottom: last ? 0 : 16),
       child: LabeledField(
         label: label,
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           decoration: BoxDecoration(
-            color: AppColors.mist,
+            color: Glass.tile,
             border: Border.all(color: AppColors.line),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
           ),
           child: SelectableText(
             value.isEmpty ? 'Not set' : value,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: AppType.body,
               color: value.isEmpty ? AppColors.slate : AppColors.ink,
             ),
           ),
@@ -1031,7 +1033,7 @@ class _Field extends StatelessWidget {
     final limit = maxLength;
     final notify = onChanged;
     return Padding(
-      padding: EdgeInsets.only(bottom: last ? 0 : 14),
+      padding: EdgeInsets.only(bottom: last ? 0 : 16),
       child: LabeledField(
         label: label,
         errorText: errorText,
@@ -1088,7 +1090,7 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: 24),
       child: AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1100,7 +1102,7 @@ class _SectionCard extends StatelessWidget {
                 child: Text(
                   note,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppType.small,
                     color: AppColors.slate,
                   ),
                 ),
@@ -1164,14 +1166,14 @@ class _NoticeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: 24),
       child: AppCard(
         color: tint.withValues(alpha: 0.06),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(icon, size: 20, color: tint),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1179,7 +1181,7 @@ class _NoticeCard extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 13.5,
+                      fontSize: AppType.body,
                       fontWeight: FontWeight.w800,
                       color: AppColors.ink,
                     ),
@@ -1188,7 +1190,7 @@ class _NoticeCard extends StatelessWidget {
                   Text(
                     message,
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppType.small,
                       height: 1.45,
                       color: AppColors.slate,
                     ),
@@ -1242,22 +1244,22 @@ class _LoadError extends StatelessWidget {
                   size: 40,
                   color: AppColors.slate,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 const Text(
                   'Could not load the invoice settings',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: AppType.title,
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                   message,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppType.small,
                     color: AppColors.slate,
                   ),
                 ),
@@ -1283,7 +1285,7 @@ class _AccessDenied extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           const AppTopbar(title: 'Invoice Settings'),
@@ -1295,17 +1297,20 @@ class _AccessDenied extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: const [
                     Icon(Icons.lock_outline, size: 48, color: AppColors.slate),
-                    SizedBox(height: 12),
+                    SizedBox(height: 16),
                     Text(
                       'Only an admin can change the invoice letterhead.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppColors.slate),
                     ),
-                    SizedBox(height: 6),
+                    SizedBox(height: 8),
                     Text(
                       'It holds the bank account customers pay into.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12.5, color: AppColors.slate),
+                      style: TextStyle(
+                        fontSize: AppType.small,
+                        color: AppColors.slate,
+                      ),
                     ),
                   ],
                 ),

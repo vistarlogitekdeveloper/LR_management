@@ -1,3 +1,4 @@
+import '../../../shared/widgets/popup.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/app_message.dart';
 import 'package:flutter/services.dart';
@@ -27,6 +28,8 @@ import '../widgets/bulk_payment_bar.dart';
 import '../../../core/utils/debouncer.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
+import '../../../core/theme/glass.dart';
 
 enum _PayFilter {
   all,
@@ -310,7 +313,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           const AppTopbar(
@@ -334,7 +337,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                           : c.maxWidth >= 680
                           ? 3
                           : 2;
-                      final gap = mobile ? 10.0 : 16.0;
+                      final gap = mobile ? 8.0 : 16.0;
                       final tiles = <Widget>[
                         if (canT)
                           _MiniTile(
@@ -377,23 +380,28 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                       // Spread the tiles that actually render across the row so
                       // hiding the money totals doesn't leave a trailing gap.
                       final effCols = tiles.length < cols ? tiles.length : cols;
+                      final w = (c.maxWidth - gap * (effCols - 1)) / effCols;
+                      // The last tile takes up what its row leaves over.
+                      final left = tiles.length % effCols;
+                      final span = left == 0 ? 1 : effCols - left + 1;
                       return Wrap(
                         spacing: gap,
                         runSpacing: gap,
                         children: [
-                          for (final t in tiles)
+                          for (final (i, t) in tiles.indexed)
                             SizedBox(
-                              width:
-                                  (c.maxWidth - gap * (effCols - 1)) / effCols,
+                              width: i == tiles.length - 1
+                                  ? w * span + gap * (span - 1)
+                                  : w,
                               child: t,
                             ),
                         ],
                       );
                     },
                   ),
-                  SizedBox(height: isMobile ? 12 : 20),
+                  SizedBox(height: isMobile ? 16 : 24),
                   AppCard(
-                    padding: EdgeInsets.all(isMobile ? 12 : 20),
+                    padding: EdgeInsets.all(isMobile ? 16 : 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -402,7 +410,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                           title: 'LR Payments',
                           trailing: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
+                              horizontal: 8,
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
@@ -416,12 +424,12 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                               style: const TextStyle(
                                 color: AppColors.plum,
                                 fontWeight: FontWeight.w800,
-                                fontSize: 12.5,
+                                fontSize: AppType.small,
                               ),
                             ),
                           ),
                         ),
-                        SizedBox(height: isMobile ? 10 : 12),
+                        SizedBox(height: isMobile ? 8 : 16),
                         Align(
                           alignment: Alignment.centerLeft,
                           child: ConstrainedBox(
@@ -445,7 +453,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                             ),
                           ),
                         ),
-                        SizedBox(height: isMobile ? 10 : 12),
+                        SizedBox(height: isMobile ? 8 : 16),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -495,7 +503,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                               ),
                           ],
                         ),
-                        SizedBox(height: isMobile ? 12 : 16),
+                        SizedBox(height: 16),
                         // Tick several LRs and pay them at once.
                         if (filtered.isNotEmpty)
                           BulkPaymentBar(items: filtered, showAmounts: canT),
@@ -570,7 +578,7 @@ class _AccountsSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           const AppTopbar(
@@ -614,7 +622,7 @@ class _DateRangeChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
             color: active ? AppColors.plum : AppColors.white,
             borderRadius: BorderRadius.circular(999),
@@ -628,13 +636,13 @@ class _DateRangeChip extends StatelessWidget {
                 size: 16,
                 color: active ? Colors.white : AppColors.slate,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Text(
                 label,
                 style: TextStyle(
                   color: active ? Colors.white : AppColors.ink,
                   fontWeight: FontWeight.w700,
-                  fontSize: 12.5,
+                  fontSize: AppType.small,
                 ),
               ),
               if (active) ...[
@@ -643,7 +651,7 @@ class _DateRangeChip extends StatelessWidget {
                   onTap: onClear,
                   borderRadius: BorderRadius.circular(999),
                   child: const Padding(
-                    padding: EdgeInsets.all(1),
+                    padding: EdgeInsets.all(4),
                     child: Icon(
                       Icons.close_outlined,
                       size: 16,
@@ -903,7 +911,7 @@ class _LrPaymentCard extends ConsumerWidget {
       children: [
         Wrap(
           spacing: 8,
-          runSpacing: 6,
+          runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             // Ticked for a bulk payment (BulkPaymentBar).
@@ -929,7 +937,7 @@ class _LrPaymentCard extends ConsumerWidget {
               style: const TextStyle(
                 color: AppColors.ink,
                 fontWeight: FontWeight.w800,
-                fontSize: 15,
+                fontSize: AppType.title,
               ),
             ),
             StatusPill(status: lr.status),
@@ -947,9 +955,9 @@ class _LrPaymentCard extends ConsumerWidget {
         // The operator's balance request: when, and the POD to check before
         // Complete Payment (which works with or without one, as before).
         if (lr.isBalanceRequested) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+            padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
             decoration: BoxDecoration(
               color: AppColors.plum.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(8),
@@ -967,7 +975,7 @@ class _LrPaymentCard extends ConsumerWidget {
                 Text(
                   'Balance requested on ${formatDate(lr.balanceRequestedAt!)} · POD received',
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppType.small,
                     fontWeight: FontWeight.w700,
                     color: AppColors.plum,
                   ),
@@ -985,20 +993,23 @@ class _LrPaymentCard extends ConsumerWidget {
           style: const TextStyle(
             color: AppColors.slate,
             fontWeight: FontWeight.w600,
-            fontSize: 12.5,
+            fontSize: AppType.small,
           ),
         ),
         Text(
           '${formatDate(lr.date)} · ${lr.route}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: AppColors.slate, fontSize: 12),
+          style: const TextStyle(
+            color: AppColors.slate,
+            fontSize: AppType.small,
+          ),
         ),
       ],
     );
 
     final amounts = Wrap(
-      spacing: 18,
+      spacing: 16,
       runSpacing: 8,
       children: [
         _Amount(label: 'Transporter Freight', value: freight, hidden: !canT),
@@ -1073,18 +1084,18 @@ class _LrPaymentCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               header,
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               amounts,
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               actions,
             ],
           );
     return Container(
-      padding: EdgeInsets.all(mobile ? 12 : 16),
+      padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.line),
+        color: Glass.tile,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Glass.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1109,11 +1120,11 @@ class _LrPaymentCard extends ConsumerWidget {
     final hasBank =
         t.bankName.isNotEmpty || t.accountNo.isNotEmpty || t.ifsc.isNotEmpty;
     return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.plum.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.plum.withValues(alpha: 0.14)),
       ),
       child: Column(
@@ -1126,14 +1137,14 @@ class _LrPaymentCard extends ConsumerWidget {
                 size: 16,
                 color: AppColors.plum,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Pay to: ${t.name}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
-                    fontSize: 13,
+                    fontSize: AppType.body,
                   ),
                 ),
               ),
@@ -1162,7 +1173,7 @@ class _LrPaymentCard extends ConsumerWidget {
           const SizedBox(height: 4),
           if (hasBank)
             Wrap(
-              spacing: 18,
+              spacing: 16,
               runSpacing: 4,
               children: [
                 if (t.bankName.isNotEmpty) _kvChip('Bank', t.bankName),
@@ -1175,7 +1186,10 @@ class _LrPaymentCard extends ConsumerWidget {
           else
             const Text(
               'No bank details on this transporter — add them in the Transporter master.',
-              style: TextStyle(color: AppColors.orange, fontSize: 11.5),
+              style: TextStyle(
+                color: AppColors.orange,
+                fontSize: AppType.small,
+              ),
             ),
           _ocrVerify(t),
         ],
@@ -1212,11 +1226,11 @@ class _LrPaymentCard extends ConsumerWidget {
     final advanceDone = lr.freight.advance + 0.5 >= advance;
     final fullyPaid = lr.freight.advance + 0.5 >= freight;
     return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.ok.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.ok.withValues(alpha: 0.16)),
       ),
       child: Column(
@@ -1229,14 +1243,14 @@ class _LrPaymentCard extends ConsumerWidget {
                 size: 16,
                 color: AppColors.ok,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   'Transporter Advance Plan',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
-                    fontSize: 13,
+                    fontSize: AppType.body,
                   ),
                 ),
               ),
@@ -1252,9 +1266,9 @@ class _LrPaymentCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Wrap(
-            spacing: 18,
+            spacing: 16,
             runSpacing: 8,
             children: [
               _Amount(label: 'Transporter Freight', value: freight),
@@ -1288,11 +1302,11 @@ class _LrPaymentCard extends ConsumerWidget {
     if (client <= 0) return const SizedBox.shrink();
     final driver = lr.freight.driverIncentiveTotal;
     return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.plum.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.plum.withValues(alpha: 0.14)),
       ),
       child: Column(
@@ -1305,14 +1319,14 @@ class _LrPaymentCard extends ConsumerWidget {
                 size: 16,
                 color: AppColors.plum,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   'Client Incentive — driver share paid with balance',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
-                    fontSize: 13,
+                    fontSize: AppType.body,
                   ),
                 ),
               ),
@@ -1322,9 +1336,9 @@ class _LrPaymentCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Wrap(
-            spacing: 18,
+            spacing: 16,
             runSpacing: 8,
             children: [
               _Amount(label: 'Client Incentive', value: client),
@@ -1374,14 +1388,14 @@ class _LrPaymentCard extends ConsumerWidget {
     }
     if (chips.isEmpty) return const SizedBox.shrink();
     return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColors.mist,
-        borderRadius: BorderRadius.circular(10),
+        color: Glass.tile,
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.line),
       ),
-      child: Wrap(spacing: 16, runSpacing: 6, children: chips),
+      child: Wrap(spacing: 16, runSpacing: 8, children: chips),
     );
   }
 
@@ -1404,13 +1418,13 @@ class _LrPaymentCard extends ConsumerWidget {
       child: Row(
         children: [
           Icon(icon, size: 16, color: color),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
               style: TextStyle(
                 color: color,
-                fontSize: 11.5,
+                fontSize: AppType.small,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1429,7 +1443,7 @@ class _LrPaymentCard extends ConsumerWidget {
           style: const TextStyle(
             color: AppColors.slate,
             fontWeight: FontWeight.w700,
-            fontSize: 11.5,
+            fontSize: AppType.small,
           ),
         ),
         Text(
@@ -1437,7 +1451,7 @@ class _LrPaymentCard extends ConsumerWidget {
           style: const TextStyle(
             color: AppColors.ink,
             fontWeight: FontWeight.w700,
-            fontSize: 11.5,
+            fontSize: AppType.small,
           ),
         ),
       ],
@@ -1515,9 +1529,9 @@ class _LrPaymentCard extends ConsumerWidget {
     // Captured before the dialog await so we never touch context across the gap.
     final messenger = ScaffoldMessenger.of(context);
     final ok =
-        await showDialog<bool>(
+        await showAppDialog<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
+          builder: (ctx) => AppDialog(
             title: Text('Mark advance paid · ${lr.number}'),
             content: Text(
               'Release ${inr(advance)} (${pctText(_advancePct)}% of the transporter freight ${inr(freight)}) '
@@ -1606,9 +1620,9 @@ class _LrPaymentCard extends ConsumerWidget {
     // Captured before the dialog await so we never touch context across the gap.
     final messenger = ScaffoldMessenger.of(context);
     final ok =
-        await showDialog<bool>(
+        await showAppDialog<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
+          builder: (ctx) => AppDialog(
             title: Text('Complete payment for ${lr.number}?'),
             content: Text(
               'Release the remaining balance ${inr(remaining)} to $transporterName '
@@ -1664,7 +1678,7 @@ class _LrPaymentCard extends ConsumerWidget {
     String fmt(DateTime? d) => d == null ? 'Not set' : formatDate(d);
 
     final saved =
-        await showDialog<bool>(
+        await showAppDialog<bool>(
           context: context,
           builder: (ctx) => StatefulBuilder(
             builder: (ctx, setLocal) {
@@ -1688,13 +1702,13 @@ class _LrPaymentCard extends ConsumerWidget {
                 VoidCallback onClear,
               ) {
                 return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
                           '$label: ${fmt(value)}',
-                          style: const TextStyle(fontSize: 13),
+                          style: const TextStyle(fontSize: AppType.body),
                         ),
                       ),
                       TextButton(
@@ -1712,7 +1726,7 @@ class _LrPaymentCard extends ConsumerWidget {
                 );
               }
 
-              return AlertDialog(
+              return AppDialog(
                 title: Text('Billing / MIS · ${lr.number}'),
                 content: SingleChildScrollView(
                   child: Column(
@@ -1728,7 +1742,7 @@ class _LrPaymentCard extends ConsumerWidget {
                             isDense: true,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         dateRow(
                           'Vistar Bill Date',
                           billDate,
@@ -1817,10 +1831,10 @@ Future<double?> _showAmountDialog({
   final controller = TextEditingController();
   final formKey = GlobalKey<FormState>();
   try {
-    return await showDialog<double>(
+    return await showAppDialog<double>(
       context: context,
       builder: (ctx) {
-        return AlertDialog(
+        return AppDialog(
           title: Text(title),
           content: Form(
             key: formKey,
@@ -1830,9 +1844,12 @@ Future<double?> _showAmountDialog({
               children: [
                 Text(
                   message,
-                  style: const TextStyle(color: AppColors.slate, fontSize: 13),
+                  style: const TextStyle(
+                    color: AppColors.slate,
+                    fontSize: AppType.body,
+                  ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 TextFormField(
                   controller: controller,
                   autofocus: true,
@@ -1909,17 +1926,17 @@ class _Amount extends StatelessWidget {
           style: const TextStyle(
             color: AppColors.slate,
             fontWeight: FontWeight.w700,
-            fontSize: 11.5,
+            fontSize: AppType.small,
             letterSpacing: 0.3,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         Text(
           hidden ? '—' : inr(value),
           style: TextStyle(
             color: color ?? AppColors.ink,
             fontWeight: emphasis ? FontWeight.w800 : FontWeight.w700,
-            fontSize: emphasis ? 16 : 14.5,
+            fontSize: emphasis ? AppType.title : AppType.body,
           ),
         ),
       ],
@@ -1935,7 +1952,7 @@ class _BadgePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: fg.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
@@ -1945,7 +1962,7 @@ class _BadgePill extends StatelessWidget {
         style: TextStyle(
           color: fg,
           fontWeight: FontWeight.w700,
-          fontSize: 11.5,
+          fontSize: AppType.small,
         ),
       ),
     );
@@ -1968,7 +1985,7 @@ class _FilterChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
           color: selected
               ? AppColors.plum
@@ -1985,7 +2002,7 @@ class _FilterChip extends StatelessWidget {
           style: TextStyle(
             color: selected ? AppColors.white : AppColors.plum,
             fontWeight: FontWeight.w700,
-            fontSize: 12.5,
+            fontSize: AppType.small,
           ),
         ),
       ),
@@ -2010,9 +2027,9 @@ class _MiniTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final box = compact ? 36.0 : 44.0;
+    final box = compact ? 32.0 : 40.0;
     return AppCard(
-      padding: EdgeInsets.all(compact ? 12 : 20),
+      padding: const EdgeInsets.all(16),
       child: Row(
         children: [
           Container(
@@ -2020,12 +2037,12 @@ class _MiniTile extends StatelessWidget {
             height: box,
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, color: color, size: compact ? 18 : 22),
+            child: Icon(icon, color: color, size: compact ? 16 : 24),
           ),
-          SizedBox(width: compact ? 10 : 14),
+          SizedBox(width: compact ? 8 : 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2038,20 +2055,24 @@ class _MiniTile extends StatelessWidget {
                   style: TextStyle(
                     color: AppColors.slate,
                     fontWeight: FontWeight.w700,
-                    fontSize: compact ? 11.5 : 12.5,
+                    fontSize: AppType.small,
                   ),
                 ),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    value,
-                    style: TextStyle(
-                      color: AppColors.ink,
-                      fontWeight: FontWeight.w800,
-                      fontSize: compact ? 16 : 20,
-                      letterSpacing: -0.3,
+                const SizedBox(height: 4),
+                // One height for every tile, however much a long sum shrinks.
+                SizedBox(
+                  height: compact ? 24 : 32,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w800,
+                        fontSize: compact ? AppType.title : AppType.display,
+                        letterSpacing: -0.3,
+                      ),
                     ),
                   ),
                 ),

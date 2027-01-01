@@ -15,6 +15,7 @@ import 'trip_history_filters.dart';
 import 'trip_metrics.dart';
 import 'tracking_common.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Finished trips (delivered / cancelled), newest first. Tapping a row opens
 /// the same /tracking/lr/:id trail screen the live map uses, which replays the
@@ -89,9 +90,9 @@ class _TripList extends ConsumerWidget {
     return Scrollbar(
       child: ListView.separated(
         padding: EdgeInsets.fromLTRB(
-          compact ? 12 : 24,
+          compact ? 16 : 24,
           4,
-          compact ? 12 : 24,
+          compact ? 16 : 24,
           16,
         ),
         itemCount: trips.length,
@@ -115,14 +116,14 @@ class _TripTile extends StatelessWidget {
 
     return Material(
       color: AppColors.white,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         // Same destination as a live vehicle: the trail screen renders the
         // recorded fixes whether or not the trip is still running.
         onTap: () => context.go('/tracking/lr/${t.lrId}'),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -133,33 +134,33 @@ class _TripTile extends StatelessWidget {
               ),
               if (who.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 3),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     who,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: AppType.small,
                       color: AppColors.slate,
                     ),
                   ),
                 ),
               if (t.fromCity.isNotEmpty || t.toCity.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     '${t.fromCity.isEmpty ? '?' : t.fromCity} → '
                     '${t.toCity.isEmpty ? '?' : t.toCity}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.small,
                       color: AppColors.slate,
                     ),
                   ),
                 ),
               if (t.hasMetrics) TripMetrics(t: t),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               _TripFooter(date: t.shownDate, ended: t.endedAt != null),
             ],
           ),
@@ -191,7 +192,7 @@ class _TripHeader extends StatelessWidget {
             style: const TextStyle(
               fontWeight: FontWeight.w800,
               color: AppColors.ink,
-              fontSize: 13.5,
+              fontSize: AppType.body,
             ),
           ),
         ),
@@ -226,13 +227,16 @@ class _TripFooter extends StatelessWidget {
                 : (ended ? 'Ended ${formatDate(date!)}' : formatDate(date!)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11.5, color: AppColors.slate),
+            style: const TextStyle(
+              fontSize: AppType.small,
+              color: AppColors.slate,
+            ),
           ),
         ),
         const Text(
           'View trail',
           style: TextStyle(
-            fontSize: 11.5,
+            fontSize: AppType.small,
             fontWeight: FontWeight.w800,
             color: AppColors.plum,
           ),

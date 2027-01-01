@@ -12,6 +12,7 @@ import '../../masters/providers/master_providers.dart';
 import '../data/ledger_row.dart';
 import '../data/vehicle_bank_models.dart';
 import '../providers/vehicle_bank_providers.dart';
+import '../../../core/theme/app_type.dart';
 
 /// How long the typing has to stop before a text filter is applied. Every
 /// filter change refetches the whole directory, so a request per keystroke
@@ -154,7 +155,7 @@ class _VehicleBankFiltersState extends ConsumerState<VehicleBankFilters> {
         .firstOrNull;
 
     return AppCard(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -265,7 +266,7 @@ class _FilterTextField extends StatelessWidget {
           controller: controller,
           onChanged: onChanged,
           textInputAction: TextInputAction.search,
-          style: const TextStyle(fontSize: 13.5, color: AppColors.ink),
+          style: const TextStyle(fontSize: AppType.body, color: AppColors.ink),
           decoration: InputDecoration(
             isDense: true,
             hintText: hint,

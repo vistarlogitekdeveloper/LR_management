@@ -16,6 +16,7 @@ import '../widgets/ledger_directory.dart';
 import '../widgets/ledger_table.dart' show ledgerTableBreakpoint;
 import '../widgets/vehicle_bank_filters.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_type.dart';
 
 /// Vendor ledger, sourced from the LR table: one row per driver/owner +
 /// transporter + lane we have actually run a load on, deduplicated server-side.
@@ -93,7 +94,7 @@ class _VehicleBankScreenState extends ConsumerState<VehicleBankScreen> {
     final pad = AppSpacing.page(context);
 
     return Scaffold(
-      backgroundColor: AppColors.mist,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           AppTopbar(
@@ -252,7 +253,7 @@ class _Placeholder extends StatelessWidget {
   Widget build(BuildContext context) {
     final button = action;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(28),
+      padding: const EdgeInsets.all(32),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
@@ -264,26 +265,29 @@ class _Placeholder extends StatelessWidget {
                 height: 64,
                 decoration: BoxDecoration(
                   color: tint.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(24),
                 ),
                 alignment: Alignment.center,
                 child: Icon(icon, size: 30, color: tint),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Text(
                 title,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: AppType.title,
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 body,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppColors.slate),
+                style: const TextStyle(
+                  fontSize: AppType.body,
+                  color: AppColors.slate,
+                ),
               ),
               if (button != null) ...[const SizedBox(height: 16), button],
             ],

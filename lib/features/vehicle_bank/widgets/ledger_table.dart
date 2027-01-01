@@ -1,8 +1,10 @@
+import '../../../core/theme/glass.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../data/ledger_row.dart';
 import 'ledger_documents.dart';
+import '../../../core/theme/app_type.dart';
 
 /// The office's "Vehicle Directory" sheet, column for column: label, share of
 /// the table width (flex), and the group the column sits under in the header's
@@ -43,7 +45,7 @@ String _orDash(String value) =>
     value.trim().isEmpty ? kEmptyCell : value.trim();
 
 const _headerStyle = TextStyle(
-  fontSize: 11.5,
+  fontSize: AppType.small,
   fontWeight: FontWeight.w800,
   color: AppColors.slate,
   letterSpacing: 0.2,
@@ -73,9 +75,9 @@ class LedgerTableHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: const BoxDecoration(
-        color: AppColors.mist,
+        color: Glass.tile,
         border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: IntrinsicHeight(
@@ -103,7 +105,7 @@ class _HeaderLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 10, 10, 10),
+      padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Text(
@@ -125,12 +127,12 @@ class _HeaderGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(right: 10),
+      padding: const EdgeInsets.only(right: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.only(top: 8, bottom: 5),
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
             decoration: const BoxDecoration(
               border: Border(bottom: BorderSide(color: AppColors.line)),
             ),
@@ -152,8 +154,8 @@ class _HeaderGroup extends StatelessWidget {
                     // column's, so the leaves line up with the cells below.
                     padding: EdgeInsets.fromLTRB(
                       0,
-                      6,
-                      i == columns.length - 1 ? 0 : 10,
+                      8,
+                      i == columns.length - 4 ? 0 : 8,
                       8,
                     ),
                     child: Text(
@@ -202,7 +204,7 @@ class LedgerTableRow extends StatelessWidget {
     assert(cells.length == ledgerColumns.length);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
@@ -213,7 +215,7 @@ class LedgerTableRow extends StatelessWidget {
             Expanded(
               flex: ledgerColumns[i].$2,
               child: Padding(
-                padding: const EdgeInsets.only(right: 10),
+                padding: const EdgeInsets.only(right: 8),
                 child: cells[i],
               ),
             ),
@@ -248,7 +250,7 @@ class _Cell extends StatelessWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 12.5,
+        fontSize: AppType.small,
         fontWeight: bold && !empty ? FontWeight.w700 : FontWeight.w500,
         color: muted || empty ? AppColors.slate : AppColors.ink,
         fontFeatures: mono ? const [FontFeature.tabularFigures()] : null,
@@ -275,14 +277,14 @@ class _PersonCell extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 12.5,
+            fontSize: AppType.small,
             fontWeight: FontWeight.w700,
             color: AppColors.ink,
           ),
         ),
         if (row.personName.trim().isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 1),
+            padding: const EdgeInsets.only(top: 4),
             child: Text(
               // The transporter is no longer a column of its own (the sheet has
               // none), so a driver row names who he runs for here.
@@ -294,7 +296,7 @@ class _PersonCell extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 10,
+                fontSize: AppType.small,
                 fontWeight: FontWeight.w700,
                 color: AppColors.slate,
               ),
