@@ -60,7 +60,7 @@ class _ChangeDriverDialogState extends ConsumerState<_ChangeDriverDialog> {
     // from Live Tracking it may not have been fetched yet.
     if (ref.read(driversProvider).isEmpty) {
       _loadingDrivers = true;
-      ref.read(driversProvider.notifier).refresh().whenComplete(() {
+      ref.read(driversProvider.notifier).refreshIfStale().whenComplete(() {
         if (mounted) setState(() => _loadingDrivers = false);
       });
     }

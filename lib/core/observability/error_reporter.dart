@@ -65,7 +65,7 @@ String _redact(String input) {
     r'$1: <redacted>',
   );
   // Query strings — dio's toString() includes the full URL, and ours carry
-  // filter values plus the `_ts` cache-buster.
+  // filter values.
   out = out.replaceAll(RegExp(r'\?[^\s)]{1,400}'), '?<query>');
   // Long digit runs: mobiles, GSTINs, account numbers.
   out = out.replaceAll(RegExp(r'\b\d{9,}\b'), '<digits>');

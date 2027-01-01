@@ -15,224 +15,177 @@ import '../data/drivers_repository.dart';
 import '../data/routes_repository.dart';
 import '../data/transporters_repository.dart';
 import '../data/vehicles_repository.dart';
+import 'master_list_notifier.dart';
 
 // All masters are API-backed. Each notifier exposes `List<T>` so existing
-// screens keep working; state is empty until refresh() resolves, and the CRUD
-// methods are async — callers await them to surface errors.
+// screens keep working; state is empty until the first load resolves (see
+// MasterListNotifier), and the CRUD methods are async — callers await them to
+// surface errors.
 
-class ConsignorsNotifier extends StateNotifier<List<Consignor>> {
-  ConsignorsNotifier(this._repo) : super(const []) {
-    refresh();
-  }
+class ConsignorsNotifier extends MasterListNotifier<Consignor> {
+  ConsignorsNotifier(this._repo, [super.changes]);
   final ConsignorsRepository _repo;
 
-  Future<void> refresh() async {
-    try {
-      state = await _repo.list();
-    } catch (_) {
-      // A transient backend/DB error shouldn't crash the UI; keep prior state.
-    }
-  }
+  @override
+  Future<List<Consignor>> fetch() => _repo.list();
 
   Future<void> add(Consignor c) async {
-    final created = await _repo.create(c);
-    state = [...state, created];
+    final created = await change(() => _repo.create(c));
+    show((rows) => [...rows, created]);
   }
 
   Future<void> update(Consignor c) async {
-    final updated = await _repo.update(c);
-    state = [for (final x in state) x.id == updated.id ? updated : x];
+    final updated = await change(() => _repo.update(c));
+    show((rows) => [for (final x in rows) x.id == updated.id ? updated : x]);
   }
 
   Future<void> remove(String id) async {
-    await _repo.remove(id);
-    state = state.where((x) => x.id != id).toList();
+    await change(() => _repo.remove(id));
+    show((rows) => rows.where((x) => x.id != id).toList());
   }
 }
 
-class PartiesNotifier extends StateNotifier<List<Party>> {
-  PartiesNotifier(this._repo) : super(const []) {
-    refresh();
-  }
+class PartiesNotifier extends MasterListNotifier<Party> {
+  PartiesNotifier(this._repo, [super.changes]);
   final PartiesRepository _repo;
 
-  Future<void> refresh() async {
-    try {
-      state = await _repo.list();
-    } catch (_) {
-      // A transient backend/DB error shouldn't crash the UI; keep prior state.
-    }
-  }
+  @override
+  Future<List<Party>> fetch() => _repo.list();
 
   Future<Party> add(Party p) async {
-    final created = await _repo.create(p);
-    state = [...state, created];
+    final created = await change(() => _repo.create(p));
+    show((rows) => [...rows, created]);
     return created;
   }
 
   Future<Party> update(Party p) async {
-    final updated = await _repo.update(p);
-    state = [for (final x in state) x.id == updated.id ? updated : x];
+    final updated = await change(() => _repo.update(p));
+    show((rows) => [for (final x in rows) x.id == updated.id ? updated : x]);
     return updated;
   }
 
   Future<void> remove(String id) async {
-    await _repo.remove(id);
-    state = state.where((x) => x.id != id).toList();
+    await change(() => _repo.remove(id));
+    show((rows) => rows.where((x) => x.id != id).toList());
   }
 }
 
-class ConsigneesNotifier extends StateNotifier<List<Consignee>> {
-  ConsigneesNotifier(this._repo) : super(const []) {
-    refresh();
-  }
+class ConsigneesNotifier extends MasterListNotifier<Consignee> {
+  ConsigneesNotifier(this._repo, [super.changes]);
   final ConsigneesRepository _repo;
 
-  Future<void> refresh() async {
-    try {
-      state = await _repo.list();
-    } catch (_) {
-      // A transient backend/DB error shouldn't crash the UI; keep prior state.
-    }
-  }
+  @override
+  Future<List<Consignee>> fetch() => _repo.list();
 
   Future<void> add(Consignee c) async {
-    final created = await _repo.create(c);
-    state = [...state, created];
+    final created = await change(() => _repo.create(c));
+    show((rows) => [...rows, created]);
   }
 
   Future<void> update(Consignee c) async {
-    final updated = await _repo.update(c);
-    state = [for (final x in state) x.id == updated.id ? updated : x];
+    final updated = await change(() => _repo.update(c));
+    show((rows) => [for (final x in rows) x.id == updated.id ? updated : x]);
   }
 
   Future<void> remove(String id) async {
-    await _repo.remove(id);
-    state = state.where((x) => x.id != id).toList();
+    await change(() => _repo.remove(id));
+    show((rows) => rows.where((x) => x.id != id).toList());
   }
 }
 
-class VehiclesNotifier extends StateNotifier<List<Vehicle>> {
-  VehiclesNotifier(this._repo) : super(const []) {
-    refresh();
-  }
+class VehiclesNotifier extends MasterListNotifier<Vehicle> {
+  VehiclesNotifier(this._repo, [super.changes]);
   final VehiclesRepository _repo;
 
-  Future<void> refresh() async {
-    try {
-      state = await _repo.list();
-    } catch (_) {
-      // A transient backend/DB error shouldn't crash the UI; keep prior state.
-    }
-  }
+  @override
+  Future<List<Vehicle>> fetch() => _repo.list();
 
   Future<Vehicle> add(Vehicle v) async {
-    final created = await _repo.create(v);
-    state = [...state, created];
+    final created = await change(() => _repo.create(v));
+    show((rows) => [...rows, created]);
     return created;
   }
 
   Future<void> update(Vehicle v) async {
-    final updated = await _repo.update(v);
-    state = [for (final x in state) x.id == updated.id ? updated : x];
+    final updated = await change(() => _repo.update(v));
+    show((rows) => [for (final x in rows) x.id == updated.id ? updated : x]);
   }
 
   Future<void> remove(String id) async {
-    await _repo.remove(id);
-    state = state.where((x) => x.id != id).toList();
+    await change(() => _repo.remove(id));
+    show((rows) => rows.where((x) => x.id != id).toList());
   }
 }
 
-class TransportersNotifier extends StateNotifier<List<Transporter>> {
-  TransportersNotifier(this._repo) : super(const []) {
-    refresh();
-  }
+class TransportersNotifier extends MasterListNotifier<Transporter> {
+  TransportersNotifier(this._repo, [super.changes]);
   final TransportersRepository _repo;
 
-  Future<void> refresh() async {
-    try {
-      state = await _repo.list();
-    } catch (_) {
-      // A transient backend/DB error shouldn't crash the UI; keep prior state.
-    }
-  }
+  @override
+  Future<List<Transporter>> fetch() => _repo.list();
 
   Future<Transporter> add(Transporter t) async {
-    final created = await _repo.create(t);
-    state = [...state, created];
+    final created = await change(() => _repo.create(t));
+    show((rows) => [...rows, created]);
     return created;
   }
 
   Future<void> update(Transporter t) async {
-    final updated = await _repo.update(t);
-    state = [for (final x in state) x.id == updated.id ? updated : x];
+    final updated = await change(() => _repo.update(t));
+    show((rows) => [for (final x in rows) x.id == updated.id ? updated : x]);
   }
 
   Future<void> remove(String id) async {
-    await _repo.remove(id);
-    state = state.where((x) => x.id != id).toList();
+    await change(() => _repo.remove(id));
+    show((rows) => rows.where((x) => x.id != id).toList());
   }
 }
 
-class DriversNotifier extends StateNotifier<List<Driver>> {
-  DriversNotifier(this._repo) : super(const []) {
-    refresh();
-  }
+class DriversNotifier extends MasterListNotifier<Driver> {
+  DriversNotifier(this._repo, [super.changes]);
   final DriversRepository _repo;
 
-  Future<void> refresh() async {
-    try {
-      state = await _repo.list();
-    } catch (_) {
-      // A transient backend/DB error shouldn't crash the UI; keep prior state.
-    }
-  }
+  @override
+  Future<List<Driver>> fetch() => _repo.list();
 
   Future<Driver> add(Driver d) async {
-    final created = await _repo.create(d);
-    state = [...state, created];
+    final created = await change(() => _repo.create(d));
+    show((rows) => [...rows, created]);
     return created;
   }
 
   Future<void> update(Driver d) async {
-    final updated = await _repo.update(d);
-    state = [for (final x in state) x.id == updated.id ? updated : x];
+    final updated = await change(() => _repo.update(d));
+    show((rows) => [for (final x in rows) x.id == updated.id ? updated : x]);
   }
 
   Future<void> remove(String id) async {
-    await _repo.remove(id);
-    state = state.where((x) => x.id != id).toList();
+    await change(() => _repo.remove(id));
+    show((rows) => rows.where((x) => x.id != id).toList());
   }
 }
 
-class RoutesNotifier extends StateNotifier<List<RouteMaster>> {
-  RoutesNotifier(this._repo) : super(const []) {
-    refresh();
-  }
+class RoutesNotifier extends MasterListNotifier<RouteMaster> {
+  RoutesNotifier(this._repo, [super.changes]);
   final RoutesRepository _repo;
 
-  Future<void> refresh() async {
-    try {
-      state = await _repo.list();
-    } catch (_) {
-      // A transient backend/DB error shouldn't crash the UI; keep prior state.
-    }
-  }
+  @override
+  Future<List<RouteMaster>> fetch() => _repo.list();
 
   Future<RouteMaster> add(RouteMaster r) async {
-    final created = await _repo.create(r);
-    state = [...state, created];
+    final created = await change(() => _repo.create(r));
+    show((rows) => [...rows, created]);
     return created;
   }
 
   Future<void> update(RouteMaster r) async {
-    final updated = await _repo.update(r);
-    state = [for (final x in state) x.id == updated.id ? updated : x];
+    final updated = await change(() => _repo.update(r));
+    show((rows) => [for (final x in rows) x.id == updated.id ? updated : x]);
   }
 
   Future<void> remove(String id) async {
-    await _repo.remove(id);
-    state = state.where((x) => x.id != id).toList();
+    await change(() => _repo.remove(id));
+    show((rows) => rows.where((x) => x.id != id).toList());
   }
 }
 
@@ -262,11 +215,17 @@ final routesRepositoryProvider = Provider<RoutesRepository>(
 // ---- State notifier providers ----
 final consignorsProvider =
     StateNotifierProvider<ConsignorsNotifier, List<Consignor>>(
-      (ref) => ConsignorsNotifier(ref.watch(consignorsRepositoryProvider)),
+      (ref) => ConsignorsNotifier(
+        ref.watch(consignorsRepositoryProvider),
+        ref.watch(masterChangesProvider),
+      ),
     );
 
 final partiesProvider = StateNotifierProvider<PartiesNotifier, List<Party>>(
-  (ref) => PartiesNotifier(ref.watch(partiesRepositoryProvider)),
+  (ref) => PartiesNotifier(
+    ref.watch(partiesRepositoryProvider),
+    ref.watch(masterChangesProvider),
+  ),
 );
 
 // Role-filtered views of the single parties master — feed the LR form's
@@ -284,24 +243,39 @@ final customerPartiesProvider = Provider<List<Party>>(
 
 final consigneesProvider =
     StateNotifierProvider<ConsigneesNotifier, List<Consignee>>(
-      (ref) => ConsigneesNotifier(ref.watch(consigneesRepositoryProvider)),
+      (ref) => ConsigneesNotifier(
+        ref.watch(consigneesRepositoryProvider),
+        ref.watch(masterChangesProvider),
+      ),
     );
 
 final vehiclesProvider = StateNotifierProvider<VehiclesNotifier, List<Vehicle>>(
-  (ref) => VehiclesNotifier(ref.watch(vehiclesRepositoryProvider)),
+  (ref) => VehiclesNotifier(
+    ref.watch(vehiclesRepositoryProvider),
+    ref.watch(masterChangesProvider),
+  ),
 );
 
 final transportersProvider =
     StateNotifierProvider<TransportersNotifier, List<Transporter>>(
-      (ref) => TransportersNotifier(ref.watch(transportersRepositoryProvider)),
+      (ref) => TransportersNotifier(
+        ref.watch(transportersRepositoryProvider),
+        ref.watch(masterChangesProvider),
+      ),
     );
 
 final driversProvider = StateNotifierProvider<DriversNotifier, List<Driver>>(
-  (ref) => DriversNotifier(ref.watch(driversRepositoryProvider)),
+  (ref) => DriversNotifier(
+    ref.watch(driversRepositoryProvider),
+    ref.watch(masterChangesProvider),
+  ),
 );
 
 final routesProvider = StateNotifierProvider<RoutesNotifier, List<RouteMaster>>(
-  (ref) => RoutesNotifier(ref.watch(routesRepositoryProvider)),
+  (ref) => RoutesNotifier(
+    ref.watch(routesRepositoryProvider),
+    ref.watch(masterChangesProvider),
+  ),
 );
 
 // ---- First-load flags ----
@@ -310,10 +284,15 @@ final routesProvider = StateNotifierProvider<RoutesNotifier, List<RouteMaster>>(
 // AND its list is still empty, so a pending fetch is no longer shown as "No
 // records". They persist for the app's lifetime, so re-entering a page keeps
 // showing the already-loaded rows instead of flashing a shimmer.
-final consignorsLoadingProvider = StateProvider<bool>((ref) => true);
-final partiesLoadingProvider = StateProvider<bool>((ref) => true);
-final consigneesLoadingProvider = StateProvider<bool>((ref) => true);
-final vehiclesLoadingProvider = StateProvider<bool>((ref) => true);
-final transportersLoadingProvider = StateProvider<bool>((ref) => true);
-final driversLoadingProvider = StateProvider<bool>((ref) => true);
-final routesLoadingProvider = StateProvider<bool>((ref) => true);
+StateProvider<bool> _firstLoad() => StateProvider<bool>((ref) {
+  ref.watch(masterChangesProvider); // another user's first load is a first load
+  return true;
+});
+
+final consignorsLoadingProvider = _firstLoad();
+final partiesLoadingProvider = _firstLoad();
+final consigneesLoadingProvider = _firstLoad();
+final vehiclesLoadingProvider = _firstLoad();
+final transportersLoadingProvider = _firstLoad();
+final driversLoadingProvider = _firstLoad();
+final routesLoadingProvider = _firstLoad();
