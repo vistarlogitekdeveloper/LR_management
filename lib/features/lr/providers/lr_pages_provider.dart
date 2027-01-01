@@ -95,13 +95,11 @@ class LrPagesNotifier extends StateNotifier<LrPages> {
     this._filter,
     this._sort, {
     Stream<LrChange>? changes,
-    Map<String, dynamic> also = const {},
-    bool Function(LorryReceipt lr)? matches,
+    this._also = const {},
+    this._matches,
     this.size = pageSize,
     this.keepRows = false,
-  }) : _also = also,
-       _matches = matches,
-       super(const LrPages(loading: true)) {
+  }) : super(const LrPages(loading: true)) {
     _changes = changes?.listen(_onChange);
     refresh();
   }
