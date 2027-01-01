@@ -140,6 +140,16 @@ class AppTheme {
       snackBarTheme: appSnackBarTheme,
       // One look for every dialog: near-white glass, 24 px corners, a bold title and
       // the buttons bottom-right with the same padding.
+      // Date pickers get the same plum title bar as every other popup.
+      datePickerTheme: const DatePickerThemeData(
+        backgroundColor: Glass.sheet,
+        surfaceTintColor: Colors.transparent,
+        headerBackgroundColor: AppColors.plum,
+        headerForegroundColor: AppColors.white,
+        rangePickerBackgroundColor: AppColors.white,
+        rangePickerHeaderBackgroundColor: AppColors.plum,
+        rangePickerHeaderForegroundColor: AppColors.white,
+      ),
       dialogTheme: DialogThemeData(
         // Rounds off the plum title bar with the dialog's own corners.
         clipBehavior: Clip.antiAlias,
