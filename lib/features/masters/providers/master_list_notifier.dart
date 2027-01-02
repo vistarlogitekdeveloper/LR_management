@@ -54,6 +54,17 @@ abstract class MasterListNotifier<T> extends StateNotifier<List<T>> {
   /// The load on its way, shared by everyone who opens a screen meanwhile.
   Future<void>? _pending;
 
+  /// Whether the rows have come at all: an empty list may also be one that is
+  /// still on its way, or that failed.
+  bool _loaded = false;
+
+  /// Waits for the first load, or tries again if it failed. False when the rows
+  /// could not be had. Does not ask the server when they are there already.
+  Future<bool> ready() async {
+    if (!_loaded) await refreshIfStale();
+    return _loaded;
+  }
+
   /// Counts [refresh], so an older load knows that it was overtaken.
   int _asked = 0;
 
@@ -97,6 +108,7 @@ abstract class MasterListNotifier<T> extends StateNotifier<List<T>> {
         // Something was saved while the pages came in: they may lack it.
         if (changes != _changes.count) continue;
         state = rows;
+        _loaded = true;
         _readAt = _changes.now();
         _readChanges = changes;
         return;

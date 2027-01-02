@@ -28,6 +28,9 @@ class LrNumberBanner extends ConsumerStatefulWidget {
   /// Without it the banner is the automatic preview only.
   final bool allowManual;
 
+  /// A manual number from a restored draft: shown, and checked, when it is set.
+  final String? restoredManual;
+
   const LrNumberBanner({
     super.key,
     required this.isEdit,
@@ -35,6 +38,7 @@ class LrNumberBanner extends ConsumerStatefulWidget {
     required this.onManualChanged,
     this.recheck = 0,
     this.allowManual = false,
+    this.restoredManual,
   });
 
   @override
@@ -56,6 +60,14 @@ class _LrNumberBannerState extends ConsumerState<LrNumberBanner> {
       // After this frame: a check publishes (setState + the parent's callback).
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _manual) _onChanged(_rest.text, now: true);
+      });
+    }
+    final restored = widget.restoredManual;
+    if (restored != null && restored != old.restoredManual) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !widget.allowManual) return;
+        setState(() => _manual = true);
+        _onChanged(restored, now: true);
       });
     }
   }
