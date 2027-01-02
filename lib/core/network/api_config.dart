@@ -18,10 +18,17 @@ class ApiConfig {
 
   // Override per environment:
   //   flutter run --dart-define=API_BASE_URL=http://localhost:5000/api/v1/lr-management
-  static const String baseUrl = String.fromEnvironment(
+  static const String _given = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'https://api.vistarlogitek.com/api/v1/lr-management',
   );
+
+  /// The server. A path alone ("/api/v1/lr-management") means the address this
+  /// website itself came from; functions/api passes the call on.
+  static final String baseUrl = addressFrom(_given, Uri.base);
+
+  static String addressFrom(String given, Uri page) =>
+      given.startsWith('/') ? page.resolve(given).toString() : given;
 
   // Backend login requires {tenant_code, username, password}. The login screen
   // doesn't have a tenant picker yet — until it does, fall back to this default

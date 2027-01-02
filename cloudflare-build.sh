@@ -32,11 +32,12 @@ if [ -z "${API_BASE_URL:-}" ]; then
   case "$BRANCH" in
     "$LIVE_BRANCH") API_BASE_URL="${LIVE_SERVER}${API_PATH}" ;;
     "") echo "!! API_BASE_URL is not set, and this is not a Cloudflare build." >&2; exit 1 ;;
-    *) API_BASE_URL="https://uat-api.vistarlogitek.com${API_PATH}" ;;
+    # TRIAL: the website's own address; functions/api passes the calls to UAT.
+    *) API_BASE_URL="${API_PATH}" ;;
   esac
 fi
 API_BASE_URL="${API_BASE_URL%/}"
-if [[ ! "$API_BASE_URL" =~ ^https://[A-Za-z0-9.-]+${API_PATH}$ ]]; then
+if [[ ! "$API_BASE_URL" =~ ^(https://[A-Za-z0-9.-]+)?${API_PATH}$ ]]; then
   echo "!! API_BASE_URL must be https://<host>${API_PATH}, not ${API_BASE_URL}" >&2
   exit 1
 fi
