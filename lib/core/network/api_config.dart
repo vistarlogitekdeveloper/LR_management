@@ -1,3 +1,18 @@
+/// A release build has to be told its server. Without
+/// `--dart-define=API_BASE_URL=...` it does not compile; before, it quietly
+/// used production. Debug runs and tests keep the default below.
+class ReleaseNeedsAddress {
+  const ReleaseNeedsAddress()
+    : assert(
+        !const bool.fromEnvironment('dart.vm.product') ||
+            const String.fromEnvironment('API_BASE_URL') != '',
+        'No server address. Build with cloudflare-build.sh, or add '
+        '--dart-define=API_BASE_URL=https://<host>/api/v1/lr-management',
+      );
+}
+
+const releaseNeedsAddress = ReleaseNeedsAddress();
+
 class ApiConfig {
   ApiConfig._();
 
@@ -5,7 +20,6 @@ class ApiConfig {
   //   flutter run --dart-define=API_BASE_URL=http://localhost:5000/api/v1/lr-management
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    //defaultValue: 'https://uat-api.vistarlogitek.com/api/v1/lr-management',
     defaultValue: 'https://api.vistarlogitek.com/api/v1/lr-management',
   );
 

@@ -17,6 +17,31 @@
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
+# ---------------------------------------------------------------------------
+# The server this build talks to. The same rule in every Vistar app:
+#   the live branch         LIVE_SERVER
+#   any other branch        UAT, so a preview never writes to production
+#   API_BASE_URL is set     that address
+#   no branch, no address   the build stops here (and the app refuses it too)
+# ---------------------------------------------------------------------------
+LIVE_BRANCH="main"
+LIVE_SERVER="https://api.vistarlogitek.com"
+API_PATH="/api/v1/lr-management"
+BRANCH="${CF_PAGES_BRANCH:-${WORKERS_CI_BRANCH:-}}"
+if [ -z "${API_BASE_URL:-}" ]; then
+  case "$BRANCH" in
+    "$LIVE_BRANCH") API_BASE_URL="${LIVE_SERVER}${API_PATH}" ;;
+    "") echo "!! API_BASE_URL is not set, and this is not a Cloudflare build." >&2; exit 1 ;;
+    *) API_BASE_URL="https://uat-api.vistarlogitek.com${API_PATH}" ;;
+  esac
+fi
+API_BASE_URL="${API_BASE_URL%/}"
+if [[ ! "$API_BASE_URL" =~ ^https://[A-Za-z0-9.-]+${API_PATH}$ ]]; then
+  echo "!! API_BASE_URL must be https://<host>${API_PATH}, not ${API_BASE_URL}" >&2
+  exit 1
+fi
+echo ">> Server: ${API_BASE_URL} (branch ${BRANCH:-none})"
+
 # Match the team's local Flutter (run `flutter --version`). Bump when you upgrade.
 #
 # This is the SDK production is actually compiled with. It had drifted to 3.41.9
@@ -75,23 +100,7 @@ flutter pub get
 # gets. The pin it returns is exact either way.
 # ---------------------------------------------------------------------------
 MAPS_KEY="${GOOGLE_MAPS_BROWSER_KEY:-}"
-DART_DEFINES=()
-
-# ---------------------------------------------------------------------------
-# Which API the build talks to (30 Oct 2026).
-#
-# main is production and keeps lib/core/network/api_config.dart's default
-# (api.vistarlogitek.com). Every OTHER branch Cloudflare builds is a preview
-# (<branch>.lr-management.pages.dev) and talks to UAT, where the backend's main
-# is deployed — so a feature is tried on UAT before it reaches production, and a
-# preview can never write to production data. UAT_API_BASE_URL overrides the
-# address. CF_PAGES_BRANCH is empty outside Cloudflare: local builds unchanged.
-# ---------------------------------------------------------------------------
-if [ -n "${CF_PAGES_BRANCH:-}" ] && [ "${CF_PAGES_BRANCH}" != "main" ]; then
-  UAT_API="${UAT_API_BASE_URL:-https://uat-api.vistarlogitek.com/api/v1/lr-management}"
-  DART_DEFINES+=(--dart-define=API_BASE_URL="${UAT_API}")
-  echo ">> Preview build (${CF_PAGES_BRANCH}): API = ${UAT_API}"
-fi
+DART_DEFINES=(--dart-define=API_BASE_URL="${API_BASE_URL}")
 
 if [ -n "$MAPS_KEY" ]; then
   echo ">> Google Maps browser key present — the picker will request a Google map"
@@ -154,6 +163,6 @@ else
   echo ">> Usage analytics off (ET_APP_ID / ET_WRITE_KEY not set)"
 fi
 
-flutter build web --release --base-href "/" "${DART_DEFINES[@]+"${DART_DEFINES[@]}"}"
+flutter build web --release --base-href "/" "${DART_DEFINES[@]}"
 
 echo ">> Done — output in build/web"

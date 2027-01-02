@@ -89,5 +89,5 @@ at 200 in shared preferences.
 ```bash
 flutter analyze     # static analysis (clean)
 flutter test        # widget tests (passing)
-flutter build web --release
+flutter build web --release --dart-define=API_BASE_URL=https://api.vistarlogitek.com/api/v1/lr-management
 ```

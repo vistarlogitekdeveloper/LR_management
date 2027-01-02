@@ -32,7 +32,7 @@ every user has to uninstall and reinstall.
 
 1. Raise `version:` in `pubspec.yaml`. Raise the number after `+` by one each
    time, e.g. `1.0.1+2` → `1.0.2+3`.
-2. Build: `flutter build apk --release`.
+2. Build: `flutter build apk --release --dart-define=API_BASE_URL=https://api.vistarlogitek.com/api/v1/lr-management`.
 3. The APK is at `build/app/outputs/flutter-apk/app-release.apk`.
 
 The build prints which key it used. Without `key.properties` it falls back to
@@ -50,7 +50,7 @@ Play takes an **app bundle**, not an APK:
 
 1. Raise `version:` in `pubspec.yaml` (the `+` number must go up for every
    upload, Play refuses a number it has seen).
-2. `flutter build appbundle --release` (the build must say it used the release
+2. `flutter build appbundle --release --dart-define=API_BASE_URL=https://api.vistarlogitek.com/api/v1/lr-management` (the build must say it used the release
    key; Play rejects a debug-signed bundle).
 3. Upload `build/app/outputs/bundle/release/app-release.aab` in Play Console.
 
