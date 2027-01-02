@@ -549,7 +549,9 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                     licenseNo: '',
                   )
                 : null);
-        _route = pick(routes, (r) => r.id == lr.routeId);
+        // And the route, with its rates: after a reload the list is not there
+        // yet, and an empty field would have to be filled in again.
+        _route = pick(routes, (r) => r.id == lr.routeId) ?? lr.routeMaster;
 
         // Resolve by the real FK id first (most stable), then by code; never
         // fall back to an arbitrary lookup. If the saved value was

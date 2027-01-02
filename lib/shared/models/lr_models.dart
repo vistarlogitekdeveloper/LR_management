@@ -2,6 +2,7 @@ import '../../core/utils/json_parse.dart';
 import 'attachment.dart';
 import 'consignee.dart';
 import 'consignor.dart';
+import 'route_master.dart';
 import 'transporter.dart';
 import 'vehicle.dart';
 
@@ -471,6 +472,10 @@ class LorryReceipt {
   String get tripDriverMobile =>
       driverName.trim().isNotEmpty ? driverMobile.trim() : vehicle.driverMobile;
   final String? routeId;
+
+  /// The route with its rates, as one LR brings it (GET /lrs/:id). Null on the
+  /// rows of a list, which carry the towns only.
+  final RouteMaster? routeMaster;
   final String? regionId;
   final String? regionName;
   final String route;
@@ -592,6 +597,7 @@ class LorryReceipt {
     this.driverName = '',
     this.driverMobile = '',
     this.routeId,
+    this.routeMaster,
     this.regionId,
     this.regionName,
     required this.route,
@@ -729,6 +735,9 @@ class LorryReceipt {
       driverName: (driverJson?['name'] as String?) ?? '',
       driverMobile: (driverJson?['mobile'] as String?) ?? '',
       routeId: json['route_id'] as String?,
+      routeMaster: routeJson?['id'] is String
+          ? RouteMaster.fromJson(routeJson!)
+          : null,
       regionId: json['region_id'] as String?,
       regionName:
           (json['region_name'] as String?) ??
@@ -840,6 +849,7 @@ class LorryReceipt {
       driverName: driverName,
       driverMobile: driverMobile,
       routeId: routeId,
+      routeMaster: routeMaster,
       regionId: regionId,
       regionName: regionName,
       route: route,
