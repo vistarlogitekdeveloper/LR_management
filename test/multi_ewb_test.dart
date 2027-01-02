@@ -13,6 +13,7 @@ import 'package:lr_management/core/network/api_client.dart';
 import 'package:lr_management/core/network/api_providers.dart';
 import 'package:lr_management/core/network/token_storage.dart';
 import 'package:lr_management/core/utils/ewb_number.dart';
+import 'package:lr_management/core/utils/formatters.dart';
 import 'package:lr_management/features/auth/providers/auth_provider.dart';
 import 'package:lr_management/features/lookups/data/lookup_value.dart';
 import 'package:lr_management/features/lookups/providers/lookups_provider.dart';
@@ -22,6 +23,7 @@ import 'package:lr_management/features/lr/screens/create_lr_screen.dart';
 import 'package:lr_management/features/lr/widgets/lr_slip_pdf.dart';
 import 'package:lr_management/features/masters/providers/master_providers.dart';
 import 'package:lr_management/shared/models/lr_models.dart';
+import 'package:lr_management/shared/models/user.dart';
 
 class _MemTokens implements TokenStorage {
   @override
@@ -45,6 +47,7 @@ class _Server implements HttpClientAdapter {
     {'id': 'e2', 'number': _b, 'load_type_id': null},
   ];
   final writes = <String>[];
+  List<Map<String, dynamic>> templates = [];
   Object? sentBills;
   bool taken = false;
   int version = 3;
@@ -108,6 +111,7 @@ class _Server implements HttpClientAdapter {
     }
     if (o.path == '/lrs/l1' && o.method == 'PATCH') version++;
     if (o.path == '/lrs/l1' || o.path == '/lrs') return json(lr);
+    if (o.path.contains('templates')) return json(templates);
     if (o.path == '/routes') {
       return json([
         {'id': 'r1', 'from_city': 'PUNE', 'to_city': 'HOSUR'},
@@ -124,8 +128,11 @@ Future<void> _open(
   WidgetTester tester,
   _Server server, {
   double width = 1400,
+  String? editId = 'l1',
+  Map<String, Object> stored = const {},
+  AppUser? user,
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(stored);
   tester.view.physicalSize = Size(width, 6000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -133,7 +140,7 @@ Future<void> _open(
   final container = ProviderContainer(
     overrides: [
       apiClientProvider.overrideWithValue(api),
-      currentUserProvider.overrideWith((ref) => null),
+      currentUserProvider.overrideWith((ref) => user),
       lookupsProvider.overrideWith(
         (ref) async => {
           'PAY_TYPE': [_v('PAY_TYPE', 'tbb', 'To Be Billed')],
@@ -158,8 +165,7 @@ Future<void> _open(
           routes: [
             GoRoute(
               path: '/edit',
-              builder: (_, _) =>
-                  const Scaffold(body: CreateLrScreen(editId: 'l1')),
+              builder: (_, _) => Scaffold(body: CreateLrScreen(editId: editId)),
             ),
             GoRoute(
               path: '/lrs/:id',
@@ -188,6 +194,46 @@ Finder get _numbers => find.byWidgetPredicate(
       w.maxLength == ewbMaxLength &&
       w.decoration?.hintText == 'Optional',
 );
+
+/// The "Valid Upto" fields, as shown.
+List<String> _dates(WidgetTester t) => [
+  for (final f in find.byKey(const ValueKey('ewb-valid-upto')).evaluate())
+    t
+        .widget<Text>(
+          find
+              .descendant(
+                of: find.byElementPredicate((e) => e == f),
+                matching: find.byType(Text),
+              )
+              .first,
+        )
+        .data!,
+];
+
+/// Opens the calendar of bill [i] and takes the day it opens on, or [day] of
+/// the month shown.
+Future<void> _pickDate(WidgetTester t, int i, {int? day}) async {
+  await t.tap(find.byKey(const ValueKey('ewb-valid-upto')).at(i));
+  await t.pumpAndSettle();
+  if (day != null) {
+    await t.tap(
+      find.descendant(
+        of: find.byType(CalendarDatePicker),
+        matching: find.text('$day'),
+      ),
+    );
+    await t.pumpAndSettle();
+  }
+  await t.tap(find.text('OK'));
+  await t.pumpAndSettle();
+}
+
+DateTime _day(int offset) {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day + offset);
+}
+
+String _ymd(DateTime d) => d.toIso8601String().substring(0, 10);
 
 List<String> _shown(WidgetTester t) => [
   for (final f in t.widgetList<TextField>(_numbers)) f.controller!.text,
@@ -327,6 +373,193 @@ void main() {
     expect(LorryReceipt.fromJson(json).ewbs.single.number, _a);
     json['ewayBill'] = null;
     expect(LorryReceipt.fromJson(json).ewbs, isEmpty);
+  });
+
+  group('the real expiry date of a bill', () {
+    testWidgets('is shown when saved; only a date picked here is sent', (
+      tester,
+    ) async {
+      final server = _Server();
+      server.bills[0]['expiry_at'] = _ymd(_day(9));
+      await _open(tester, server);
+      expect(_dates(tester), [formatDate(_day(9)), 'Optional']);
+      expect(find.text('If left empty, 15 days are assumed'), findsOneWidget);
+
+      await _pickDate(tester, 1); // opens on today
+      expect(_dates(tester), [formatDate(_day(9)), formatDate(_day(0))]);
+      expect(find.text('If left empty, 15 days are assumed'), findsNothing);
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+      // A plain date: the server counts in UTC, so a time could move the day.
+      expect(server.sentBills, [
+        {'number': _a, 'load_type_id': 'full'},
+        {'number': _b, 'load_type_id': null, 'expiry_at': _ymd(_day(0))},
+      ]);
+    });
+
+    testWidgets('an assumed date of a saved bill can be corrected backwards', (
+      tester,
+    ) async {
+      final server = _Server();
+      // The 15th of last month, so that the 10th is a day of the same month.
+      final now = DateTime.now();
+      server.bills[0]['expiry_at'] = _ymd(
+        DateTime(now.year, now.month - 1, 15),
+      );
+      await _open(tester, server);
+      await _pickDate(tester, 0, day: 10);
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+      expect((server.sentBills as List).first, {
+        'number': _a,
+        'load_type_id': 'full',
+        'expiry_at': _ymd(DateTime(now.year, now.month - 1, 10)),
+      });
+    });
+
+    testWidgets('belongs to its number: another bill does not inherit it', (
+      tester,
+    ) async {
+      final server = _Server();
+      server.bills[0]['expiry_at'] = _ymd(_day(-20));
+      await _open(tester, server);
+      await tester.enterText(_numbers.first, _c);
+      await tester.pumpAndSettle();
+      expect(_dates(tester).first, 'Optional');
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+      // With the old date the server would answer that the new bill has expired.
+      expect((server.sentBills as List).first, {
+        'number': _c,
+        'load_type_id': 'full',
+      });
+    });
+
+    testWidgets('can be taken back before saving', (tester) async {
+      final server = _Server();
+      server.bills[0]['expiry_at'] = _ymd(_day(9));
+      await _open(tester, server);
+      await _pickDate(tester, 0, day: null);
+      await _pickDate(tester, 1);
+      await tester.tap(find.byTooltip('Remove the date').last);
+      await tester.pumpAndSettle();
+      expect(_dates(tester), [formatDate(_day(9)), 'Optional']);
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+      expect(server.writes, ['PATCH /lrs/l1'], reason: 'nothing changed');
+    });
+
+    const user = AppUser(
+      id: 'u1',
+      username: 'op',
+      role: UserRole.operator,
+      name: 'Operator',
+      permissions: ['LR_VIEW', 'LR_CREATE', 'LR_EDIT'],
+    );
+    Map<String, dynamic> snapshot(DateTime validUpto) => {
+      'eway_bills': [
+        {'number': _c, 'load_type_id': 'full', 'valid_upto': _ymd(validUpto)},
+      ],
+    };
+    Map<String, Object> draft(DateTime validUpto) => {
+      'lr_create_draft_v1:u1': jsonEncode({
+        'saved_at': DateTime.now().toIso8601String(),
+        'form': snapshot(validUpto),
+      }),
+    };
+
+    testWidgets('comes back with a draft', (tester) async {
+      await _open(
+        tester,
+        _Server(),
+        editId: null,
+        user: user,
+        stored: draft(_day(3)),
+      );
+      expect(_dates(tester), ['Optional']);
+      await tester.tap(find.text('Restore it'));
+      await tester.pumpAndSettle();
+      expect(_shown(tester), [_c]);
+      expect(_dates(tester), [formatDate(_day(3))]);
+    });
+
+    testWidgets('a new bill whose day has passed is stopped here', (
+      tester,
+    ) async {
+      final server = _Server();
+      await _open(
+        tester,
+        server,
+        editId: null,
+        user: user,
+        stored: draft(_day(-1)),
+      );
+      await tester.tap(find.text('Restore it'));
+      await tester.pumpAndSettle();
+      Form.of(
+        tester.element(find.byKey(const ValueKey('ewb-valid-upto'))),
+      ).validate();
+      await tester.pumpAndSettle();
+      expect(find.text('This bill has expired'), findsOneWidget);
+      // Today is its last day: still valid.
+      await _pickDate(tester, 0);
+      expect(_dates(tester), [formatDate(_day(0))]);
+      expect(find.text('This bill has expired'), findsNothing);
+      expect(server.writes, isEmpty);
+    });
+
+    testWidgets('is not taken from a template: that was another bill', (
+      tester,
+    ) async {
+      final server = _Server()
+        ..templates = [
+          {'id': 't1', 'title': 'PUNE HOSUR', 'payload': snapshot(_day(3))},
+        ];
+      await _open(tester, server, editId: null, user: user);
+      await tester.tap(find.text('Select a template to pre-fill'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('PUNE HOSUR').last);
+      await tester.pumpAndSettle();
+      expect(_shown(tester), [_c]);
+      expect(_dates(tester), ['Optional']);
+    });
+
+    testWidgets('a date without a number is not lost unnoticed', (
+      tester,
+    ) async {
+      final server = _Server()..bills = [];
+      await _open(tester, server);
+      await _pickDate(tester, 0);
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter the number'), findsOneWidget);
+      expect(server.writes, isEmpty);
+    });
+
+    test('of a new LR is sent as a plain date', () async {
+      final server = _Server();
+      final api = ApiClient(_MemTokens())..dio.httpClientAdapter = server;
+      await LrRepository(api, const {}).create(
+        {},
+        ewbs: [
+          EwbInput(number: _a, validUpto: DateTime(2027, 1, 5)),
+          const EwbInput(number: _b),
+        ],
+      );
+      expect(server.sentBills, [
+        {'number': _a, 'load_type_id': null, 'expiry_at': '2027-01-05'},
+        {'number': _b, 'load_type_id': null},
+      ]);
+    });
+
+    test('counts as a change only when it differs', () {
+      final saved = [EwayBill(number: _a, expiry: DateTime(2027, 1, 5))];
+      bool same(DateTime? d) =>
+          EwbInput.same([EwbInput(number: _a, validUpto: d)], saved);
+      expect(same(null), isTrue);
+      expect(same(DateTime(2027, 1, 5)), isTrue);
+      expect(same(DateTime(2027, 1, 6)), isFalse);
+    });
   });
 
   test('same set, whatever the order', () {
