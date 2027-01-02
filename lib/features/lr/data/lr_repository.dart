@@ -9,18 +9,30 @@ import '../../../shared/models/lr_models.dart';
 import 'lr_number_check.dart';
 import 'lr_figures.dart';
 
+String _ymd(DateTime d) => d.toIso8601String().substring(0, 10);
+
 /// One e-way bill of an LR on create/update. They live in their own backend
 /// table, so the repository saves them as a second step after the LR write.
 class EwbInput {
   final String number;
   final String? loadTypeId;
-  const EwbInput({required this.number, this.loadTypeId});
+
+  /// The bill's last day, or null to leave it to the server: a saved bill keeps
+  /// its date, a new one gets 15 days.
+  final DateTime? validUpto;
+  const EwbInput({required this.number, this.loadTypeId, this.validUpto});
 
   /// Whether saving [wanted] would change nothing on an LR that has [saved].
   static bool same(List<EwbInput> wanted, List<EwayBill> saved) {
     if (wanted.length != saved.length) return false;
-    final loads = {for (final e in saved) e.number: e.loadTypeId};
-    return wanted.every((w) => loads[w.number] == (w.loadTypeId ?? ''));
+    final byNumber = {for (final e in saved) e.number: e};
+    return wanted.every((w) {
+      final s = byNumber[w.number];
+      return s != null &&
+          s.loadTypeId == (w.loadTypeId ?? '') &&
+          (w.validUpto == null ||
+              (s.expiry != null && _ymd(w.validUpto!) == _ymd(s.expiry!)));
+    });
   }
 }
 
@@ -349,7 +361,12 @@ class LrRepository {
       data: {
         'bills': [
           for (final e in ewbs)
-            {'number': e.number, 'load_type_id': e.loadTypeId},
+            {
+              'number': e.number,
+              'load_type_id': e.loadTypeId,
+              // Without a time: the server counts days in UTC.
+              if (e.validUpto != null) 'expiry_at': _ymd(e.validUpto!),
+            },
         ],
       },
     );

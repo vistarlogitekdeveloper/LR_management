@@ -106,9 +106,9 @@ class _InvoiceForm {
   }
 }
 
-/// One e-way bill row: the number and its load type.
+/// One e-way bill row: the number, its load type and its last day.
 class _EwbForm {
-  _EwbForm({String number = '', this.loadTypeId, this.load})
+  _EwbForm({String number = '', this.loadTypeId, this.load, this.validUpto})
     : number = TextEditingController(text: number);
 
   final TextEditingController number;
@@ -117,6 +117,10 @@ class _EwbForm {
 
   /// As saved: kept when the load type is no longer in the lookup list.
   String? loadTypeId;
+
+  /// The last day as picked in this form. What a saved bill has already is not
+  /// in here: see `_savedEwb`.
+  DateTime? validUpto;
 
   bool get isBlank => number.text.trim().isEmpty;
 
@@ -366,7 +370,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     if (d == null) return;
     // What the form looked like before, so leaving afterwards still asks.
     _baseline ??= _fingerprint();
-    _applySnapshot(d.form);
+    _applySnapshot(d.form, draft: true);
     setState(() {
       if (d.lrDate != null) _lrDate = d.lrDate;
       _offeredDraft = null;
@@ -570,7 +574,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                 name: lr.freight.tripLeadUserName,
               )
             : null;
-        _setEwbs([for (final e in lr.ewbs) (e.number, e.loadTypeId)]);
+        _setEwbs([for (final e in lr.ewbs) (e.number, e.loadTypeId, null)]);
 
         _rebuildInvoicesFromItems(lr.items);
 
@@ -928,13 +932,24 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     }
   }
 
-  String? _validateEwb(String? value) {
-    final v = value?.trim() ?? '';
-    if (v.isEmpty) return null;
+  String? _validateEwb(_EwbForm row) {
+    final v = row.number.text.trim();
+    // A row without a number is not saved: its date would be lost unnoticed.
+    if (v.isEmpty) return row.validUpto == null ? null : 'Enter the number';
     final error = ewbNumberError(v);
     if (error != null) return error;
     if (_ewbs.where((e) => e.number.text.trim() == v).length > 1) {
       return 'This number is entered twice';
+    }
+    return null;
+  }
+
+  /// The bill of this row as the LR has it. By its number, so that the row
+  /// stops showing its date once another number is typed.
+  EwayBill? _savedEwb(_EwbForm row) {
+    final number = row.number.text.trim();
+    for (final e in _editing?.ewbs ?? const <EwayBill>[]) {
+      if (e.number == number) return e;
     }
     return null;
   }
@@ -1052,24 +1067,28 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
           EwbInput(
             number: e.number.text.trim(),
             loadTypeId: e.load?.id ?? e.loadTypeId,
+            validUpto: e.validUpto,
           ),
     ];
     return EwbInput.same(ewbs, _editing?.ewbs ?? const []) ? null : ewbs;
   }
 
-  /// Puts [bills] (number, load type id) in the form, replacing its rows.
-  void _setEwbs(List<(String, String?)> bills) {
+  /// Puts [bills] (number, load type id, last day) in the form, replacing its
+  /// rows.
+  void _setEwbs(List<(String, String?, DateTime?)> bills) {
     for (final e in _ewbs) {
       e.dispose();
     }
     _ewbs.clear();
-    for (final (number, loadId) in bills.isEmpty ? [('', null)] : bills) {
+    for (final (number, loadId, validUpto)
+        in bills.isEmpty ? [('', null, null)] : bills) {
       final id = (loadId ?? '').isEmpty ? null : loadId;
       _ewbs.add(
         _EwbForm(
           number: number,
           loadTypeId: id,
           load: lookupById(_lookups, 'EWB_LOAD_TYPE', id),
+          validUpto: validUpto,
         ),
       );
     }
@@ -1131,7 +1150,11 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     'ewb_number': _ewbs.first.number.text,
     'eway_bills': [
       for (final e in _ewbs)
-        {'number': e.number.text, 'load_type_id': e.load?.id ?? e.loadTypeId},
+        {
+          'number': e.number.text,
+          'load_type_id': e.load?.id ?? e.loadTypeId,
+          'valid_upto': e.validUpto?.toIso8601String().substring(0, 10),
+        },
     ],
     'invoices': [
       for (final inv in _invoices)
@@ -1408,8 +1431,10 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     _showResult('Template "${t.title}" applied');
   }
 
-  /// Fill the form from a snapshot (a template's payload or a saved draft).
-  void _applySnapshot(Map<String, dynamic> p) {
+  /// Fill the form from a snapshot (a template's payload or a saved draft). Only
+  /// a draft brings the last day of its e-way bills: a template was made for
+  /// another trip, whose bill had another one.
+  void _applySnapshot(Map<String, dynamic> p, {bool draft = false}) {
     final parties = ref.read(partiesProvider);
     final vehicles = ref.read(vehiclesProvider);
     final transporters = ref.read(transportersProvider);
@@ -1453,9 +1478,13 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       _setEwbs([
         if (bills is List)
           for (final b in bills.whereType<Map>())
-            ('${b['number'] ?? ''}', b['load_type_id'] as String?)
+            (
+              '${b['number'] ?? ''}',
+              b['load_type_id'] as String?,
+              draft ? DateTime.tryParse('${b['valid_upto']}') : null,
+            )
         else
-          (text('ewb_number'), p['ewb_load_type_id'] as String?),
+          (text('ewb_number'), p['ewb_load_type_id'] as String?, null),
       ]);
       _applyInvoicesSnapshot(p['invoices']);
       _freightCtrl.text = text('freight');
@@ -3086,7 +3115,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                             counterText: '',
                             hintText: 'Optional',
                           ),
-                          validator: _validateEwb,
+                          validator: (_) => _validateEwb(e),
                         ),
                       ),
                       LabeledField(
@@ -3097,6 +3126,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                           onChanged: (v) => setState(() => e.load = v),
                         ),
                       ),
+                      _ewbValidUpto(e),
                     ]),
                   ),
                   if (_ewbs.length > 1)
@@ -3115,6 +3145,103 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
         ],
       ),
     );
+  }
+
+  /// The bill's real last day, as printed on it. Optional: without it the
+  /// server assumes 15 days, and the field says so.
+  Widget _ewbValidUpto(_EwbForm row) => LabeledField(
+    label: 'Valid Upto',
+    child: FormField<DateTime>(
+      // The server refuses a new bill whose day has passed, but only after the
+      // LR itself is saved. A saved bill may be corrected to any day.
+      validator: (_) {
+        final date = row.validUpto;
+        return date != null && !row.isBlank && _savedEwb(row) == null
+            ? (date.isBefore(_today()) ? 'This bill has expired' : null)
+            : null;
+      },
+      builder: (field) => ListenableBuilder(
+        listenable: row.number,
+        builder: (context, _) {
+          final saved = _savedEwb(row);
+          final date = row.validUpto ?? saved?.expiry;
+          void set(DateTime? d) {
+            setState(() => row.validUpto = d);
+            field.validate();
+          }
+
+          return InkWell(
+            key: const ValueKey('ewb-valid-upto'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: () async {
+              final today = _today();
+              final first = saved == null
+                  ? today
+                  : DateTime(today.year - 1, today.month, today.day);
+              final last = DateTime(today.year + 1, today.month, today.day);
+              final open = date ?? today;
+              final picked = await showDatePicker(
+                context: context,
+                helpText: 'Valid upto, as printed on the e-way bill',
+                initialDate: open.isBefore(first)
+                    ? first
+                    : (open.isAfter(last) ? last : open),
+                firstDate: first,
+                lastDate: last,
+              );
+              if (picked != null && mounted) set(picked);
+            },
+            child: InputDecorator(
+              decoration: InputDecoration(
+                errorText: field.errorText,
+                helperText: date == null && !row.isBlank
+                    ? 'If left empty, 15 days are assumed'
+                    : null,
+                suffixIcon: const Icon(
+                  Icons.event_outlined,
+                  color: AppColors.slate,
+                  size: 20,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      date == null ? 'Optional' : formatDate(date),
+                      style: TextStyle(
+                        fontSize: AppType.body,
+                        color: date == null ? AppColors.slate : AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  if (row.validUpto != null)
+                    Tooltip(
+                      message: 'Remove the date',
+                      child: InkWell(
+                        onTap: () => set(null),
+                        borderRadius: BorderRadius.circular(24),
+                        child: const Padding(
+                          padding: EdgeInsets.all(4),
+                          child: Icon(
+                            Icons.close_outlined,
+                            size: 16,
+                            color: AppColors.slate,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  );
+
+  DateTime _today() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
   }
 
   Widget _invoiceGoodsCard(List<LookupValue> packageTypes) {
