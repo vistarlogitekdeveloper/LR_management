@@ -107,11 +107,12 @@ jobs:
           ET_APP_ID: ${{ vars.ET_APP_ID }}
           ET_WRITE_KEY: ${{ secrets.ET_WRITE_KEY }}
         run: |
-          DART_DEFINES=()
+          # Nothing is published from here, so the check names UAT.
+          DART_DEFINES=(--dart-define=API_BASE_URL=https://uat-api.vistarlogitek.com/api/v1/lr-management)
           if [ -n "$ET_APP_ID" ] && [ -n "$ET_WRITE_KEY" ]; then
             DART_DEFINES+=(--dart-define=ET_APP_ID="$ET_APP_ID" --dart-define=ET_WRITE_KEY="$ET_WRITE_KEY")
             echo "Usage analytics on, as $ET_APP_ID"
           else
             echo "Usage analytics off (ET_APP_ID / ET_WRITE_KEY not set)"
           fi
-          flutter build web --release --base-href "/" "${DART_DEFINES[@]+"${DART_DEFINES[@]}"}"
+          flutter build web --release --base-href "/" "${DART_DEFINES[@]}"
