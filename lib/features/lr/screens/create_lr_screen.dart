@@ -329,6 +329,12 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 
   /// A draft found when the form opened, offered until restored or discarded.
   LrDraft? _offeredDraft;
+
+  /// Waiting for the master lists before the draft goes into the form.
+  bool _restoring = false;
+
+  /// The manual number of the restored draft, for the number banner.
+  String? _restoredManual;
   Timer? _draftTimer;
   String? _lastDraftFingerprint;
 
@@ -353,7 +359,8 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     if (fp == _lastDraftFingerprint) return;
     _lastDraftFingerprint = fp;
     if (fp == _baseline) {
-      store.clear();
+      // Not while the draft is still on offer: that is the one in the store.
+      if (_offeredDraft == null) store.clear();
     } else {
       store.save(
         LrDraft(
@@ -365,22 +372,81 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     }
   }
 
-  void _restoreDraft() {
+  Future<void> _restoreDraft() async {
     final d = _offeredDraft;
-    if (d == null) return;
+    if (d == null || _restoring) return;
     // What the form looked like before, so leaving afterwards still asks.
     _baseline ??= _fingerprint();
-    _applySnapshot(d.form, draft: true);
+    setState(() => _restoring = true);
+    final ready = await _listsFor(d.form);
+    if (!mounted) return;
+    setState(() => _restoring = false);
+    // Without the lists it stays on offer; or it was discarded meanwhile.
+    if (!ready || !identical(d, _offeredDraft)) return;
+    final gone = _applySnapshot(d.form, draft: true);
     setState(() {
       if (d.lrDate != null) _lrDate = d.lrDate;
       _offeredDraft = null;
     });
-    _showResult('Draft restored. Attachments are not kept in drafts.');
+    _showResult(
+      gone.isEmpty
+          ? 'Draft restored. Attachments are not kept in drafts.'
+          : 'Draft restored. ${_goneText(gone)}',
+      warning: gone.isNotEmpty,
+    );
   }
 
   void _discardDraft() {
     setState(() => _offeredDraft = null);
     _draftStore?.clear();
+  }
+
+  String _goneText(List<String> gone) =>
+      'No longer in the lists: ${gone.join(', ')}. Please choose again.';
+
+  /// Waits for the lists that [snapshot] takes its rows from: it names them by
+  /// id only, and a row that is not there yet would be lost. False, with a
+  /// message, when they cannot be had.
+  Future<bool> _listsFor(Map<String, dynamic> snapshot) async {
+    bool names(String key) => '${snapshot[key] ?? ''}'.isNotEmpty;
+    Future<bool> lookups() async {
+      if (ref.read(lookupsProvider).hasError) ref.invalidate(lookupsProvider);
+      try {
+        await ref.read(lookupsProvider.future);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    final lists = {
+      if (names('consignor_id') ||
+          names('consignee_id') ||
+          names('second_consignee_id'))
+        'parties': ref.read(partiesProvider.notifier).ready(),
+      if (names('vehicle_id'))
+        'vehicles': ref.read(vehiclesProvider.notifier).ready(),
+      if (names('driver_id'))
+        'drivers': ref.read(driversProvider.notifier).ready(),
+      if (names('transporter_id'))
+        'transporters': ref.read(transportersProvider.notifier).ready(),
+      if (names('route_id'))
+        'routes': ref.read(routesProvider.notifier).ready(),
+      'pay and delivery types': lookups(),
+    };
+    final came = await Future.wait(lists.values);
+    final missing = [
+      for (final (i, name) in lists.keys.indexed)
+        if (!came[i]) name,
+    ];
+    if (missing.isNotEmpty && mounted) {
+      MasterActions.showError(
+        context,
+        'The list of ${missing.join(', ')} could not be loaded. Check the '
+        'connection and try again.',
+      );
+    }
+    return missing.isEmpty;
   }
 
   /// The form was saved or the user chose to leave: the draft is done with.
@@ -1131,7 +1197,9 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 
   // ---- Templates -----------------------------------------------------------
 
-  /// A full snapshot of the current form, stored as a template payload.
+  /// A full snapshot of the current form, stored as a template payload and as
+  /// the draft. A field added to the form goes in here too, and into
+  /// [_applySnapshot], or it is lost with the draft.
   Map<String, dynamic> _formSnapshot() => {
     'customer_name': _customerCtrl.text,
     'order_no': _orderNoCtrl.text,
@@ -1192,6 +1260,14 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     'advance_percent': _advancePctCtrl.text,
     'mathadi': _mathadiCtrl.text,
     'remarks': _remarksCtrl.text,
+    'detention_charges': _detentionCtrl.text,
+    'delivery_points': _deliveryPoints,
+    'second_consignee_id': _secondConsignee?.id,
+    'special_vehicle': _special,
+    'shipping_no': _shippingNoCtrl.text,
+    'vehicle_in': _inDateTime?.toIso8601String(),
+    'vehicle_out': _outDateTime?.toIso8601String(),
+    'manual_number': _isEdit ? null : _manualNumber?.number,
   };
 
   T? _byId<T>(List<T> list, dynamic id, String Function(T) idOf) {
@@ -1427,16 +1503,26 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 
   Future<RouteMaster?> _addRouteInline() => RouteFormDialog.show(context);
 
-  void _applyTemplate(LrTemplate t) {
+  Future<void> _applyTemplate(LrTemplate t) async {
     setState(() => _appliedTemplate = t);
-    _applySnapshot(t.payload);
-    _showResult('Template "${t.title}" applied');
+    final ready = await _listsFor(t.payload);
+    // Another one was picked meanwhile, or the lists cannot be had.
+    if (!mounted || !identical(t, _appliedTemplate)) return;
+    if (!ready) return setState(() => _appliedTemplate = null);
+    final gone = _applySnapshot(t.payload);
+    _showResult(
+      'Template "${t.title}" applied'
+      '${gone.isEmpty ? '' : '. ${_goneText(gone)}'}',
+      warning: gone.isNotEmpty,
+    );
   }
 
-  /// Fill the form from a snapshot (a template's payload or a saved draft). Only
-  /// a draft brings the last day of its e-way bills: a template was made for
-  /// another trip, whose bill had another one.
-  void _applySnapshot(Map<String, dynamic> p, {bool draft = false}) {
+  /// Fill the form from a snapshot (a template's payload or a saved draft), once
+  /// [_listsFor] has its lists. Answers what those no longer have.
+  ///
+  /// Only a [draft] brings what belongs to one trip: the last day of its e-way
+  /// bills, the vehicle's times, the shipping and the manual number.
+  List<String> _applySnapshot(Map<String, dynamic> p, {bool draft = false}) {
     final parties = ref.read(partiesProvider);
     final vehicles = ref.read(vehiclesProvider);
     final transporters = ref.read(transportersProvider);
@@ -1444,16 +1530,49 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
     final routes = ref.read(routesProvider);
     final lk = _lookups;
     String text(String key) => (p[key] ?? '').toString();
+    final gone = <String>[];
+    T? find<T>(String name, List<T> rows, String key, String Function(T) id) {
+      final row = _byId(rows, p[key], id);
+      if (row == null && text(key).isNotEmpty) gone.add(name);
+      return row;
+    }
 
     setState(() {
       _customerCtrl.text = text('customer_name');
       _orderNoCtrl.text = text('order_no');
-      _consignor = _byId(parties, p['consignor_id'], (c) => c.id) ?? _consignor;
-      _consignee = _byId(parties, p['consignee_id'], (c) => c.id) ?? _consignee;
-      _vehicle = _byId(vehicles, p['vehicle_id'], (v) => v.id);
-      _driver = _byId(drivers, p['driver_id'], (d) => d.id);
-      _transporter = _byId(transporters, p['transporter_id'], (t) => t.id);
-      _route = _byId(routes, p['route_id'], (r) => r.id);
+      _consignor =
+          find('consignor', parties, 'consignor_id', (c) => c.id) ?? _consignor;
+      _consignee =
+          find('consignee', parties, 'consignee_id', (c) => c.id) ?? _consignee;
+      _vehicle = find('vehicle', vehicles, 'vehicle_id', (v) => v.id);
+      _driver = find('driver', drivers, 'driver_id', (d) => d.id);
+      _transporter = find(
+        'transporter',
+        transporters,
+        'transporter_id',
+        (t) => t.id,
+      );
+      _route = find('route', routes, 'route_id', (r) => r.id);
+      if (draft) {
+        _deliveryPoints = p['delivery_points'] == 2 ? 2 : 1;
+        _secondConsignee = find(
+          'second delivery point',
+          parties,
+          'second_consignee_id',
+          (c) => c.id,
+        );
+        _special = p['special_vehicle'] == true;
+        _shippingNoCtrl.text = text('shipping_no');
+        _inDateTime = DateTime.tryParse(text('vehicle_in'));
+        _outDateTime = DateTime.tryParse(text('vehicle_out'));
+        // A draft from before January 2027 does not have it.
+        if (text('detention_charges').isNotEmpty) {
+          _detentionCtrl.text = text('detention_charges');
+        }
+        if (text('manual_number').isNotEmpty) {
+          _restoredManual = text('manual_number');
+        }
+      }
       _payType =
           lookupById(lk, 'PAY_TYPE', p['pay_type_id'] as String?) ?? _payType;
       _deliveryType =
@@ -1509,6 +1628,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
       _mathadiCtrl.text = text('mathadi');
       _remarksCtrl.text = text('remarks');
     });
+    return gone;
   }
 
   Future<void> _saveAsTemplate() async {
@@ -2210,6 +2330,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                       if (_offeredDraft case final d?)
                         _DraftBanner(
                           savedAt: d.savedAt,
+                          restoring: _restoring,
                           onRestore: _restoreDraft,
                           onDiscard: _discardDraft,
                         ),
@@ -2224,6 +2345,7 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
                                 ?.canEnterManualLrNumber ??
                             false,
                         onManualChanged: (e) => _manualNumber = e,
+                        restoredManual: _restoredManual,
                       ),
                       const SizedBox(height: 16),
                       SpecialVehicleToggle(
@@ -3767,10 +3889,12 @@ class _CreateLrScreenState extends ConsumerState<CreateLrScreen> {
 /// "You have an unsaved LR" offer at the top of Create LR.
 class _DraftBanner extends StatelessWidget {
   final DateTime savedAt;
+  final bool restoring;
   final VoidCallback onRestore;
   final VoidCallback onDiscard;
   const _DraftBanner({
     required this.savedAt,
+    required this.restoring,
     required this.onRestore,
     required this.onDiscard,
   });
@@ -3814,8 +3938,8 @@ class _DraftBanner extends StatelessWidget {
               const SizedBox(width: 4),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: AppColors.plum),
-                onPressed: onRestore,
-                child: const Text('Restore it'),
+                onPressed: restoring ? null : onRestore,
+                child: Text(restoring ? 'Restoring…' : 'Restore it'),
               ),
             ],
           ),
