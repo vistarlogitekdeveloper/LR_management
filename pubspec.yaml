@@ -126,6 +126,10 @@ flutter:
 flutter_launcher_icons:
   image_path: "icon/app_icon.png"
   android: true
+  # Android 8+ draws the icon in the launcher's own shape: a white plate with
+  # the mark kept inside the safe zone, so no launcher crops the truck badge.
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "icon/app_icon_foreground.png"
   ios: true
   remove_alpha_ios: true
   macos:
